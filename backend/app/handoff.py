@@ -109,12 +109,53 @@ class StreetFlow(HandoffModel):
     measures: list[FlowMeasure]
 
 
+class Inning(HandoffModel):
+    number: int
+    away: int = Field(ge=0)
+    home: int | None = Field(ge=0)  # null은 홈팀이 이겨 치르지 않은 회말
+
+
+class Score(HandoffModel):
+    away: int = Field(ge=0)
+    home: int = Field(ge=0)
+
+
+class Reaction(HandoffModel):
+    number: int
+    half: Literal["top", "bottom"]
+    name: Text
+    text: Text
+
+
+class InningsData(HandoffModel):
+    game_id: str
+    score: Score
+    innings: list[Inning]
+    reactions: list[Reaction]
+
+    @model_validator(mode="after")
+    def check_shape(self) -> Self:
+        numbers = [inning.number for inning in self.innings]
+        if not numbers or numbers != list(range(1, len(numbers) + 1)):
+            raise ValueError("회가 1부터 차례대로가 아니다")
+        if any(inning.home is None for inning in self.innings[:-1]):
+            raise ValueError("마지막이 아닌 회의 home이 null이다")
+        if sum(inning.away for inning in self.innings) != self.score.away or (
+            sum(inning.home or 0 for inning in self.innings) != self.score.home
+        ):
+            raise ValueError("이닝 점수를 더한 값이 score와 다르다")
+        if any(reaction.number not in numbers for reaction in self.reactions):
+            raise ValueError("없는 회의 반응이 있다")
+        return self
+
+
 @dataclass(frozen=True)
 class Handoff:
     games: GameData
     shops: list[ShopInfo]
     congestion: list[CongestionPoint]
     street_flow: list[StreetFlow]
+    innings: InningsData
 
     def congestion_level(self, place: str, now: datetime) -> str | None:
         """`now`까지 나온 것 가운데 마지막 단계. 아직 없으면 None이다."""
@@ -134,6 +175,7 @@ def load_handoff(data_dir: Path) -> Handoff:
         shops=read("shops.json", list[ShopInfo]),
         congestion=read("congestion.json", list[CongestionPoint]),
         street_flow=read("street_flow.json", list[StreetFlow]),
+        innings=read("innings.json", InningsData),
     )
     if len({shop.id for shop in data.shops}) != rules.SHOP_COUNT or (
         len(data.shops) != rules.SHOP_COUNT

@@ -1,0 +1,18 @@
+{"game_id": "2026-07-31",
+ "score": {"away": 2, "home": 4},
+ "innings": [{"number": 1, "away": 0, "home": 0}, {"number": 2, "away": 1, "home": 1}, {"number": 3, "away": 0, "home": 0},
+             {"number": 4, "away": 0, "home": 0}, {"number": 5, "away": 0, "home": 2}, {"number": 6, "away": 1, "home": 0},
+             {"number": 7, "away": 0, "home": 1}, {"number": 8, "away": 0, "home": 0}, {"number": 9, "away": 0, "home": null}],
+ "reactions": [
+  {"number": 2, "half": "top", "name": "팬", "text": "LG 먼저 1점!"},
+  {"number": 2, "half": "top", "name": "5번", "text": "아 선취점 내줬네"},
+  {"number": 2, "half": "bottom", "name": "3번", "text": "바로 동점 홈런!!"},
+  {"number": 2, "half": "bottom", "name": "팬", "text": "가게가 떠나가라 소리 질렀어요"},
+  {"number": 5, "half": "bottom", "name": "7번", "text": "투런이다 3대 1"},
+  {"number": 5, "half": "bottom", "name": "4번", "text": "여기 응원 소리 장난 아니에요"},
+  {"number": 6, "half": "top", "name": "팬", "text": "한 점 따라붙었다"},
+  {"number": 6, "half": "top", "name": "2번", "text": "아직 모른다 3대 2"},
+  {"number": 7, "half": "bottom", "name": "5번", "text": "또 홈런!! 4대 2"},
+  {"number": 7, "half": "bottom", "name": "팬", "text": "옆 테이블이랑 하이파이브했어요"},
+  {"number": 9, "half": "top", "name": "3번", "text": "끝났다 4대 2"},
+  {"number": 9, "half": "top", "name": "팬", "text": "골목에서 보니까 더 재밌네요"}]}

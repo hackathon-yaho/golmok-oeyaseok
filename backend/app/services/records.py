@@ -7,6 +7,7 @@
 import random
 from datetime import datetime
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -40,6 +41,17 @@ class Reservation(BaseModel):
     canceled_at: datetime | None = None  # 팬이 취소한 때
 
 
+class ChatMessage(BaseModel):
+    """채팅 글. 미리 넣은 반응도 같은 모양으로 만들어 쓰고 `device_id`가 없다."""
+
+    id: str
+    name: str  # 쓸 때의 이름(번호표 또는 '팬')
+    text: str
+    number: int
+    half: Literal["top", "bottom"]
+    device_id: str | None = None
+
+
 class DemoState(BaseModel):
     """시연 하나의 기록. 모두 재생 경기의 것이고 앞의 둘은 가게 `id`로 찾는다."""
 
@@ -51,6 +63,7 @@ class DemoState(BaseModel):
     mails: dict[str, str] = {}  # 넣은 곳(가게 id, 서울시는 city) → 메일 주소
     mails_sent: dict[str, str] = {}  # 보낸 메일(넣은 곳, 종류, 주소) → 보낸 때마다 새로 만든 표
     mail_count: int = 0  # 이 시연이 보낸 메일 수. 초기화해도 이어 센다
+    chat: list[ChatMessage] = []  # 쓴 차례. 미리 넣은 반응은 자료에서 읽어 함께 준다
 
 
 def reservation_status(record: Reservation, game: Game, now: datetime) -> ReservationStatus:

@@ -1,6 +1,6 @@
 # AI가 서버에 넘기는 파일
 
-`backend/`가 켜질 때 네 파일을 읽고 확인한다. 값이 틀리면 서버가 뜨지 않고 어느 파일의 무엇이 틀렸는지 나온다. 형식의 기준은 `backend/app/handoff.py`다.
+`backend/`가 켜질 때 다섯 파일을 읽고 확인한다. 값이 틀리면 서버가 뜨지 않고 어느 파일의 무엇이 틀렸는지 나온다. 형식의 기준은 `backend/app/handoff.py`다.
 
 ## games.json
 
@@ -45,3 +45,14 @@
 ## street_flow.json
 
 달별 골목 흐름. 모양은 `frontend/src/api/types.ts`의 `StreetFlow` 배열과 같다. 아직 자료가 없어 비어 있다.
+
+## innings.json
+
+재생 경기의 이닝별 점수와 미리 넣은 채팅 반응. 점수는 TheSportsDB의 공개 기록이고 손으로 확인해 넣었다. 재생 경기가 바뀌면 이 파일도 함께 바꾼다. `game_id`가 재생 경기와 다르면 점수와 반응이 없는 것으로 보고 서버는 그대로 뜬다.
+
+| 항목 | 뜻 |
+| --- | --- |
+| `game_id` | 점수를 기록한 경기의 `id` |
+| `score` | 최종 점수. 이닝을 더한 값과 같아야 한다 |
+| `innings[]` | 회마다 `away`, `home`. 회는 1부터 차례대로다. `home`이 `null`이면 홈팀이 이겨 치르지 않은 회말이고 마지막 회에만 올 수 있다 |
+| `reactions[]` | 채팅에 미리 넣는 글. `number`(회), `half`(`top`/`bottom`), `name`, `text`. 있는 회여야 한다 |

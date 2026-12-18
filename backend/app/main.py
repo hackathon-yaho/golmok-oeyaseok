@@ -13,6 +13,7 @@ from app.api import (
     games,
     guests,
     health,
+    live,
     mail,
     reports,
     reservations,
@@ -69,7 +70,18 @@ def create_app(settings: Settings = settings) -> FastAPI:
         return JSONResponse({"detail": refusal.message}, status_code=refusal.status)
 
     api = APIRouter(prefix="/api")
-    for module in (health, demo, games, shops, reservations, guests, congestion, reports, mail):
+    for module in (
+        health,
+        demo,
+        games,
+        shops,
+        reservations,
+        guests,
+        congestion,
+        reports,
+        mail,
+        live,
+    ):
         api.include_router(module.router)
     app.include_router(api)
 
