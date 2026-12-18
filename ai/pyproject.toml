@@ -5,6 +5,7 @@ description = "골목 외야석 AI 파트. 경기별 넘침 예보를 미리 계
 requires-python = ">=3.13"
 dependencies = [
     "pandas>=3.1",
+    "pyproj>=3.8.0",
     "scikit-learn>=1.10",
 ]
 

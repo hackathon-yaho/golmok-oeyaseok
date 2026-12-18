@@ -63,7 +63,7 @@ npm start        # http://localhost:8000
 ```
 ai/        경기별 넘침 예보를 미리 계산한다. 서버에서 돌지 않는다
   │
-  ▼  data/games.json   (AI가 쓰고 서버가 읽는다. 저장소에 올린다)
+  ▼  data/*.json       (AI가 쓰고 서버가 읽는다. 저장소에 올린다)
 backend/   시연 시계, 판정, 기록. 배포에서는 화면까지 함께 내보낸다
   │
   ▼  /api              (형식은 서버를 띄우고 /api/docs에서 본다)
@@ -74,13 +74,13 @@ frontend/  팬, 사장님, 서울시 화면. 웹 하나에서 역할을 고른�
 | --- | --- | --- |
 | `frontend/` | React, TypeScript, Vite, Tailwind, React Router, TanStack Query | `src/router.tsx`, `src/api/`, `src/index.css`(색과 글꼴) |
 | `backend/` | Python, FastAPI, SQLModel, SQLite | `app/main.py`, `app/rules.py`, `app/api/` |
-| `ai/` | Python, pandas, scikit-learn | `src/golmok_ai/forecast.py`, `src/golmok_ai/build.py` |
+| `ai/` | Python, pandas, scikit-learn, pyproj | `src/golmok_ai/forecast.py`, `src/golmok_ai/build.py`, `input/`(경기 기록과 인허가 정보) |
 
 - 화면의 배치: 첫 화면, 팬(`/fan`), 사장님(`/owner`)은 폰 화면이고 PC에서는 가운데에 폰 모양으로 놓는다(`AppFrame.tsx`). 아래 메뉴는 홈, 예약, 커뮤니티 셋이고, 사장님은 위쪽 탭이 예보, 자리 내놓기, 오늘 손님, 리포트다. 서울시(`/city`)만 PC에서 왼쪽 메뉴가 있는 관리 화면이다(`ConsoleFrame.tsx`). 팬 화면의 오른쪽 위에서는 앞으로의 경기를 고르고, 시연 시계는 그 창 아래에 있다. 사장님과 서울시 화면은 오른쪽 위 단추가 시연 시계다. 로그인이 없어 사장님 계정은 하나로 보고, 방금 예약한 가게(없으면 첫 가게)로 들어간다.
 - 화면의 모양: 무채색에 잔디색 하나를 더했고 글꼴은 Pretendard 하나다(`src/index.css`). 단추와 목록 같은 부품은 `src/components/ui.tsx`와 `src/lib/button.ts`에 있다.
 - 무엇을 만드는지: [docs/](docs/README.md)에 기획서, PRD, 기능명세서가 있다.
 - 어떻게 일하는지: [AGENTS.md](AGENTS.md)에 있다. 할 일, 요청, 결정은 모두 GitHub 이슈로 다룬다. [GitHub CLI](https://cli.github.com)를 설치해 두면 터미널에서 쓸 수 있다.
-- `data/games.json`이 무엇인지: [data/README.md](data/README.md)에 있다.
+- `data/`의 파일이 무엇인지: [data/README.md](data/README.md)에 있다.
 
 ## 확인하고 테스트하기
 
@@ -111,8 +111,9 @@ npm --prefix frontend run dev:mock    # http://localhost:5174/demo
 | 명령 | 하는 일 |
 | --- | --- |
 | `npm test` | 세 파트의 테스트와 화면 린트 |
-| `npm run forecast` | 샘플 자료로 `data/games.json`을 다시 만든다. 만든 뒤 서버를 다시 띄운다 |
-| `uv run --directory ai golmok-ai --input data/games.csv` | 실제 자료로 만든다. 열은 [ai/data/README.md](ai/data/README.md)에 있다 |
+| `npm run forecast` | 실제 KBO 기록과 인허가 정보(`ai/input/`)로 `data/games.json`, `data/shops.json`을 다시 만든다. 만든 뒤 서버를 다시 띄운다 |
+| `uv run --directory ai golmok-ai --population <구역 집계>` | `data/congestion.json`, `data/street_flow.json`까지 다시 만든다. 생활인구 구역 집계는 다시 배포할 수 없어 저장소 밖에 있다([ai/data/README.md](ai/data/README.md)) |
+| `uv run --directory ai golmok-ai --sample` | 샘플 경기로 `data/games.json`만 만든다 |
 | `uv run --directory backend ruff check` | 파이썬 린트. `ai`도 같다 |
 
 서버의 환경 변수는 기본값으로 동작한다. 바꿀 것이 생기면 `backend/.env.example`을 `backend/.env`로 복사해 고친다.
@@ -147,14 +148,9 @@ Render의 무료 웹 서비스 하나가 화면과 서버를 함께 내보낸다
 
 | 무엇 | 지금 | 있는 곳 |
 | --- | --- | --- |
-| 경기 자료 | 만들어 낸 샘플. 팀 이름도 `홈A`, `원정1` 같은 자리표시다 | `ai/src/golmok_ai/sample.py` |
-| 재생 경기 | 조건에 맞는 첫 금요일 경기 | `ai/src/golmok_ai/build.py` |
-| 전날 예보 | 일주일 전과 같은 방법에 하루 전까지의 기록을 쓴다 | `ai/src/golmok_ai/forecast.py` |
-| 경기 id | 날짜. 하루에 두 경기가 있으면 쓸 수 없다 | `ai/src/golmok_ai/build.py` |
-| 예보 문장 | 없음. 화면은 숫자만 보인다 | `ai/src/golmok_ai/build.py` |
-| 시연 가게 20곳 | 화면의 가짜 서버에서 가져온 이름과 주소. 좌표는 골목 안에 흩어 놓았다 | `data/shops.json` |
-| 경기 날의 혼잡 | 18:00과 21:00의 지어낸 단계 | `data/congestion.json` |
-| 달별 골목 흐름 | 비어 있음 | `data/street_flow.json` |
+| 경기 id | 날짜. 하루에 두 경기가 있으면 쓸 수 없다. 2026년 잠실에는 그런 날이 없다 | `ai/src/golmok_ai/build.py` |
+| 경기 종료 시각 | KBO 자료에 없어 시작 시각 + 2026년 평균 경기시간(연장 포함 3시간 9분)으로 채운다(U-08) | `ai/src/golmok_ai/build.py` |
+| 예보 문장 | 코드가 만든 틀 문장. 언어 모델로 다듬지 않았다(U-05) | `ai/src/golmok_ai/sentences.py` |
 | 오픈톡 방 목록 | 서버에 아직 없다. 다른 구장의 경기와 대화, 접속 중인 사람은 지어낸 것이다. 재생 경기의 이닝별 점수와 채팅은 서버의 것이다. 서버에 `/api/talks`가 생기면 그것을 쓴다 | `frontend/src/mocks/community.ts`, `community-samples.ts` |
 | 가짜 서버와 데모 화면 | 화면 확인용. 서버에 연결되지 않거나, 시연을 열지 못하거나, API가 모자라면 배포본에서도 이것으로 움직인다. 규칙과 금액을 흉내 내고 좌석 수와 기록은 지어냈다. 서버에 API가 모두 생기면 지운다 | `frontend/src/mocks/`, `frontend/src/main.tsx` |
 | 구단 이름 | 경기 자료가 샘플이라 `홈A`, `원정1`을 구단 이름으로 바꿔 보인다. 실제 자료가 오면 저절로 쉰다 | `frontend/src/lib/teams.ts` |

@@ -1,1 +1,138 @@
-[]
+[
+  {
+    "month": "2026-04",
+    "measures": [
+      {
+        "label": "저녁 7~10시 골목 인구",
+        "unit": "명",
+        "comparisons": [
+          {
+            "label": "경기 날",
+            "value": 20660,
+            "base_label": "경기 없는 날",
+            "base_value": 18790,
+            "difference": 3.2
+          },
+          {
+            "label": "매진 날",
+            "value": 20740,
+            "base_label": "비매진 날",
+            "base_value": 20310,
+            "difference": 2.1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "month": "2026-05",
+    "measures": [
+      {
+        "label": "저녁 7~10시 골목 인구",
+        "unit": "명",
+        "comparisons": [
+          {
+            "label": "경기 날",
+            "value": 20360,
+            "base_label": "경기 없는 날",
+            "base_value": 19220,
+            "difference": 4.2
+          },
+          {
+            "label": "매진 날",
+            "value": 21000,
+            "base_label": "비매진 날",
+            "base_value": 19500,
+            "difference": 1.3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "month": "2026-06",
+    "measures": [
+      {
+        "label": "저녁 7~10시 골목 인구",
+        "unit": "명",
+        "comparisons": [
+          {
+            "label": "경기 날",
+            "value": 21140,
+            "base_label": "경기 없는 날",
+            "base_value": 19120,
+            "difference": 3.1
+          },
+          {
+            "label": "매진 날",
+            "value": 21710,
+            "base_label": "비매진 날",
+            "base_value": 20800,
+            "difference": -0.1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "month": "2026-07",
+    "measures": [
+      {
+        "label": "저녁 7~10시 골목 인구",
+        "unit": "명",
+        "comparisons": [
+          {
+            "label": "경기 날",
+            "value": 20740,
+            "base_label": "경기 없는 날",
+            "base_value": 19240,
+            "difference": -1.2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "month": "2026-08",
+    "measures": [
+      {
+        "label": "저녁 7~10시 골목 인구",
+        "unit": "명",
+        "comparisons": [
+          {
+            "label": "경기 날",
+            "value": 19600,
+            "base_label": "경기 없는 날",
+            "base_value": 19540,
+            "difference": 1.2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "month": "2026-09",
+    "measures": [
+      {
+        "label": "저녁 7~10시 골목 인구",
+        "unit": "명",
+        "comparisons": [
+          {
+            "label": "경기 날",
+            "value": 19120,
+            "base_label": "경기 없는 날",
+            "base_value": 18770,
+            "difference": -0.3
+          },
+          {
+            "label": "매진 날",
+            "value": 20020,
+            "base_label": "비매진 날",
+            "base_value": 18810,
+            "difference": 1.9
+          }
+        ]
+      }
+    ]
+  }
+]
