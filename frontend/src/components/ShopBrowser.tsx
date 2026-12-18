@@ -2,6 +2,7 @@ import { useCallback, useState, type ReactNode } from 'react'
 import { isFramed } from '../lib/frame'
 import { askLocation, canLocate, distanceOf, formatDistance, isNear, type Point } from '../lib/location'
 import type { GameRef, ReservableShop, Side } from '../api/types'
+import { openCount } from '../lib/seats'
 import { ChevronIcon, LocateIcon } from './icons'
 import { ShopDialog } from './ShopDialog'
 import { ShopMap, type MapView } from './ShopMap'
@@ -24,6 +25,8 @@ interface Props {
   children?: ReactNode
 }
 
+const isFull = (shop: ReservableShop) => Number(openCount(shop) === 0)
+
 /** 지도와 목록이 한 몸으로 움직이는 가게 찾기. 지도에 보이는 가게만 목록에 나오고, 누른 가게가 맨 위에 온다. */
 export function ShopBrowser({ game, shops, teams, aside, badge, detail, empty, children }: Props) {
   const [side, setSide] = useState<Side | 'all'>('all')
@@ -43,7 +46,8 @@ export function ShopBrowser({ game, shops, teams, aside, badge, detail, empty, c
   const away = (shop: ReservableShop) => (mine.place ? distanceOf(mine.place, shop) : 0)
   const inView = onSide
     .filter((shop) => shop !== selected && (view?.contains(shop) ?? true))
-    .toSorted((a, b) => away(a) - away(b))
+    // 자리를 고를 때는 다 찬 가게를 뒤로 보낸다.
+    .toSorted((a, b) => (teams ? 0 : isFull(a) - isFull(b)) || away(a) - away(b))
   const distance = (shop: ReservableShop) => (mine.place ? formatDistance(away(shop)) : undefined)
   const opened = shops.find(({ id }) => id === openId)
   const close = () => setOpenId(undefined)

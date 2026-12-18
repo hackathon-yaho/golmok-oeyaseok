@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useDemo, useMyTicket, useReservations, useReserve, useShopBoard } from '../api/queries'
-import type { GameRef, ReservableShop, ShopBoard } from '../api/types'
+import type { GameRef, ReservableShop, ShopBoard, Side } from '../api/types'
 import { FanBar, StationCrowd } from '../components/FanBar'
 import { TeamLogo } from '../components/Matchup'
 import { Notice, Pending } from '../components/Notice'
@@ -9,7 +9,8 @@ import { ShopBrowser } from '../components/ShopBrowser'
 import { TicketCard } from '../components/TicketCard'
 import { TicketDialog } from '../components/TicketDialog'
 import { Button, Choice, ErrorText } from '../components/ui'
-import { formatDate, formatNumber, formatTime } from '../lib/format'
+import { readTeam, saveTeam } from '../lib/fan'
+import { formatDate, formatDateTime, formatNumber } from '../lib/format'
 import { isStarted, openCount, registeredShops, seatOptions } from '../lib/seats'
 import { useSelectedId } from '../lib/selected'
 import { arriveIfReserved } from '../lib/ticket'
@@ -126,7 +127,7 @@ function fansIn({ side, seated }: ReservableShop, game: GameRef): string {
 function SeatBadge({ open }: { open: number }) {
   return (
     <span
-      className={`shrink-0 rounded-full px-3 py-1.5 text-[0.9375rem] font-semibold whitespace-nowrap ${open > 0 ? 'bg-accent-soft text-accent-deep' : 'bg-chalk text-muted'}`}
+      className={`shrink-0 rounded-full px-3 py-1.5 text-[0.9375rem] font-semibold whitespace-nowrap ${open > 0 ? 'bg-accent-soft text-accent-deep' : 'bg-ink/75 text-white'}`}
     >
       {open > 0 ? `${open}자리` : '매진'}
     </span>
@@ -146,6 +147,11 @@ function ReserveForm({ board, shop, arriveBy, onDone }: ReserveFormProps) {
   const options = seatOptions(shop)
   const [size, setSize] = useState(options.find(({ open }) => open > 0)?.size ?? options[0]?.size)
   const isFull = !options.some((option) => option.size === size && option.open > 0)
+  const { game } = board
+  // 고른 적이 없으면 그 가게가 응원하는 팀에서 시작한다.
+  const [cheering, setCheering] = useState<Side>(() =>
+    readTeam() === game.home ? 'home' : readTeam() === game.away ? 'away' : shop.side,
+  )
 
   return (
     <div className="mt-5">
@@ -166,22 +172,43 @@ function ReserveForm({ board, shop, arriveBy, onDone }: ReserveFormProps) {
         value={size}
         onChange={setSize}
       />
-      <ul className="mt-4 grid gap-1.5 text-[0.9375rem] text-soft">
-        <li>1번이어도 먼저 온 팀이 좋은 자리를 골라요.</li>
-        <li>
-          <strong className="text-ink">{formatTime(arriveBy)}까지</strong> 안 오면 가게에서 노쇼로 처리할 수 있어요.
-        </li>
-      </ul>
+      <Choice
+        legend="어느 팀을 응원하세요?"
+        name="cheering"
+        options={(['home', 'away'] as const).map((value) => ({
+          value,
+          label: (
+            <span className="flex items-center gap-2">
+              <TeamLogo team={game[value]} className="size-8" />
+              {game[value]}
+            </span>
+          ),
+        }))}
+        value={cheering}
+        onChange={setCheering}
+        className="mt-5"
+      />
+      <div className="mt-5 rounded-xl bg-accent-soft px-4 py-3 text-center">
+        <p className="text-lg font-bold text-accent-deep">{formatDateTime(arriveBy)}까지 와 주세요</p>
+        <p className="mt-0.5 text-[0.9375rem] text-soft">늦으면 가게에서 노쇼로 처리할 수 있어요.</p>
+      </div>
+      <p className="mt-3 text-center text-[0.9375rem] text-soft">1번이어도 먼저 온 팀이 좋은 자리를 골라요.</p>
       <ErrorText error={reserve.error} />
       <Button
         disabled={reserve.isPending || isFull}
         onClick={() =>
           // 예약되면 목록이 바뀌어 이 창이 먼저 사라진다. mutate에 거는 onSuccess는 그때 불리지 않는다.
           reserve
-            .mutateAsync({ game_id: board.game.id, shop_id: shop.id, party_size: size, seat_size: size })
-            .then(onDone, () => undefined)
+            .mutateAsync({ game_id: game.id, shop_id: shop.id, party_size: size, seat_size: size, cheering })
+            .then(
+              () => {
+                saveTeam(game[cheering])
+                onDone()
+              },
+              () => undefined,
+            )
         }
-        className="mt-5 w-full"
+        className="mt-4 w-full"
       >
         {isFull ? '매진' : '예약하기'}
       </Button>

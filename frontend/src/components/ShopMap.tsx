@@ -29,7 +29,7 @@ export interface MapView {
 const NAME_ZOOM = 18
 
 /**
- * 가게 위치를 찍은 네이버 지도. 초록은 자리가 남은 가게, 회색은 매진이고, 경기 중에는 응원팀 로고다.
+ * 가게 위치를 찍은 네이버 지도. 초록은 자리가 남은 가게, 회색에 빗금과 '매진'이 붙은 것은 다 찬 가게이고, 경기 중에는 응원팀 로고다.
  * 누른 가게와, 가까이 확대한 때의 모든 가게에 이름이 붙는다.
  * 지도를 쓸 수 없으면 이 칸만 사라지고 아래 목록으로 고른다.
  */
@@ -155,7 +155,13 @@ function newPin(shop: ReservableShop, team: string | undefined, isOn: boolean): 
   const logo = team && logoOf(team)
   if (logo) pin.append(Object.assign(new Image(), { src: logo, alt: '' }))
   else if (team) pin.append(team.slice(0, 1))
-  else pin.innerHTML = FOOD_ICON
+  else pin.innerHTML = isFull ? SOLD_OUT_ICON : FOOD_ICON
+  if (isFull) {
+    const tag = document.createElement('span')
+    tag.className = 'map-tag'
+    tag.textContent = '매진'
+    pin.append(tag)
+  }
 
   const name = document.createElement('span')
   name.className = 'map-name'
@@ -166,6 +172,9 @@ function newPin(shop: ReservableShop, team: string | undefined, isOn: boolean): 
 
 const FOOD_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v5a2.500 2.500 0 0 0 5 0V4M9.500 4v16M17 4c-1.700 1.200-2.500 3.200-2.500 5.500V13H17zM17 13v7"/></svg>'
+
+/** 수저에 빗금을 그은 것 */
+const SOLD_OUT_ICON = FOOD_ICON.replace('</svg>', '<path d="M4 4l16 16"/></svg>')
 
 function addPin(
   maps: NaverMaps,

@@ -31,7 +31,7 @@ async function moveTo(scene: RegExp) {
 
 beforeEach(() => {
   sessionStorage.clear()
-  document.cookie = 'golmok_fan=; path=/; max-age=0'
+  for (const name of ['golmok_fan', 'golmok_team']) document.cookie = `${name}=; path=/; max-age=0`
   vi.stubGlobal('fetch', vi.fn())
   vi.stubGlobal('scrollTo', vi.fn())
   // jsdom에는 대화창을 여닫는 기능이 없다.
@@ -64,8 +64,13 @@ test('예약하면 티켓이 홈에 보이고, 사장님이 확인하면 리포�
   const router = open('/fan')
   const ticket = await reserve('외야치킨', /4인석/)
   await within(ticket).findByText('6번')
-  within(ticket).getByText('외야치킨, 4인석')
-  within(ticket).getByText(/18:30까지/)
+  within(ticket).getByText('외야치킨')
+  within(ticket).getByText('4인석')
+  within(ticket).getByText('18:30')
+  within(ticket).getByText('7일 남았어요')
+  // 고르지 않으면 그 가게의 팀을 응원한다.
+  within(ticket).getByText(/응원$/)
+  expect(document.cookie).toMatch(/golmok_team=/)
   await tap('닫기')
 
   await router.navigate('/')

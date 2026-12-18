@@ -1,5 +1,5 @@
 import type { GameRef, Reservation } from '../api/types'
-import { formatTime } from './format'
+import { formatDay, formatTime } from './format'
 
 /** 임시: 입장 유예 30분(R-RSV-09). 서버가 `arrive_by`를 주면 그것을 쓴다. */
 const GRACE = 30 * 60_000
@@ -19,9 +19,9 @@ export function isLate(ticket: Reservation, now: string): boolean {
   return ticket.status === 'reserved' && Date.parse(now) > Date.parse(arriveBy(ticket))
 }
 
-/** 티켓에 한 줄로 쓰는 지금 상황 */
-export function ticketLine(ticket: Reservation, now: string): string {
-  if (ticket.status !== 'reserved') return `${ticket.seat_size}인석, 입장했어요`
+/** 티켓에 크게 쓰는 때. 예: 4월 3일 18:30까지 */
+export function ticketTime(ticket: Reservation, now: string): string {
+  if (ticket.status !== 'reserved') return '입장했어요'
   if (isLate(ticket, now)) return '입장 시간이 지났어요'
-  return `${ticket.seat_size}인석, ${formatTime(arriveBy(ticket))}까지 입장`
+  return `${formatDay(arriveBy(ticket))} ${formatTime(arriveBy(ticket))}까지`
 }

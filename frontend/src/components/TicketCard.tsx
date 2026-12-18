@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { useDemo } from '../api/queries'
 import type { Reservation } from '../api/types'
-import { ticketLine } from '../lib/ticket'
+import { ticketTime } from '../lib/ticket'
 import { ChevronIcon } from './icons'
 import { TicketDialog } from './TicketDialog'
 
-/** 내 티켓. 왼쪽이 뜯는 번호표이고, 누르면 QR이 있는 티켓이 가운데에 뜬다. */
+/** 내 티켓. 왼쪽이 뜯는 번호표, 오른쪽은 언제까지 어디로 가는지다. 누르면 QR이 있는 티켓이 가운데에 뜬다. */
 export function TicketCard({ ticket }: { ticket: Reservation }) {
   const { data: demo } = useDemo()
   const [isOpen, setIsOpen] = useState(false)
@@ -21,8 +21,10 @@ export function TicketCard({ ticket }: { ticket: Reservation }) {
           <span className="block text-3xl leading-tight font-bold">{ticket.number}번</span>
         </span>
         <span className="min-w-0 flex-1 border-l-2 border-dashed border-white/40 pl-5">
-          <span className="block truncate text-lg font-bold">{ticket.shop.name}</span>
-          <span className="block text-[0.9375rem] text-white/85">{demo && ticketLine(ticket, demo.now)}</span>
+          <span className="block truncate text-[0.9375rem] text-white/85">
+            {ticket.shop.name}, {ticket.seat_size}인석
+          </span>
+          <span className="block text-xl leading-snug font-bold">{demo && ticketTime(ticket, demo.now)}</span>
         </span>
         <ChevronIcon className="mr-3 size-5 shrink-0" />
       </button>

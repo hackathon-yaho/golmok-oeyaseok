@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { randomName, randomTeam, readFan, saveFan } from '../lib/fan'
+import { randomName, randomTeam, readFan, readTeam, saveFan } from '../lib/fan'
 import { Dialog } from './Dialog'
 import { TeamLogo } from './Matchup'
 import { Button, Choice } from './ui'
@@ -14,8 +14,9 @@ export function JoinDialog({ game, onClose }: Props) {
   const teams = [game.home, game.away]
   const [saved] = useState(readFan)
   const [name, setName] = useState(() => saved?.name ?? randomName())
-  const [team, setTeam] = useState(() =>
-    saved && teams.includes(saved.team) ? saved.team : randomTeam(teams),
+  // 예약할 때 고른 팀이 있으면 그 팀에서 시작한다.
+  const [team, setTeam] = useState(
+    () => [saved?.team, readTeam()].find((value) => value && teams.includes(value)) ?? randomTeam(teams),
   )
 
   return (

@@ -15,6 +15,7 @@ import type {
   Scene,
   SeatCount,
   Shop,
+  Side,
   StreetFlow,
 } from '../api/types'
 import rawGames from '../../../data/games.json'
@@ -58,6 +59,8 @@ interface ReservationRecord {
   foodAmount: number | null
   /** 가게마다 매기는 순번 */
   number: number
+  /** 예약할 때 고른 응원팀 */
+  cheering?: Side
   /** 예약한 때. 미리 넣은 기록에는 없고, 일찍 예약한 것으로 본다 */
   bookedAt?: number
   /** 사장님이 먼저 오지 않은 손님으로 넣은 때 */
@@ -308,6 +311,7 @@ function toReservation(record: ReservationRecord): Reservation {
     can_cancel: record.status === 'reserved' && state.scene !== 'next_day',
     number: record.number,
     arrive_by: seoulIso(arriveBy(record)),
+    cheering: record.cheering,
   }
 }
 
@@ -318,6 +322,7 @@ function toReservationGuest(record: ReservationRecord): ReservationGuest {
     code: record.code,
     status: record.status,
     number: record.number,
+    arrive_by: seoulIso(arriveBy(record)),
     party_size: record.partySize,
     seat_size: record.seatSize,
     food_amount: record.foodAmount,
@@ -488,6 +493,7 @@ const ROUTES: [method: string, pattern: RegExp, handler: Handler][] = [
         foodAmount: null,
         number: last + 1,
         bookedAt: sceneTime(),
+        cheering: body.cheering,
       }
       state.reservations.push(record)
       return toReservation(record)

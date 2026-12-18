@@ -93,6 +93,8 @@ export interface ReservationInput {
   party_size: number
   /** 팬이 고른 좌석 종류(R-RSV-04) */
   seat_size: number
+  /** 응원하는 팀. 서버는 아직 저장하지 않는다 */
+  cheering: Side
 }
 
 export type ReservationStatus = 'reserved' | 'canceled' | 'seated' | 'paid' | 'no_show'
@@ -112,6 +114,8 @@ export interface Reservation {
   number: number
   /** 입장해야 하는 때. 지나면 사장님이 노쇼로 처리할 수 있다(R-RSV-09) */
   arrive_by?: string
+  /** 예약할 때 고른 응원팀. 없으면 이 브라우저에 둔 것을 쓴다 */
+  cheering?: Side
 }
 
 /** 이 기기의 노쇼 벌칙(R-RSV-13). 예약의 노쇼와 배정의 풀림을 함께 센다. */
@@ -167,6 +171,7 @@ export interface ReservationGuest extends Guest {
   seat_size: number
   /** 번호표. 사장님은 이 번호로 손님을 부른다 */
   number: number
+  arrive_by?: string
 }
 
 /** A-10 오늘 손님 */

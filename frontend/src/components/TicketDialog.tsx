@@ -2,7 +2,8 @@ import { QRCodeSVG } from 'qrcode.react'
 import { useState } from 'react'
 import { useCancelReservation, useDemo } from '../api/queries'
 import type { Reservation } from '../api/types'
-import { formatDateTime } from '../lib/format'
+import { useTeam } from '../lib/fan'
+import { formatDate, formatDateTime, formatTime, formatUntil } from '../lib/format'
 import { arriveBy, isLate } from '../lib/ticket'
 import { Dialog } from './Dialog'
 import { Matchup, TeamLogo } from './Matchup'
@@ -22,6 +23,11 @@ export function TicketDialog({ ticket, toast, onClose }: Props) {
   const [isCanceling, setIsCanceling] = useState(false)
   const { game, shop, number, seat_size, code } = ticket
   const isSeated = ticket.status !== 'reserved'
+  const until = arriveBy(ticket)
+  const myTeam = useTeam()
+  const cheering = ticket.cheering
+    ? game[ticket.cheering]
+    : [game.home, game.away].find((team) => team === myTeam)
 
   return (
     <Dialog isCentered title="내 티켓" onClose={onClose}>
@@ -30,14 +36,36 @@ export function TicketDialog({ ticket, toast, onClose }: Props) {
           <TeamLogo team={game.home} className="size-9" />
           <span className="text-[0.9375rem] leading-snug">
             <Matchup game={game} className="block font-semibold" />
-            <span className="block text-white/85">{formatDateTime(game.start_at)}</span>
+            <span className="block text-white/85">{formatDateTime(game.start_at)} 시작</span>
           </span>
           <TeamLogo team={game.away} className="size-9" />
         </div>
-        <p className="mt-4 text-sm text-white/85">예약번호</p>
-        <p className="text-6xl leading-tight font-bold tracking-tight">{number}번</p>
-        <p className="mt-1 pb-5 text-lg font-semibold">
-          {shop.name}, {seat_size}인석
+        {/* 언제까지 가야 하는지를 번호만큼 크게 보인다. */}
+        <div className="mx-5 mt-4 grid grid-cols-[1.35fr_1fr] divide-x divide-white/25">
+          <div>
+            <p className="text-sm text-white/85">{formatDate(until)}</p>
+            <p className="text-5xl leading-tight font-bold tracking-tight">{formatTime(until)}</p>
+            <p className="text-sm font-semibold">까지 입장</p>
+          </div>
+          <div>
+            <p className="text-sm text-white/85">예약번호</p>
+            <p className="text-5xl leading-tight font-bold tracking-tight">{number}번</p>
+            <p className="text-sm font-semibold">{seat_size}인석</p>
+          </div>
+        </div>
+        {!isSeated && demo && (
+          <p className="mx-auto mt-3 w-fit rounded-full bg-black/20 px-3.5 py-1 text-[0.9375rem] font-semibold">
+            {isLate(ticket, demo.now) ? '입장 시간이 지났어요' : `${formatUntil(until, demo.now)} 남았어요`}
+          </p>
+        )}
+        <p className="mt-3 flex items-center justify-center gap-2 pb-5 text-lg font-semibold">
+          {shop.name}
+          {cheering && (
+            <span className="flex items-center gap-1 text-[0.9375rem]">
+              <TeamLogo team={cheering} className="size-6" />
+              {cheering} 응원
+            </span>
+          )}
         </p>
         <div aria-hidden="true" className="relative mx-5 border-t-2 border-dashed border-white/40">
           <span className="absolute -top-2.75 -left-7.5 size-5 rounded-full bg-white" />
@@ -56,18 +84,6 @@ export function TicketDialog({ ticket, toast, onClose }: Props) {
           </div>
         )}
       </div>
-      {!isSeated && (
-        <p className="mt-4 text-center text-[0.9375rem] text-soft">
-          {demo && isLate(ticket, demo.now) ? (
-            '입장 시간이 지났어요'
-          ) : (
-            <>
-              <strong className="text-ink">{formatDateTime(arriveBy(ticket))}까지</strong> 입장해 주세요
-            </>
-          )}
-        </p>
-      )}
-
       {ticket.can_cancel &&
         (isCanceling ? (
           <>

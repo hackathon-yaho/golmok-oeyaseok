@@ -24,10 +24,14 @@ export function randomName(): string {
 export const randomTeam = (teams: string[]) => pick(teams)
 
 const COOKIE = 'golmok_fan'
-const KEPT_DAYS = 30
+/** 예약할 때 고른 응원팀. 오픈톡에 참가하지 않아도 남는다. */
+const TEAM_COOKIE = 'golmok_team'
+const KEPT_SECONDS = 30 * 24 * 60 * 60
 const listeners = new Set<() => void>()
 
-const rawCookie = () => document.cookie.match(new RegExp(`(?:^|; )${COOKIE}=([^;]*)`))?.[1] ?? ''
+const rawOf = (name: string) =>
+  document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`))?.[1] ?? ''
+const rawCookie = () => rawOf(COOKIE)
 
 function parse(raw: string): Fan | null {
   try {
@@ -40,17 +44,27 @@ function parse(raw: string): Fan | null {
 
 export const readFan = () => parse(rawCookie())
 
-function write(value: string, seconds: number) {
-  document.cookie = `${COOKIE}=${value}; path=/; max-age=${seconds}; samesite=lax`
+function write(name: string, value: string, seconds: number) {
+  document.cookie = `${name}=${value}; path=/; max-age=${seconds}; samesite=lax`
   for (const listener of listeners) listener()
 }
 
 /** 한 달 동안 같은 별명을 쓴다. */
 export function saveFan(fan: Fan) {
-  write(encodeURIComponent(JSON.stringify(fan)), KEPT_DAYS * 24 * 60 * 60)
+  write(COOKIE, encodeURIComponent(JSON.stringify(fan)), KEPT_SECONDS)
+  saveTeam(fan.team)
 }
 
-export const forgetFan = () => write('', 0)
+export function saveTeam(team: string) {
+  write(TEAM_COOKIE, encodeURIComponent(team), KEPT_SECONDS)
+}
+
+export const readTeam = () => decodeURIComponent(rawOf(TEAM_COOKIE))
+
+/** 이 브라우저가 응원하는 팀. 고른 적이 없으면 빈 값이다. */
+export const useTeam = () => useSyncExternalStore(subscribe, readTeam)
+
+export const forgetFan = () => write(COOKIE, '', 0)
 
 function subscribe(listener: () => void) {
   listeners.add(listener)
