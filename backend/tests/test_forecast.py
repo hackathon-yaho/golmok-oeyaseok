@@ -3,10 +3,10 @@ from datetime import timedelta
 import pytest
 
 from app.config import settings
-from app.handoff import load_game_data
+from app.handoff import load_handoff
 from app.services.forecast import listed_games, recommended_seats, released_forecast
 
-DATA = load_game_data(settings.games_path)
+DATA = load_handoff(settings.data_dir).games
 GAME = DATA.replay_game
 
 

@@ -1,19 +1,30 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from threading import Lock
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
-from app.api import demo, games, health
+from app.api import demo, games, health, shops
 from app.config import Settings, settings
 from app.db import make_engine
-from app.handoff import load_game_data
+from app.handoff import load_handoff
+from app.services.seed import first_state
+from app.services.shops import open_shops
 
 
 def create_app(settings: Settings = settings) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        app.state.game_data = load_game_data(settings.games_path)
+        data = load_handoff(settings.data_dir)
+        app.state.data = data
+        app.state.shops = open_shops(data.shops)
+        app.state.first_state = first_state(
+            app.state.shops, data.games.replay_game
+        ).model_dump_json()
         app.state.engine = make_engine(settings.database_path)
+        app.state.write_lock = Lock()
         yield
         app.state.engine.dispose()
 
@@ -25,8 +36,13 @@ def create_app(settings: Settings = settings) -> FastAPI:
         openapi_url="/api/openapi.json",
     )
 
+    @app.exception_handler(RequestValidationError)
+    def answer_invalid(_request: Request, _error: RequestValidationError) -> JSONResponse:
+        """화면은 `detail`을 그대로 보인다. 기본값은 목록이라 이용자가 읽을 수 없다."""
+        return JSONResponse({"detail": "입력한 내용을 확인해 주세요."}, status_code=422)
+
     api = APIRouter(prefix="/api")
-    for module in (health, demo, games):
+    for module in (health, demo, games, shops):
         api.include_router(module.router)
     app.include_router(api)
 

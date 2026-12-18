@@ -1,0 +1,99 @@
+"""방문자의 시연을 읽고 쓴다.
+
+쓰기는 처리 함수 안의 `with visitor.write()` 하나로 끝낸다. 의존성의 뒤처리(`yield` 뒤)에서
+저장하면 응답이 먼저 나가서, 화면이 곧바로 다시 받을 때 옛 값을 본다. 의존성에서 잠그면 기다리는
+요청들이 스레드를 다 차지해 잠금을 쥔 요청이 끝나지 못한다.
+"""
+
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from datetime import datetime
+from threading import Lock
+from typing import Protocol
+
+from sqlalchemy import Engine, text
+from sqlmodel import Session, col, delete
+
+from app import rules
+from app.handoff import Handoff
+from app.models import Demo, Scene
+from app.services.clock import scene_time
+from app.services.records import DemoState
+from app.services.shops import Shop
+
+
+class ServerState(Protocol):
+    """서버가 켜질 때 만들어 모든 요청이 함께 쓰는 것(`app.state`)."""
+
+    engine: Engine
+    data: Handoff
+    shops: list[Shop]
+    first_state: str
+    write_lock: Lock
+
+
+@dataclass
+class Visit:
+    """열어 놓은 시연 하나."""
+
+    data: Handoff
+    shops: list[Shop]
+    demo_id: str
+    device_id: str
+    scene: Scene
+    state: DemoState
+
+    @property
+    def now(self) -> datetime:
+        return scene_time(self.scene, self.data.games.replay_game)
+
+
+class Visitor:
+    def __init__(self, server: ServerState, demo_id: str, device_id: str) -> None:
+        self.server = server
+        self.demo_id = demo_id
+        self.device_id = device_id
+
+    def read(self) -> Visit:
+        with Session(self.server.engine) as session:
+            if demo := session.get(Demo, self.demo_id):
+                return self._open(demo)
+        with self.write() as visit:
+            return visit
+
+    @contextmanager
+    def write(self) -> Iterator[Visit]:
+        """시연을 잠그고 연다. 안에서 예외가 나면 아무것도 저장하지 않는다."""
+        # SQLite는 기다리는 쓰기를 줄 세우지 않아, 몰리면 5초를 기다리다 실패하는 요청이 생긴다.
+        with self.server.write_lock, Session(self.server.engine) as session:
+            # 읽기 전에 잠근다. 읽은 뒤에 잠그면 동시에 온 요청이 서로의 기록을 덮어쓴다.
+            session.connection().execute(text("BEGIN IMMEDIATE"))
+            demo = session.get(Demo, self.demo_id) or self._create(session)
+            visit = self._open(demo)
+            yield visit
+            demo.scene = visit.scene
+            demo.state = visit.state.model_dump_json()
+            demo.used_at = time.time()
+            session.add(demo)
+            session.commit()
+
+    def first_state(self) -> DemoState:
+        return DemoState.model_validate_json(self.server.first_state)
+
+    def _create(self, session: Session) -> Demo:
+        """서버가 다시 시작해 기록이 지워졌어도 같은 쿠키로 처음 상태에서 이어 간다."""
+        expired = time.time() - rules.DEMO_KEPT.total_seconds()
+        session.exec(delete(Demo).where(col(Demo.used_at) < expired))
+        return Demo(id=self.demo_id, state=self.server.first_state, used_at=time.time())
+
+    def _open(self, demo: Demo) -> Visit:
+        return Visit(
+            data=self.server.data,
+            shops=self.server.shops,
+            demo_id=demo.id,
+            device_id=self.device_id,
+            scene=demo.scene,
+            state=DemoState.model_validate_json(demo.state),
+        )

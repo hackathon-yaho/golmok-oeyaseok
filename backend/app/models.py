@@ -1,4 +1,4 @@
-"""SQLite에 저장하는 것. 방문자가 만든 기록만 둔다. 경기와 예보는 `data/games.json`에서 읽는다."""
+"""SQLite에 저장하는 것. 방문자가 만든 기록만 둔다. 경기와 가게는 `data/`에서 읽는다."""
 
 from enum import StrEnum
 
@@ -11,7 +11,7 @@ class Scene(StrEnum):
     WEEK_BEFORE = "week_before"
     DAY_BEFORE = "day_before"
     ENTRY = "entry"
-    EIGHTH_INNING = "eighth_inning"
+    IN_GAME = "in_game"
     NEXT_DAY = "next_day"
 
 
@@ -20,3 +20,5 @@ class Demo(SQLModel, table=True):
 
     id: str = Field(primary_key=True)
     scene: Scene = Scene.WEEK_BEFORE
+    state: str  # `services/records.py`의 DemoState를 담은 JSON
+    used_at: float = Field(index=True)  # 서버의 시각. 오래된 시연을 지우는 데만 쓴다

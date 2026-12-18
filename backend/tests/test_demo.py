@@ -14,6 +14,11 @@ def test_장면을_옮기면_시계가_앞으로_간다(client):
     assert len(set(times)) == len(Scene)
 
 
+def test_경기_진행_중은_시작하고_두_시간_뒤다(client):
+    now = client.put("/api/demo/scene", json={"scene": "in_game"}).json()["now"]
+    assert now == "2026-04-03T20:30:00+09:00"
+
+
 def test_방문자의_시연은_서로_섞이지_않는다(new_visitor):
     one, other = new_visitor(), new_visitor()
     one.get("/api/demo")

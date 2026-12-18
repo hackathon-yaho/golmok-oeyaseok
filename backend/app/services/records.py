@@ -1,0 +1,126 @@
+"""예약과 배정의 기록, 그리고 지금의 상태.
+
+기록에는 일이 일어난 시각만 적고, 상태는 볼 때마다 `now`로 계산한다. 그래서 장면을 앞뒤로
+옮겨도 노쇼나 자리 풀기를 따로 처리할 것이 없다.
+"""
+
+import random
+from datetime import datetime
+from enum import StrEnum
+
+from pydantic import BaseModel
+
+from app import rules
+from app.handoff import Game
+
+# 헷갈리는 0과 O, 1과 I는 쓰지 않는다.
+LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"
+DIGITS = "23456789"
+
+
+class ReservationStatus(StrEnum):
+    RESERVED = "reserved"
+    CANCELED = "canceled"
+    SEATED = "seated"
+    PAID = "paid"
+    NO_SHOW = "no_show"
+
+
+class AssignmentStatus(StrEnum):
+    ASSIGNED = "assigned"
+    SEATED = "seated"
+    PAID = "paid"
+    RELEASED = "released"
+
+
+class Reservation(BaseModel):
+    """외야석 예약."""
+
+    id: str
+    code: str
+    shop_id: str
+    nickname: str
+    party_size: int
+    seat_size: int
+    device_id: str | None = None  # 미리 넣은 기록에는 없다
+    food_amount: int | None = None
+    canceled_at: datetime | None = None
+    seated_at: datetime | None = None
+    paid_at: datetime | None = None
+    no_show_at: datetime | None = None  # 오지 않아 사장님이 취소한 때
+
+
+class Assignment(BaseModel):
+    """바로 앉을 자리 배정."""
+
+    id: str
+    code: str
+    shop_id: str
+    party_size: int
+    created_at: datetime
+    hold_until: datetime
+    device_id: str | None = None
+    food_amount: int | None = None
+    seated_at: datetime | None = None
+    paid_at: datetime | None = None
+    released_at: datetime | None = None  # 오지 않아 사장님이 취소한 때
+
+
+class DemoState(BaseModel):
+    """시연 하나의 기록. 모두 재생 경기의 것이고 앞의 셋은 가게 `id`로 찾는다."""
+
+    offers: dict[str, dict[int, int]] = {}  # 내놓은 좌석. 몇 인석인지 → 개수
+    vacancy: dict[str, int] = {}  # 남은 빈자리(명)
+    reservations: list[Reservation] = []
+    assignments: list[Assignment] = []
+
+
+def reservation_status(record: Reservation, game: Game, now: datetime) -> ReservationStatus:
+    def is_done(at: datetime | None) -> bool:
+        return at is not None and at <= now
+
+    if is_done(record.canceled_at):
+        return ReservationStatus.CANCELED
+    if is_done(record.no_show_at):
+        return ReservationStatus.NO_SHOW
+    if is_done(record.paid_at):
+        return ReservationStatus.PAID
+    if is_done(record.seated_at):
+        return ReservationStatus.SEATED
+    return ReservationStatus.NO_SHOW if now > game.end_at else ReservationStatus.RESERVED
+
+
+def assignment_status(record: Assignment, now: datetime) -> AssignmentStatus | None:
+    """아직 생기지 않은 배정이면 None이다."""
+
+    def is_done(at: datetime | None) -> bool:
+        return at is not None and at <= now
+
+    if record.created_at > now:
+        return None
+    if is_done(record.released_at):
+        return AssignmentStatus.RELEASED
+    if is_done(record.paid_at):
+        return AssignmentStatus.PAID
+    if is_done(record.seated_at):
+        return AssignmentStatus.SEATED
+    return AssignmentStatus.RELEASED if now > record.hold_until else AssignmentStatus.ASSIGNED
+
+
+def hold_until(game: Game) -> datetime:
+    """배정한 자리를 잡아 두는 때."""
+    closing = datetime.combine(game.start_at, rules.CLOSING_TIME, game.start_at.tzinfo)
+    return min(game.end_at + rules.SEAT_HOLD_AFTER_END, closing)
+
+
+def new_code(shape: str, used: set[str], rng: random.Random) -> str:
+    """`shape`의 X는 글자나 숫자, A는 글자, 9는 숫자로 바꾼 코드. `used`에 없는 것을 낸다."""
+    pools = {"X": LETTERS + DIGITS, "A": LETTERS, "9": DIGITS}
+    while (code := "".join(rng.choice(pools[kind]) for kind in shape)) in used:
+        pass
+    used.add(code)
+    return code
+
+
+RESERVATION_CODE = "XXXX"
+ASSIGNMENT_CODE = "A99"

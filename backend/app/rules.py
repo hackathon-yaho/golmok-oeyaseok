@@ -4,18 +4,34 @@
 기능을 만들면서 필요한 값을 이 파일에 더한다.
 """
 
-from datetime import timedelta
+from datetime import time, timedelta
 
 # 넘침 예보
 SEATED_SHARE_PERCENT = 5  # 넘치는 인원 가운데 골목 외야석에 앉는 몫. 팀의 가정이다.
 TARGET_OCCUPANCY_PERCENT = 60  # 목표 착석률. 팀의 가정이다.
 WEEK_BEFORE = timedelta(days=7)
+DAY_BEFORE = timedelta(days=1)
 GAME_LIST_RANGE = timedelta(weeks=2)
 
 # 외야석
+OUTFIELD_OPENS_FROM = time(17)  # 이 시각부터 시작하는 경기에 외야석을 연다
 ENTRY_OPENS_BEFORE = timedelta(minutes=30)
 
-# 아래는 정해지지 않은 값이다. 틀을 돌려 보려고 임시로 넣었다.
-DAY_BEFORE = timedelta(days=1)  # 전날 예보가 나온 것으로 보는 때
-EIGHTH_INNING_AFTER = timedelta(hours=2, minutes=20)  # 8회 장면의 시각. 경기 시작부터 잰다
+# 바로 앉을 자리
+SEAT_HOLD_AFTER_END = timedelta(minutes=30)
+CLOSING_TIME = time(23)
+PAUSE_PLACE = "잠실새내역"
+PAUSE_LEVEL = "붐빔"
+
+# 시연
+# 경기 진행 중 장면의 시각. 끝나는 때는 미리 알 수 없어 시작에서 잰다.
+IN_GAME_AFTER = timedelta(hours=2)
 REPORT_HOUR = 9  # 다음 날 리포트가 나온 것으로 보는 시각
+DEMO_KEPT = timedelta(hours=24)  # 마지막으로 온 뒤 시연의 기록을 두는 기간
+DEVICE_KEPT = timedelta(days=365)
+
+# 시연 가게. 좌석은 목록의 순서대로 돌려 쓴다(2인석, 4인석, 6인석의 수).
+SHOP_COUNT = 20
+SHOP_SEATS = [(2, 3, 1), (4, 4, 0), (3, 4, 1), (4, 4, 2), (2, 3, 2)]
+SEAT_SIZES = (2, 4, 6)
+EMPTY_SHOP_COUNT = 4  # 사장님으로 처음부터 해 볼 수 있게 기록을 넣지 않는 앞쪽 가게의 수

@@ -4,7 +4,7 @@
 
 2026 서울 야간경제 활성화 해커톤 본선 프로젝트 · 팀 서울야호
 
-화면은 모두 있고, 서버에는 시연 시계와 경기 목록까지 있다. 서버에 화면이 쓰는 API가 하나라도 없으면 **화면이 지어낸 임시 자료로 움직인다**. API가 모두 생기면 저절로 서버를 쓴다(`frontend/src/api/ready.ts`).
+화면은 모두 있고, 서버에는 시연 시계와 경기 목록, 가게 목록까지 있다. 서버에 화면이 쓰는 API가 하나라도 없으면 **화면이 지어낸 임시 자료로 움직인다**. API가 모두 생기면 저절로 서버를 쓴다(`frontend/src/api/ready.ts`).
 
 ## 켜는 법
 
@@ -121,11 +121,12 @@ npm --prefix frontend run dev:mock    # http://localhost:5174/demo
 | 전날 예보 | 일주일 전과 같은 방법에 하루 전까지의 기록을 쓴다 | `ai/src/golmok_ai/forecast.py` |
 | 경기 id | 날짜. 하루에 두 경기가 있으면 쓸 수 없다 | `ai/src/golmok_ai/build.py` |
 | 예보 문장 | 없음. 화면은 숫자만 보인다 | `ai/src/golmok_ai/build.py` |
-| 전날 예보, 경기 진행 중, 다음 날 리포트의 시각 | 임시값 셋 | `backend/app/rules.py` |
+| 시연 가게 20곳 | 화면의 가짜 서버에서 가져온 이름과 주소. 좌표는 골목 안에 흩어 놓았다 | `data/shops.json` |
+| 경기 날의 혼잡 | 18:00과 21:00의 지어낸 단계 | `data/congestion.json` |
+| 달별 골목 흐름 | 비어 있음 | `data/street_flow.json` |
 | 권장 좌석 수의 끝수 | 버린다 | `backend/app/services/forecast.py` |
 | 예약, 배정, 리포트, 메일 API의 형식 | 화면이 먼저 쓴 초안. backend가 정하면 맞춘다 | `frontend/src/api/types.ts`, `queries.ts` |
 | 가짜 서버와 데모 화면 | 화면 확인용. 서버에 API가 모자라면 배포본에서도 이것으로 움직인다. 규칙과 금액을 흉내 내고 가게와 대진은 지어냈다. 서버에 API가 모두 생기면 지운다 | `frontend/src/mocks/`, `frontend/src/main.tsx` |
 | 팀 로고 | 공개된 구단 로고 그림을 팀 이름으로 잇는다. 모르는 이름이면 첫 글자를 보인다. 팀별 색은 쓰지 않는다 | `frontend/src/components/Matchup.tsx`, `frontend/public/logo/` |
 | 닉네임 길이 | 20자까지 | `frontend/src/pages/ShopsPage.tsx` |
-| 방문자 구분 | 브라우저를 닫으면 사라지는 쿠키 | `backend/app/api/deps.py` |
 | 점검 화면 `/check` | 제출하기 전에 지운다 | `frontend/src/pages/CheckPage.tsx` |

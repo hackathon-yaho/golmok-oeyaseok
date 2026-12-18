@@ -6,7 +6,7 @@ VISITORS = 100  # 1차 투표에서 동시에 쓰는 사람의 수
 
 
 def test_백_명이_동시에_써도_멈추거나_섞이지_않는다(app):
-    scenes = ["day_before", "entry", "eighth_inning", "next_day"]
+    scenes = ["day_before", "entry", "in_game", "next_day"]
 
     async def visit(number: int) -> None:
         mine = scenes[number % len(scenes)]

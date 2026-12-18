@@ -16,8 +16,8 @@ def scene_time(scene: Scene, replay_game: Game) -> datetime:
             return start - rules.DAY_BEFORE
         case Scene.ENTRY:
             return start - rules.ENTRY_OPENS_BEFORE
-        case Scene.EIGHTH_INNING:
-            return start + rules.EIGHTH_INNING_AFTER
+        case Scene.IN_GAME:
+            return start + rules.IN_GAME_AFTER
         case Scene.NEXT_DAY:
             next_day = start + timedelta(days=1)
             return next_day.replace(hour=rules.REPORT_HOUR, minute=0, second=0)

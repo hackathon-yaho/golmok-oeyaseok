@@ -1,11 +1,15 @@
 from collections.abc import Callable, Iterator
+from datetime import datetime
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.config import Settings
+from app.config import Settings, settings
+from app.handoff import load_handoff
 from app.main import create_app
+from app.models import Scene
+from app.services.clock import scene_time
 
 
 @pytest.fixture
@@ -13,6 +17,12 @@ def app(tmp_path) -> FastAPI:
     return create_app(
         Settings(database_path=tmp_path / "test.db", frontend_dist=tmp_path / "no-dist")
     )
+
+
+@pytest.fixture(scope="session")
+def scene_times() -> dict[str, datetime]:
+    game = load_handoff(settings.data_dir).games.replay_game
+    return {scene.value: scene_time(scene, game) for scene in Scene}
 
 
 @pytest.fixture
