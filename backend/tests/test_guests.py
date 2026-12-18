@@ -5,6 +5,7 @@ from datetime import timedelta
 import pytest
 from helpers import GAME, REPLAY, device_in, move, offer, refused, reserve
 
+from app import rules
 from app.api.deps import DEMO_COOKIE, DEVICE_COOKIE
 from app.visitor import Visitor
 
@@ -72,12 +73,20 @@ def test_오늘_손님에_내가_한_예약이_보인다(client, mine):
     assert buttons(guest) == ["can_check_in"]
 
 
-def test_재생_경기가_없는_날에는_손님이_없다(client):
-    for scene in ("week_before", "day_before", "next_day"):
+def test_재생_경기가_끝나기_전에는_경기_날이_아니어도_그_손님을_보인다(client, mine):
+    for scene in ("week_before", "day_before", "entry", "in_game"):
         move(client, scene)
-        body = today(client, "s05")
-        assert body["reservations"] == []
-        assert body["game"] is None or body["game"]["id"] != REPLAY
+        body = today(client)
+        assert body["game"]["id"] == REPLAY, scene
+        assert [guest["id"] for guest in body["reservations"]] == [mine["id"]], scene
+        assert len(today(client, "s05")["reservations"]) > 0, scene
+
+
+def test_재생_경기가_끝나면_그날_열리는_경기로_바뀐다(client, mine):
+    move(client, "next_day")
+    body = today(client)
+    assert body["game"]["id"] == "2026-04-04"
+    assert mine["id"] not in [guest["id"] for guest in body["reservations"]]
 
 
 def test_손님마다_지금_할_수_있는_일을_준다(client):
@@ -144,20 +153,54 @@ def test_코드와_id_가운데_하나만_받는다(client, mine, key):
 @pytest.mark.parametrize(
     ("scene", "is_allowed"),
     [
-        ("week_before", False),
-        ("day_before", False),
+        ("week_before", True),
+        ("day_before", True),
         ("entry", True),
         ("in_game", True),
         ("next_day", False),
     ],
 )
-def test_입장은_시작_30분_전부터_경기_날이_끝나기_전까지_확인한다(client, mine, scene, is_allowed):
+def test_입장은_예약한_때부터_경기가_끝나기_전까지_확인한다(client, mine, scene, is_allowed):
     move(client, scene)
     response = check_in(client, code=mine["code"])
     if is_allowed:
         assert response.json()["status"] == "seated"
     else:
         refused(response, 409, NOT_NOW)
+
+
+def test_입장은_경기가_끝나는_그_시각까지_확인한다(client, mine, monkeypatch):
+    game_length = GAME.end_at - GAME.start_at
+    for after, is_ok in ((game_length + timedelta(seconds=1), False), (game_length, True)):
+        monkeypatch.setattr(rules, "IN_GAME_AFTER", after)  # 장면의 시각을 끝에 맞춘다
+        move(client, "in_game")
+        response = check_in(client, id=mine["id"])
+        if is_ok:
+            assert response.json()["status"] == "seated"
+        else:
+            refused(response, 409, NOT_NOW)
+
+
+def test_예약하자마자_확인한_손님은_뒤_장면에도_앉아_있고_리포트에_들어간다(client):
+    offer(client, 2, 2, 1)
+    made = reserve(client, 3).json()
+    guest = check_in(client, code=made["qr_value"]).json()
+    # 음식값과 노쇼는 여전히 경기 날의 일이다.
+    assert (guest["status"], buttons(guest)) == ("seated", [])
+    refused(pay(client, made, 62_000), 409, "지금은 음식값을 넣을 수 없습니다.")
+
+    for scene in ("day_before", "entry", "in_game"):
+        move(client, scene)
+        (guest,) = today(client)["reservations"]
+        assert guest["status"] == "seated", scene
+        assert seated(client) == 3, scene
+    assert pay(client, made, 62_000).json()["status"] == "paid"
+
+    move(client, "next_day")
+    assert client.get("/api/reservations").json()["reservations"][0]["status"] == "paid"
+    (report,) = client.get("/api/shops/s01/reports").json()
+    paid = report["numbers"]
+    assert (paid["seated"], paid["payment_count"], paid["payment_amount"]) == (3, 1, 62_000)
 
 
 # ---- 결제 ----
@@ -250,8 +293,8 @@ def test_입장_시작에_예약하고_경기_중과_다음_날로_건너뛰어�
         mine = client.get("/api/reservations").json()
         assert mine["reservations"][0]["status"] == "reserved"
         assert mine["penalty"]["no_show_count"] == 0 and mine["penalty"]["is_warned"] is False
-    assert today(client)["reservations"] == []  # 경기 날이 지나 오늘 손님이 비었다
-    refused(refused(check_in(client, id=made["id"]), 409, NOT_NOW)) if False else None
+    assert made["id"] not in [guest["id"] for guest in today(client)["reservations"]]
+    refused(check_in(client, id=made["id"]), 409, NOT_NOW)
 
 
 def test_미리_넣은_오지_않은_손님도_사장님이_누르기_전에는_예약됨이다(client):
@@ -352,7 +395,7 @@ def test_확인되지_않으면_시연이_바뀌지_않는다(client, mine, new_
     before = owner.cookies["golmok_demo"]
 
     refused(check_in(owner, shop="s02", code=mine["qr_value"]), 404, WRONG_CODE)
-    move(client, "week_before")
+    move(client, "next_day")
     refused(check_in(owner, code=mine["qr_value"]), 409, NOT_NOW)
     unknown = f"golmok:{'0' * 32}:{mine['code']}"
     refused(check_in(owner, code=unknown), 404, WRONG_CODE)

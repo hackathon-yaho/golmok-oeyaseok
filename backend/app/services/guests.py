@@ -1,9 +1,11 @@
-"""오늘 손님: 입장 확인, 결제, 오지 않은 손님."""
+"""오늘 손님: 입장 확인, 결제, 오지 않은 손님.
+
+입장은 예약한 때부터 확인한다. 옆 사람과 바로 해 볼 수 있게 경기 날을 기다리지 않는다.
+"""
 
 import re
 from datetime import datetime
 
-from app import rules
 from app.handoff import Game
 from app.refusal import Refusal, not_found
 from app.services.records import Reservation, ReservationStatus, arrive_by, reservation_status
@@ -26,8 +28,8 @@ def is_game_day(visit: Visit) -> bool:
 
 
 def today_game(visit: Visit) -> Game | None:
-    """오늘 열리는 경기. 재생 경기가 아니면 손님은 없다."""
-    if is_game_day(visit):
+    """오늘 손님에 보일 경기. 재생 경기가 끝나기 전에는 경기 날이 아니어도 그 경기다."""
+    if visit.now <= visit.game.end_at:
         return visit.game
     today = visit.now.date()
     return next((g for g in visit.data.games.games if g.start_at.date() == today), None)
@@ -38,12 +40,8 @@ def arrive_by_of(visit: Visit, record: Reservation) -> datetime:
 
 
 def can_check_in(visit: Visit, record: Reservation) -> bool:
-    """노쇼로 처리하기 전이면 때가 지나도 확인한다. 경기 날이 지나면 오늘 손님이 비므로 못 한다."""
-    return (
-        is_game_day(visit)
-        and status_of(visit, record) == ReservationStatus.RESERVED
-        and visit.now >= visit.game.start_at - rules.ENTRY_OPENS_BEFORE
-    )
+    """노쇼로 처리하기 전이면 입장해야 하는 때가 지나도 경기가 끝날 때까지 확인한다."""
+    return status_of(visit, record) == ReservationStatus.RESERVED and visit.now <= visit.game.end_at
 
 
 def seated_count(visit: Visit, shop: Shop) -> int:
@@ -69,7 +67,7 @@ def can_cancel(visit: Visit, record: Reservation) -> bool:
 
 def today_reservations(visit: Visit, shop: Shop) -> list[Reservation]:
     """오늘 올 손님. 팬이 취소한 예약은 빠진다."""
-    if not is_game_day(visit):
+    if today_game(visit) != visit.game:
         return []
     return [
         item
