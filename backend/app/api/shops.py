@@ -97,7 +97,7 @@ def list_offers(shop_id: str, visitor: VisitorDep) -> list[OfferOut]:
     return [
         offer_out(visit, shop, game)
         for game in visit.data.games.games
-        if outfield.can_offer(visit, game)
+        if outfield.is_accepting(visit, game)
     ]
 
 

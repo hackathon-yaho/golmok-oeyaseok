@@ -50,7 +50,7 @@ def test_초기화하면_기록은_처음으로_돌아가고_기기는_그대로
     visitor = visitor_of(app, client)
     first = visitor.read().state
     with visitor.write() as visit:
-        visit.state.vacancy["s01"] = 5
+        visit.state.offers["s01"] = {2: 5}
         visit.state.reservations.clear()
     assert visitor.read().state != first
     device = client.cookies["golmok_device"]
@@ -64,9 +64,9 @@ def test_초기화하면_기록은_처음으로_돌아가고_기기는_그대로
 def test_거절되면_저장하지_않는다(app, client):
     visitor = visitor_of(app, client)
     with pytest.raises(LookupError), visitor.write() as visit:
-        visit.state.vacancy["s01"] = 5
+        visit.state.offers["s01"] = {2: 5}
         raise LookupError
-    assert "s01" not in visitor.read().state.vacancy
+    assert "s01" not in visitor.read().state.offers
 
 
 def test_저장이_실패해도_오류에_시연의_ID와_기록이_담기지_않는다(app, client):
@@ -76,7 +76,7 @@ def test_저장이_실패해도_오류에_시연의_ID와_기록이_담기지_�
             text("CREATE TRIGGER t BEFORE UPDATE ON demo BEGIN SELECT RAISE(ABORT, 'full'); END")
         )
     with pytest.raises(DBAPIError) as error, visitor.write() as visit:
-        visit.state.vacancy["s01"] = 5
+        visit.state.offers["s01"] = {2: 5}
     assert visitor.demo_id not in str(error.value)
     assert "offers" not in str(error.value)  # 기록(JSON)의 첫 칸
 
@@ -86,13 +86,13 @@ def test_한_시연에_동시에_백_번_써도_하나도_사라지지_않는다
 
     def add(number: int) -> None:
         with visitor.write() as visit:
-            visit.state.vacancy[f"new-{number}"] = number
+            visit.state.offers[f"new-{number}"] = {2: number}
 
     with ThreadPoolExecutor(20) as pool:
         list(pool.map(add, range(100)))
 
-    vacancy = visitor.read().state.vacancy
-    assert all(vacancy[f"new-{number}"] == number for number in range(100))
+    offers = visitor.read().state.offers
+    assert all(offers[f"new-{number}"] == {2: number} for number in range(100))
 
 
 def test_서버의_기록이_지워져도_같은_쿠키로_이어_간다(client, tmp_path):

@@ -1,7 +1,7 @@
 """따라 해 보기 3단계: 사장님이 오늘 손님을 받는다."""
 
 import pytest
-from helpers import OTHER_GAME, REPLAY, device_in, move, offer, refused, reserve
+from helpers import REPLAY, device_in, move, offer, refused, reserve
 
 
 def today(client, shop="s01"):
@@ -10,22 +10,18 @@ def today(client, shop="s01"):
     return response.json()
 
 
-def check_in(client, shop="s01", kind="reservations", **key):
-    return client.post(f"/api/shops/{shop}/{kind}/check-in", json=key)
+def check_in(client, shop="s01", **key):
+    return client.post(f"/api/shops/{shop}/reservations/check-in", json=key)
 
 
-def pay(client, guest, amount, shop="s01", kind="reservations"):
+def pay(client, guest, amount, shop="s01"):
     return client.post(
-        f"/api/shops/{shop}/{kind}/{guest['id']}/payment", json={"food_amount": amount}
+        f"/api/shops/{shop}/reservations/{guest['id']}/payment", json={"food_amount": amount}
     )
 
 
-def no_show(client, guest, shop="s01", kind="reservations"):
-    return client.post(f"/api/shops/{shop}/{kind}/{guest['id']}/no-show")
-
-
-def set_vacancy(client, count, shop="s01", game=REPLAY):
-    return client.put(f"/api/shops/{shop}/vacancy", json={"game_id": game, "count": count})
+def no_show(client, guest, shop="s01"):
+    return client.post(f"/api/shops/{shop}/reservations/{guest['id']}/no-show")
 
 
 def buttons(guest):
@@ -51,10 +47,11 @@ NOT_NOW = "지금은 확인할 수 없는 손님입니다."
 def test_오늘_손님에_내가_한_예약이_보인다(client, mine):
     body = today(client)
     assert body["game"]["id"] == REPLAY
-    assert body["assignments"] == [] and body["vacancy"] is None and body["can_set_vacancy"]
+    assert set(body) == {"game", "reservations"}
     (guest,) = body["reservations"]
     assert (guest["id"], guest["code"], guest["status"]) == (mine["id"], mine["code"], "reserved")
-    assert (guest["nickname"], guest["party_size"], guest["seat_size"]) == ("직관러", 3, 4)
+    assert (guest["number"], guest["party_size"], guest["seat_size"]) == (1, 3, 4)
+    assert "nickname" not in guest
     assert guest["food_amount"] is None
     assert buttons(guest) == ["can_check_in"]
 
@@ -63,8 +60,7 @@ def test_재생_경기가_없는_날에는_손님이_없다(client):
     for scene in ("week_before", "day_before", "next_day"):
         move(client, scene)
         body = today(client, "s05")
-        assert body["reservations"] == body["assignments"] == []
-        assert body["vacancy"] is None and body["can_set_vacancy"] is False
+        assert body["reservations"] == []
         assert body["game"] is None or body["game"]["id"] != REPLAY
 
 
@@ -73,8 +69,6 @@ def test_손님마다_지금_할_수_있는_일을_준다(client):
     body = today(client, "s07")
     by_status = {guest["status"]: buttons(guest) for guest in body["reservations"]}
     assert by_status == {"paid": ["can_pay"], "seated": ["can_pay"]}
-    by_status = {guest["status"]: buttons(guest) for guest in body["assignments"]}
-    assert by_status == {"seated": ["can_pay"], "assigned": ["can_check_in", "can_cancel"]}
 
     waiting = [guest for guest in today(client, "s05")["reservations"] if guest["can_cancel"]]
     assert [buttons(guest) for guest in waiting] == [["can_check_in", "can_cancel"]]
@@ -120,7 +114,6 @@ def test_다른_가게의_코드와_없는_코드는_확인되지_않는다(clie
     refused(check_in(client, shop="s02", id=mine["id"]), 404, "찾을 수 없습니다.")
     refused(check_in(client, code="0000"), 404, WRONG_CODE)
     refused(check_in(client, code="golmok:"), 404, WRONG_CODE)
-    refused(check_in(client, kind="assignments", code=mine["code"]), 404, WRONG_CODE)
 
 
 def test_긴_주소가_담긴_다른_QR도_이_가게의_코드가_아니라고_답한다(client, mine):
@@ -191,40 +184,15 @@ def test_경기_날이_지나면_음식값을_넣을_수_없다(client, mine):
 # ---- 오지 않은 손님 ----
 
 
-def test_오지_않은_예약을_취소하면_좌석의_인원만큼_빈자리가_는다(client, mine):
+def test_오지_않은_예약을_취소한다(client, mine):
     refused(no_show(client, mine), 409, "지금은 취소할 수 없는 손님입니다.")
     move(client, "in_game")
 
     guest = no_show(client, mine).json()
 
     assert (guest["status"], buttons(guest)) == ("no_show", [])
-    assert today(client)["vacancy"] == 4
     refused(no_show(client, mine), 409, "지금은 취소할 수 없는 손님입니다.")
     refused(check_in(client, code=mine["code"]), 409, NOT_NOW)
-
-
-def test_빈자리는_가게에_앉을_수_있는_인원을_넘지_않는다(client, mine):
-    move(client, "in_game")
-    set_vacancy(client, 20)
-    no_show(client, mine)
-    assert today(client)["vacancy"] == 22
-
-
-def test_바로_온_손님도_확인하고_결제하고_취소한다(client):
-    move(client, "in_game")
-
-    def waiting(shop):
-        return next(g for g in today(client, shop)["assignments"] if g["status"] == "assigned")
-
-    guest = waiting("s07")
-    seated = check_in(client, "s07", "assignments", code=guest["code"].lower()).json()
-    assert seated["status"] == "seated"
-    assert pay(client, guest, 50_000, "s07", "assignments").json()["food_amount"] == 50_000
-    assert today(client, "s07")["vacancy"] == 6
-
-    guest = waiting("s12")
-    assert no_show(client, guest, "s12", "assignments").json()["status"] == "released"
-    assert today(client, "s12")["vacancy"] == 6 + guest["party_size"]
 
 
 def test_장면을_다음_날로_옮기면_확인하지_않은_예약은_노쇼다(client, mine):
@@ -254,13 +222,10 @@ def test_앞_장면에서는_그때의_모습으로_보인다(client, mine):
 def test_돌아가서_새로_처리하면_그_뒤의_기록은_바뀐다(client, mine):
     move(client, "in_game")
     no_show(client, mine)
-    assert today(client)["vacancy"] == 4
     move(client, "entry")
     assert check_in(client, id=mine["id"]).json()["status"] == "seated"
     move(client, "in_game")
-    body = today(client)
-    assert body["reservations"][0]["status"] == "seated"
-    assert body["vacancy"] == 0  # 비운 자리에 다시 앉았다
+    assert today(client)["reservations"][0]["status"] == "seated"
 
 
 def test_돌아가서_다시_확인하면_뒤에_넣은_음식값도_지운다(client, mine):
@@ -283,54 +248,13 @@ def test_돌아가서_다시_결제하면_그때_결제한_것이_된다(client,
     assert (guest["status"], guest["food_amount"]) == ("paid", 50_000)
 
 
-def check_in_mine(client, reservation):
-    return check_in(client, id=reservation["id"])
-
-
-def cancel_mine(client, reservation):
-    return client.post(f"/api/reservations/{reservation['id']}/cancel")
-
-
-@pytest.mark.parametrize("redo", [check_in_mine, cancel_mine])
-def test_돌아가서_새로_넣은_빈자리는_손님을_다시_처리해도_그대로다(client, mine, redo):
+def test_돌아가서_취소하면_뒤의_노쇼는_지워진다(client, mine):
     move(client, "in_game")
     no_show(client, mine)
     move(client, "entry")
-    set_vacancy(client, 10)
-    assert redo(client, mine).status_code == 200
-    assert today(client)["vacancy"] == 10
-
-
-def test_돌아가서_다시_처리하면_실제로_늘었던_만큼만_빈자리를_뺀다(client, mine):
+    client.post(f"/api/reservations/{mine['id']}/cancel")
     move(client, "in_game")
-    set_vacancy(client, 20)
-    no_show(client, mine)
-    assert today(client)["vacancy"] == 22  # 4가 아니라 2만 늘었다
-    move(client, "entry")
-    check_in(client, id=mine["id"])
-    assert today(client)["vacancy"] == 20
-
-
-def test_돌아가서_팬이_취소하면_오지_않아_늘었던_빈자리를_뺀다(client, mine):
-    move(client, "in_game")
-    no_show(client, mine)
-    move(client, "entry")
-    cancel_mine(client, mine)
-    assert today(client)["vacancy"] == 0
-
-
-def test_빈자리는_0보다_적어지지_않는다(client, mine):
-    move(client, "in_game")
-    no_show(client, mine)
-    set_vacancy(client, 0)
-    move(client, "entry")
-    check_in(client, id=mine["id"])
-    assert today(client)["vacancy"] == 0
-
-
-def test_경기가_시작하기_전에_팬이_취소하면_빈자리가_늘지_않는다(client, mine):
-    cancel_mine(client, mine)
-    assert today(client)["vacancy"] is None
+    assert today(client)["reservations"] == []
 
 
 def test_아직_내지_않은_음식값은_보이지_않는다(client):
@@ -338,22 +262,6 @@ def test_아직_내지_않은_음식값은_보이지_않는다(client):
     guests = today(client, "s05")["reservations"]
     assert {guest["status"] for guest in guests} == {"reserved", "seated"}
     assert all(guest["food_amount"] is None for guest in guests)
-
-
-# ---- 빈자리 ----
-
-
-def test_빈자리는_경기_날_종료까지_넣고_고친다(client):
-    refused(set_vacancy(client, 5), 409, "지금은 빈자리를 넣을 수 없습니다.")
-    move(client, "entry")
-    assert set_vacancy(client, 5).json()["vacancy"] == 5
-    move(client, "in_game")
-    assert set_vacancy(client, 0).json()["vacancy"] == 0
-    refused(set_vacancy(client, 23), 409, "가게에 앉을 수 있는 인원보다 많습니다.")
-    refused(set_vacancy(client, 1, game=OTHER_GAME), 409, "지금은 빈자리를 넣을 수 없습니다.")
-    refused(set_vacancy(client, -1), 422, "입력한 내용을 확인해 주세요.")
-    move(client, "next_day")
-    refused(set_vacancy(client, 5), 409, "지금은 빈자리를 넣을 수 없습니다.")
 
 
 # ---- QR로 두 기기 잇기 ----

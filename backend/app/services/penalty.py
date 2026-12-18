@@ -1,4 +1,4 @@
-"""노쇼 벌칙: 예약의 노쇼와 바로 앉을 자리 배정의 풀림을 함께 세어 경고하고 정지한다.
+"""노쇼 벌칙: 예약의 노쇼를 세어 경고하고 정지한다.
 
 수는 따로 저장하지 않고 볼 때마다 `visit.now`로 센다. 앞 장면으로 돌아가면 그때의 수로 보인다.
 정지가 끝난 뒤 0부터 다시 세는 규칙은 시연의 시계가 8일을 넘지 않아 만들지 않았다.
@@ -9,12 +9,7 @@ from datetime import datetime
 
 from app import rules
 from app.refusal import Refusal
-from app.services.records import (
-    AssignmentStatus,
-    ReservationStatus,
-    assignment_status,
-    reservation_status,
-)
+from app.services.records import ReservationStatus, reservation_status
 from app.visitor import Visit
 
 
@@ -35,13 +30,6 @@ def no_show_times(visit: Visit) -> list[datetime]:
         if reservation_status(item, game, now) == ReservationStatus.NO_SHOW:
             times.append(
                 item.no_show_at if item.no_show_at and item.no_show_at <= now else game.end_at
-            )
-    for item in visit.state.assignments:
-        if item.device_id != visit.device_id:
-            continue
-        if assignment_status(item, now) == AssignmentStatus.RELEASED:
-            times.append(
-                item.no_show_at if item.no_show_at and item.no_show_at <= now else item.hold_until
             )
     return sorted(times)
 

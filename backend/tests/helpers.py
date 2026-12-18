@@ -20,10 +20,10 @@ def offer(client, *counts, shop="s01", game=REPLAY, **extra):
     return client.put(f"/api/shops/{shop}/offers/{game}", json={"seats": seats, **extra})
 
 
-def reserve(client, party_size=2, shop="s01", game=REPLAY, nickname="직관러"):
+def reserve(client, party_size=2, shop="s01", game=REPLAY, **extra):
     return client.post(
         "/api/reservations",
-        json={"game_id": game, "shop_id": shop, "party_size": party_size, "nickname": nickname},
+        json={"game_id": game, "shop_id": shop, "party_size": party_size, **extra},
     )
 
 

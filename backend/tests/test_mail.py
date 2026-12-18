@@ -274,7 +274,6 @@ def test_가게_리포트의_숫자는_리포트_API와_같다(client, gmail):
         for key in ("offered", "reserved", "seated"):
             assert f"{numbers[key]:,}" in text
         assert f"{numbers['payment_amount']:,}원" in text
-        assert f"{numbers['walk_in_assigned']:,}명" in text
 
 
 def test_내놓은_자리가_없으면_착석률_대신_말해_준다(client, gmail):
@@ -452,3 +451,13 @@ def test_설정이_하나라도_비면_보내지도_세지도_않는다(app, cli
 def test_기본_설정은_비어_있어_바깥으로_나가지_않는다(client):
     assert not client.app.state.mailer.is_ready
     assert put(client, "a@example.kr").status_code == 200
+
+
+def test_리포트_표는_칸이_다섯이고_바로_온_손님이_없다(client, gmail):
+    move(client, "next_day")
+    put(client, "city@example.kr", None)
+    put(client, "a@example.kr")
+    city, shop = (body_of(message, "html") for message in gmail.messages[:2])
+    assert city.count("<th") == 5
+    assert "바로 온" not in city and "바로 온" not in shop and "예약하고 온" not in shop
+    assert "colspan" not in shop

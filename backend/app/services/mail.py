@@ -235,29 +235,16 @@ def shop_rows(visit: Visit, shop_id: str) -> list[list[str]]:
         rows += [["내놓은 자리", seats(n.offered)], ["앉은 손님", people(n.seated)]]
     return [
         *rows,
-        ["예약하고 온 손님"],
         ["예약", people(n.reserved)],
         ["결제", f"{n.payment_count:,}건"],
         ["음식값", won(n.payment_amount)],
-        ["경기 중에 바로 온 손님"],
-        ["안내한 손님", people(n.walk_in_assigned)],
-        ["앉은 손님", people(n.walk_in_seated)],
-        ["음식값", won(n.walk_in_payment_amount)],
     ]
 
 
 def city_rows(visit: Visit) -> tuple[list[str], list[list[str]]]:
     numbers = [reports.shop_numbers(visit, shop) for shop in visit.shops]
     names = [shop.name for shop in visit.shops] + ["합계"]
-    header = [
-        "가게",
-        "자리가 찬 비율",
-        "예약",
-        "앉은 손님",
-        "음식값",
-        "바로 온 손님",
-        "바로 온 음식값",
-    ]
+    header = ["가게", "자리가 찬 비율", "예약", "앉은 손님", "음식값"]
     return header, [
         [
             name,
@@ -265,20 +252,15 @@ def city_rows(visit: Visit) -> tuple[list[str], list[list[str]]]:
             people(n.reserved),
             people(n.seated),
             won(n.payment_amount),
-            people(n.walk_in_assigned),
-            won(n.walk_in_payment_amount),
         ]
         for name, n in zip(names, [*numbers, reports.total_numbers(numbers)], strict=True)
     ]
 
 
 def render(heading: str, header: list[str], rows: list[list[str]]) -> tuple[str, str]:
-    """제목 한 줄과 표 하나. 칸이 하나뿐인 줄은 묶음의 이름이다. 색과 그림과 링크가 없다."""
-    columns = max(len(row) for row in rows)
+    """제목 한 줄과 표 하나. 색과 그림과 링크가 없다."""
 
     def line(cells: list[str], tag: str) -> str:
-        if len(cells) == 1:
-            return f'<tr><th colspan="{columns}" align="left">{html.escape(cells[0])}</th></tr>'
         sides = ("left", *["right"] * (len(cells) - 1))
         tds = "".join(
             f'<{tag} align="{side}">{html.escape(cell)}</{tag}>'

@@ -61,7 +61,7 @@ def all_crowded(points):
     [
         pytest.param(lambda points: points[0].update(level="매우 붐빔"), id="모르는 단계"),
         pytest.param(lambda points: points[0].update(place="강남역"), id="모르는 장소"),
-        pytest.param(all_crowded, id="경기 진행 중에 붐빔이라 배정이 멈춤"),
+        pytest.param(all_crowded, id="경기 진행 중에 붐빔이라 예약이 멈춤"),
     ],
 )
 def test_혼잡_자료가_틀리면_뜨지_않는다(data_dir, change):

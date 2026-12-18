@@ -7,7 +7,17 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app.api import demo, games, guests, health, mail, reports, reservations, shops, walk_in
+from app.api import (
+    congestion,
+    demo,
+    games,
+    guests,
+    health,
+    mail,
+    reports,
+    reservations,
+    shops,
+)
 from app.config import Settings, settings
 from app.db import make_engine
 from app.handoff import load_handoff
@@ -59,7 +69,7 @@ def create_app(settings: Settings = settings) -> FastAPI:
         return JSONResponse({"detail": refusal.message}, status_code=refusal.status)
 
     api = APIRouter(prefix="/api")
-    for module in (health, demo, games, shops, reservations, guests, walk_in, reports, mail):
+    for module in (health, demo, games, shops, reservations, guests, congestion, reports, mail):
         api.include_router(module.router)
     app.include_router(api)
 

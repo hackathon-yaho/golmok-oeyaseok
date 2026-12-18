@@ -57,7 +57,7 @@ class GameData(HandoffModel):
 
     @model_validator(mode="after")
     def check_replay_game(self) -> Self:
-        """재생 경기에서는 외야석과 바로 앉을 자리가 모두 열려야 한다(R-DATA-02)."""
+        """재생 경기에서는 외야석이 열려야 한다(R-DATA-02)."""
         game = next((game for game in self.games if game.id == self.replay_game_id), None)
         if game is None:
             raise ValueError(f"재생 경기 {self.replay_game_id}가 경기 목록에 없다")
@@ -145,5 +145,5 @@ def load_handoff(data_dir: Path) -> Handoff:
         raise ValueError(f"shops.json의 가게가 서로 다른 {rules.SHOP_COUNT}곳이 아니다")
     in_game = data.games.replay_game.start_at + rules.IN_GAME_AFTER
     if data.congestion_level(rules.PAUSE_PLACE, in_game) == rules.PAUSE_LEVEL:
-        raise ValueError("congestion.json: '경기 진행 중' 장면이 붐빔이라 자리를 배정할 수 없다")
+        raise ValueError("congestion.json: '경기 진행 중' 장면이 붐빔이라 예약을 받을 수 없다")
     return data

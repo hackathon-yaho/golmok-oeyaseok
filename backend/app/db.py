@@ -18,7 +18,7 @@ def make_engine(path: Path) -> Engine:
         f"sqlite:///{path}",
         connect_args={"check_same_thread": False},
         poolclass=NullPool,
-        hide_parameters=True,  # 오류 기록에 시연 ID와 닉네임이 찍히지 않게 한다
+        hide_parameters=True,  # 오류 기록에 시연 ID와 메일 주소가 찍히지 않게 한다
     )
 
     @event.listens_for(engine, "connect")

@@ -2,12 +2,14 @@
 
 import json
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import timedelta
 
 import pytest
 from helpers import DATA, GAME, OTHER_GAME, REPLAY, device_in, move, offer, refused, reserve
 
 from app.config import settings
+from app.handoff import CongestionPoint
 from app.services.forecast import shop_recommended_seats
 from app.services.outfield import is_open
 from app.services.shops import open_shops
@@ -15,6 +17,21 @@ from app.services.shops import open_shops
 
 def cancel(client, reservation):
     return client.post(f"/api/reservations/{reservation['id']}/cancel")
+
+
+def crowded(app, level, hour=None):
+    """경기가 시작할 때부터 잠실새내역이 `level`이다."""
+    start = GAME.start_at if hour is None else GAME.start_at.replace(hour=hour)
+    point = CongestionPoint(place="잠실새내역", at=start, level=level)
+    app.state.data = replace(app.state.data, congestion=[point])
+
+
+def check_in(client, reservation, shop="s01"):
+    return client.post(f"/api/shops/{shop}/reservations/check-in", json={"id": reservation["id"]})
+
+
+def no_show(client, reservation, shop="s01"):
+    return client.post(f"/api/shops/{shop}/reservations/{reservation['id']}/no-show")
 
 
 def board(client, party_size=None, game=REPLAY):
@@ -158,6 +175,7 @@ def test_사장님이_아무것도_하지_않아도_예약할_가게가_있다(c
 def test_일행_수를_보내지_않으면_예약할_수_있는지_비워_둔다(client):
     body = board(client)
     assert body["is_accepting"] is True and body["is_reserved"] is False
+    assert body["is_paused"] is False
     assert body["party_size"] == {"min": 2, "max": 6}
     assert all(shop["can_reserve"] is None for shop in body["shops"].values())
 
@@ -169,10 +187,12 @@ def test_재생_경기가_아니면_예약을_받지_않는다(client):
     refused(reserve(client, shop="s09", game=OTHER_GAME), 409, "이 경기는 예약을 받지 않습니다.")
 
 
-def test_경기가_시작하면_예약을_받지_않는다(client):
-    move(client, "entry")
-    assert board(client)["is_accepting"] is True
-    move(client, "in_game")
+def test_경기가_시작한_뒤에도_끝날_때까지_예약을_받는다(client):
+    for scene in ("entry", "in_game"):
+        move(client, scene)
+        assert board(client)["is_accepting"] is True
+    assert reserve(client, shop="s09").status_code == 200
+    move(client, "next_day")
     assert board(client)["is_accepting"] is False
     refused(reserve(client, shop="s09"), 409, "이 경기는 예약을 받지 않습니다.")
 
@@ -192,9 +212,10 @@ def test_예약하면_코드와_QR을_받고_내_예약에_보인다(client):
     }
     offer(client, 2, 2, 1)
 
-    made = reserve(client, 3, nickname="  직관러 ").json()
+    made = reserve(client, 3, nickname="직관러").json()
 
-    assert (made["status"], made["nickname"]) == ("reserved", "직관러")
+    assert (made["status"], made["number"]) == ("reserved", 1)
+    assert "nickname" not in made
     assert (made["party_size"], made["seat_size"], made["can_cancel"]) == (3, 4, True)
     assert made["shop"]["id"] == "s01" and made["game"]["id"] == REPLAY
     assert len(made["code"]) == 4
@@ -212,11 +233,11 @@ def test_들어갈_수_있는_가장_작은_빈_좌석을_잡는다(client, app)
     )
 
 
-def test_한_기기는_한_경기에_하나만_예약하고_취소하면_다시_된다(client, other_device):
+def test_입장하지_않은_예약은_한_기기에_하나만_받고_취소하면_다시_된다(client, other_device):
     offer(client, 3, 0, 0)
     made = reserve(client).json()
     assert board(client)["is_reserved"] is True
-    refused(reserve(client, shop="s09"), 409, "이 경기는 이미 예약했습니다.")
+    refused(reserve(client, shop="s09"), 409, "아직 입장하지 않은 예약이 있습니다.")
 
     assert board(other_device)["is_reserved"] is False
     assert reserve(other_device).status_code == 200
@@ -242,8 +263,6 @@ def test_마지막_좌석은_동시에_예약해도_하나만_된다(client, app
     [
         {"party_size": 1},
         {"party_size": 7},
-        {"nickname": "   "},
-        {"nickname": "가" * 21},
     ],
 )
 def test_틀린_예약은_받지_않는다(client, wrong):
@@ -282,18 +301,13 @@ def test_취소한_예약은_앞_장면으로_돌아가도_취소된_채다(clie
     assert open_seats(client) == [1, 0, 0]
 
 
-def test_경기_중에_취소하면_좌석의_인원만큼_빈자리가_는다(app, client):
-    from app.visitor import Visitor
-
-    visitor = Visitor(app.state, client.cookies["golmok_demo"], client.cookies["golmok_device"])
-    offer(client, 0, 2, 0)
-    made = reserve(client, 3).json()
+def test_경기_중에도_예약하고_취소한다(client):
+    offer(client, 1, 0, 0)
     move(client, "in_game")
-    assert "s01" not in visitor.read().state.vacancy
-
+    made = reserve(client).json()
+    assert open_seats(client) == [0, 0, 0]
     assert cancel(client, made).json()["status"] == "canceled"
-
-    assert visitor.read().state.vacancy["s01"] == 4
+    assert open_seats(client) == [1, 0, 0]
 
 
 def test_경기가_끝나면_노쇼가_되어_취소할_수_없다(client):
@@ -310,3 +324,146 @@ def test_다른_기기의_예약은_보이지도_취소되지도_않는다(clien
     made = reserve(client).json()
     assert other_device.get("/api/reservations").json()["reservations"] == []
     refused(cancel(other_device, made), 404, "찾을 수 없습니다.")
+
+
+# ---- 경기 중의 예약 ----
+
+
+def test_입장한_뒤에는_같은_경기를_또_예약할_수_있다(client):
+    offer(client, 2, 0, 0)
+    first = reserve(client).json()
+    move(client, "entry")
+    assert check_in(client, first).status_code == 200
+    assert board(client)["is_reserved"] is False
+    assert reserve(client).status_code == 200
+    refused(reserve(client), 409, "아직 입장하지 않은 예약이 있습니다.")
+
+
+def test_노쇼가_된_뒤에는_또_예약할_수_있고_그_좌석을_다른_기기가_예약한다(client, other_device):
+    offer(client, 1, 0, 0)
+    move(client, "in_game")
+    first = reserve(client).json()
+    refused(reserve(other_device), 409, "방금 자리가 찼습니다. 다른 가게를 골라 주세요.")
+    assert no_show(client, first).json()["status"] == "no_show"
+    assert reserve(other_device).status_code == 200
+    assert reserve(client, shop="s09").status_code == 200
+
+
+def test_경기가_끝나_노쇼가_된_예약은_다시_예약을_막지_않는다(client):
+    offer(client, 1, 0, 0)
+    reserve(client)
+    move(client, "next_day")
+    assert board(client)["is_reserved"] is False
+
+
+def test_경기가_시작한_뒤_붐비면_예약을_멈춘다(app, client):
+    offer(client, 1, 0, 0)
+    crowded(app, "붐빔")
+    move(client, "entry")  # 시작하기 30분 전에는 멈추지 않는다
+    assert board(client)["is_paused"] is False
+    move(client, "in_game")
+    body = board(client, 2)
+    assert (body["is_paused"], body["is_accepting"]) == (True, False)
+    assert all(shop["can_reserve"] is None for shop in body["shops"].values())
+    refused(reserve(client), 409, "역이 붐벼 잠시 예약을 받지 않습니다.")
+    assert open_seats(client) == [1, 0, 0]
+
+
+def test_붐빔이_시작_뒤에_나오면_그_전에는_멈추지_않는다(app, client):
+    offer(client, 2, 0, 0)
+    crowded(app, "붐빔", hour=GAME.start_at.hour - 1)  # 경기가 시작하기 전의 값이다
+    move(client, "entry")
+    assert board(client)["is_paused"] is False
+    assert reserve(client).status_code == 200
+
+
+def test_붐빔이_아니면_경기_중에도_멈추지_않는다(app, client):
+    crowded(app, "약간 붐빔")
+    move(client, "in_game")
+    assert board(client)["is_paused"] is False
+    assert reserve(client, shop="s09").status_code == 200
+
+
+def test_경기가_아닌_때의_멈춤은_받지_않는_거절이_먼저다(app, client):
+    crowded(app, "붐빔")
+    move(client, "next_day")
+    body = board(client)
+    assert (body["is_paused"], body["is_accepting"]) == (False, False)
+    refused(reserve(client, shop="s09"), 409, "이 경기는 예약을 받지 않습니다.")
+
+
+def test_혼잡_자료가_비어도_예약한다(app, client):
+    app.state.data = replace(app.state.data, congestion=[])
+    move(client, "in_game")
+    assert reserve(client, shop="s09").status_code == 200
+
+
+def test_멈춤은_이미_입장하지_않은_예약보다_먼저_거절한다(app, client):
+    offer(client, 2, 0, 0)
+    reserve(client)
+    crowded(app, "붐빔")
+    move(client, "in_game")
+    refused(reserve(client), 409, "역이 붐벼 잠시 예약을 받지 않습니다.")
+
+
+# ---- 번호표 ----
+
+
+def test_번호는_가게마다_1번부터_들어온_순서이고_취소한_번호는_다시_쓰지_않는다(client, app):
+    offer(client, 3, 0, 0)
+    offer(client, 3, 0, 0, shop="s02")
+    first = reserve(client).json()
+    assert reserve(device_in(app, client), shop="s02").json()["number"] == 1
+    assert first["number"] == 1
+    cancel(client, first)
+    second = reserve(client).json()
+    third = reserve(device_in(app, client)).json()
+    assert (second["number"], third["number"]) == (2, 3)
+    assert client.get("/api/reservations").json()["reservations"][1]["number"] == 2
+
+
+def test_미리_넣은_가게의_새_예약은_이어서_번호를_받는다(client):
+    move(client, "entry")
+    seeded = len(client.get("/api/shops/s05/today").json()["reservations"])
+    assert seeded > 0
+    assert reserve(client, shop="s05").json()["number"] == seeded + 1
+
+
+def test_열_대가_동시에_예약해도_번호가_겹치지_않는다(client, app):
+    offer(client, 11, 0, 0)
+    devices = [device_in(app, client) for _ in range(10)]
+    with ThreadPoolExecutor(10) as pool:
+        numbers = [r.json()["number"] for r in pool.map(reserve, devices)]
+    assert sorted(numbers) == list(range(1, 11))
+
+
+def test_닉네임을_보내도_저장하지도_내보내지도_않는다(client):
+    offer(client, 1, 0, 0)
+    made = reserve(client, nickname="비밀").json()
+    mine = client.get("/api/reservations").json()["reservations"][0]
+    assert "nickname" not in made and "nickname" not in mine
+    move(client, "entry")
+    guest = client.get("/api/shops/s01/today").json()["reservations"][0]
+    assert "nickname" not in guest
+    assert "비밀" not in client.get("/api/shops/s01/today").text
+
+
+def test_없앤_주소는_찾을_수_없다(client):
+    assert client.get("/api/walk-in").status_code == 404
+    assert client.post("/api/walk-in", json={}).status_code == 404
+    assert client.put("/api/shops/s01/vacancy", json={}).status_code == 404
+    assert (
+        client.post("/api/shops/s01/assignments/check-in", json={"code": "A12"}).status_code == 404
+    )
+
+
+def test_예약은_경기가_끝나는_그_시각까지_받는다(app, client, scene_times):
+    now = scene_times["in_game"]
+    for end, expected in ((now - timedelta(seconds=1), 409), (now, 200)):
+        late = GAME.model_copy(update={"end_at": end})
+        games = [late if item.id == REPLAY else item for item in DATA.games.games]
+        app.state.data = replace(
+            app.state.data, games=DATA.games.model_copy(update={"games": games})
+        )
+        move(client, "in_game")
+        assert reserve(client, shop="s09").status_code == expected

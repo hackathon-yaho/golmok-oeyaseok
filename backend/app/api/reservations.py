@@ -2,12 +2,12 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field
 
 from app import rules
 from app.api.deps import VisitorDep
 from app.api.schemas import GameRefOut, ShopOut
-from app.services import outfield
+from app.services import guests, outfield
 from app.services.penalty import penalty_of
 from app.services.records import Reservation, ReservationStatus
 from app.visitor import Visit
@@ -19,10 +19,6 @@ class ReservationIn(BaseModel):
     game_id: str
     shop_id: str
     party_size: Annotated[int, Field(ge=rules.PARTY_SIZE_MIN, le=rules.PARTY_SIZE_MAX)]
-    nickname: Annotated[
-        str,
-        StringConstraints(strip_whitespace=True, min_length=1, max_length=rules.NICKNAME_MAX),
-    ]
 
 
 class ReservationOut(BaseModel):
@@ -32,7 +28,7 @@ class ReservationOut(BaseModel):
     status: ReservationStatus
     game: GameRefOut
     shop: ShopOut
-    nickname: str
+    number: int
     party_size: int
     seat_size: int
     can_cancel: bool
@@ -52,7 +48,7 @@ class MyReservationsOut(BaseModel):
 
 
 def to_out(visit: Visit, record: Reservation) -> ReservationOut:
-    status = outfield.status_of(visit, record)
+    status = guests.status_of(visit, record)
     return ReservationOut(
         id=record.id,
         code=record.code,
@@ -61,7 +57,7 @@ def to_out(visit: Visit, record: Reservation) -> ReservationOut:
         status=status,
         game=GameRefOut.model_validate(visit.game),
         shop=ShopOut.model_validate(visit.shop(record.shop_id)),
-        nickname=record.nickname,
+        number=record.number,
         party_size=record.party_size,
         seat_size=record.seat_size,
         can_cancel=status == ReservationStatus.RESERVED,
@@ -88,7 +84,7 @@ def list_reservations(visitor: VisitorDep) -> MyReservationsOut:
 def reserve(body: ReservationIn, visitor: VisitorDep) -> ReservationOut:
     with visitor.write() as visit:
         game, shop = visit.find_game(body.game_id), visit.shop(body.shop_id)
-        return to_out(visit, outfield.reserve(visit, game, shop, body.party_size, body.nickname))
+        return to_out(visit, outfield.reserve(visit, game, shop, body.party_size))
 
 
 @router.post("/{reservation_id}/cancel")

@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from app.models import Scene
 from app.services import guests
 from app.services.clock import scene_time
+from app.services.outfield import people_offered
 from app.services.records import ReservationStatus
 from app.services.shops import Shop
 from app.visitor import Visit
@@ -17,10 +18,6 @@ class ReportNumbers(BaseModel):
     occupancy: int | None = None
     payment_count: int = 0
     payment_amount: int = 0
-    walk_in_assigned: int = 0
-    walk_in_seated: int = 0
-    walk_in_payment_count: int = 0
-    walk_in_payment_amount: int = 0
 
 
 def is_out(visit: Visit) -> bool:
@@ -29,8 +26,9 @@ def is_out(visit: Visit) -> bool:
 
 def shop_numbers(visit: Visit, shop: Shop) -> ReportNumbers:
     state = visit.state
-    offers = state.offers_at_start.get(shop.id, state.offers.get(shop.id, {}))
-    result = ReportNumbers(offered=sum(size * count for size, count in offers.items()))
+    # 경기 중에 줄여도 가장 많이 내놓은 자리로 센다.
+    offered = max(state.most_offered.get(shop.id, 0), people_offered(state.offers.get(shop.id, {})))
+    result = ReportNumbers(offered=offered)
     for item in state.reservations:
         status = guests.status_of(visit, item)
         if item.shop_id != shop.id or status == ReservationStatus.CANCELED:
@@ -38,19 +36,9 @@ def shop_numbers(visit: Visit, shop: Shop) -> ReportNumbers:
         result.reserved += item.party_size
         if status in guests.HERE:
             result.seated += item.party_size
-        if status in guests.PAID:
+        if status == ReservationStatus.PAID:
             result.payment_count += 1
             result.payment_amount += item.food_amount or 0
-    for item in state.assignments:
-        status = guests.status_of(visit, item)
-        if item.shop_id != shop.id or status is None:
-            continue
-        result.walk_in_assigned += item.party_size
-        if status in guests.HERE:
-            result.walk_in_seated += item.party_size
-        if status in guests.PAID:
-            result.walk_in_payment_count += 1
-            result.walk_in_payment_amount += item.food_amount or 0
     return with_occupancy(result)
 
 

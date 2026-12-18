@@ -3,16 +3,13 @@
 from dataclasses import replace
 
 import pytest
-from helpers import OTHER_GAME, REPLAY, move, offer, refused, reserve
+from helpers import OTHER_GAME, REPLAY, device_in, move, offer, refused, reserve
 
 from app.handoff import FlowComparison, FlowMeasure, StreetFlow
 
 NOT_FOUND = "찾을 수 없습니다."
-KEYS = (
-    "offered reserved seated occupancy payment_count payment_amount "
-    "walk_in_assigned walk_in_seated walk_in_payment_count walk_in_payment_amount"
-).split()
-PATHS = "demo games shops reservations walk-in congestion reports street-flow mail".split()
+KEYS = "offered reserved seated occupancy payment_count payment_amount".split()
+PATHS = "demo games shops reservations congestion reports street-flow mail".split()
 
 
 def numbers(client, shop=None):
@@ -26,7 +23,7 @@ def numbers(client, shop=None):
 
 
 def round_trip(client):
-    """s01에 내놓고, 3명이 예약하고, 입장을 확인해 결제하고, 경기 중 2명이 배정받는다."""
+    """s01에 내놓고, 3명이 예약하고, 입장 확인과 결제 뒤, 경기 중 s05를 2명 예약해 오지 않는다."""
     offer(client, 2, 2, 1)
     reserve(client, 3)
     move(client, "entry")
@@ -37,7 +34,7 @@ def round_trip(client):
     )
     assert pay.is_success
     move(client, "in_game")
-    assert client.post("/api/walk-in", json={"game_id": REPLAY, "party_size": 2}).is_success
+    assert reserve(client, 2, shop="s05").is_success
     move(client, "next_day")
 
 
@@ -74,18 +71,24 @@ def test_재생_경기가_아니거나_없는_경기는_404(client):
 
 def test_새_시연을_다음_날로_옮긴_합계(client):
     move(client, "next_day")
-    assert numbers(client) == (376, 244, 230, 61, 67, 4701000, 71, 59, 19, 1121000)
+    assert numbers(client) == (376, 244, 230, 61, 67, 4701000)
 
 
 def test_새_시연의_빈_가게는_착석률이_없다(client):
     move(client, "next_day")
-    assert numbers(client, "s01") == (0, 0, 0, None, 0, 0, 0, 0, 0, 0)
+    assert numbers(client, "s01") == (0, 0, 0, None, 0, 0)
 
 
 def test_한_바퀴_돈_뒤의_숫자(client):
     round_trip(client)
-    assert numbers(client) == (394, 247, 233, 59, 68, 4763000, 73, 59, 19, 1121000)
-    assert numbers(client, "s01") == (18, 3, 3, 17, 1, 62000, 0, 0, 0, 0)
+    assert numbers(client) == (394, 249, 233, 59, 68, 4763000)
+    assert numbers(client, "s01") == (18, 3, 3, 17, 1, 62000)
+    penalty = client.get("/api/reservations").json()["penalty"]
+    assert (penalty["no_show_count"], penalty["is_warned"], penalty["suspended_until"]) == (
+        1,
+        True,
+        None,
+    )
 
 
 def test_합계의_착석률은_더한_값으로_다시_낸다(client):
@@ -103,20 +106,41 @@ def test_취소한_예약은_빠지고_오지_않은_예약은_예약에만_있�
     assert numbers(client, "s01")[1:3] == (2, 0)  # 예약 2명, 오지 않았으니 착석 0
 
 
-def test_경기_중에_자리를_고쳐도_내놓은_자리는_시작할_때의_값이다(client):
+def test_경기_중에_줄여도_가장_많이_내놓은_자리로_센다(client):
     offer(client, 2, 2, 1)
     move(client, "in_game")
     assert offer(client, 1, 0, 0).is_success
-    assert offer(client, 0, 0, 1).is_success  # 두 번 고쳐도 처음 값
+    assert offer(client, 0, 0, 1).is_success  # 두 번 줄여도 18
     move(client, "next_day")
     assert numbers(client, "s01")[0] == 18
 
 
-def test_경기_중에_처음_내놓은_가게는_0이다(client):
+def test_경기_중에_늘리면_늘어난_값으로_세고_착석률을_낸다(app, client):
+    offer(client, 1, 2, 0)  # 시작할 때 10자리
+    move(client, "in_game")
+    assert offer(client, 2, 4, 0).is_success  # 20자리
+    for party in (4, 4, 4, 3):
+        made = reserve(device_in(app, client), party).json()
+        check_in = client.post("/api/shops/s01/reservations/check-in", json={"id": made["id"]})
+        assert check_in.is_success
+    move(client, "next_day")
+    assert numbers(client, "s01")[:4] == (20, 15, 15, 75)
+
+
+def test_경기_중에_늘렸다_줄여도_늘렸던_값으로_센다(client):
+    offer(client, 0, 2, 0)
+    move(client, "in_game")
+    assert offer(client, 0, 4, 0).is_success
+    assert offer(client, 0, 2, 0).is_success
+    move(client, "next_day")
+    assert numbers(client, "s01")[0] == 16
+
+
+def test_경기_중에_처음_내놓은_가게도_그_값으로_센다(client):
     move(client, "in_game")
     assert offer(client, 2, 0, 0).is_success
     move(client, "next_day")
-    assert (lambda n: (n[0], n[3]))(numbers(client, "s01")) == (0, None)
+    assert numbers(client, "s01")[0] == 4
 
 
 def test_일주일_전으로_돌아가_새로_내놓으면_그_값이_된다(client):
@@ -127,7 +151,7 @@ def test_일주일_전으로_돌아가_새로_내놓으면_그_값이_된다(cli
     assert offer(client, 0, 1, 0).is_success
     move(client, "in_game")
     move(client, "next_day")
-    assert numbers(client, "s01")[0] == 4
+    assert numbers(client, "s01")[0] == 4  # 앞서 18이었던 것은 시작 전에 다시 내놓아 지워졌다
 
 
 def test_내_가게_리포트는_경기별_리포트의_그_가게_줄과_같다(client):

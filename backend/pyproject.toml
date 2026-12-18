@@ -1,7 +1,7 @@
 [project]
 name = "golmok-backend"
 version = "0.1.0"
-description = "골목 외야석 서버. 시연 시계, 예약과 배정, 리포트, 메일을 맡는다"
+description = "골목 외야석 서버. 시연 시계, 예약, 리포트, 메일을 맡는다"
 requires-python = ">=3.13"
 dependencies = [
     "fastapi[standard]>=0.168",

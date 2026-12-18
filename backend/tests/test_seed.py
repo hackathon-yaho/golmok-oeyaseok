@@ -2,7 +2,7 @@ from collections import Counter
 
 from app.config import settings
 from app.handoff import load_handoff
-from app.services.records import assignment_status, reservation_status
+from app.services.records import reservation_status
 from app.services.seed import first_state
 from app.services.shops import open_shops
 
@@ -24,15 +24,14 @@ def test_가게의_좌석과_구역():
 
 def test_미리_넣는_기록의_수():
     assert (len(STATE.reservations), people(STATE.reservations)) == (74, 244)
-    assert (len(STATE.assignments), people(STATE.assignments)) == (22, 71)
     offered = sum(size * count for seats in STATE.offers.values() for size, count in seats.items())
     assert offered == 376
 
 
 def test_앞의_네_가게는_비어_있다():
     empty = {shop.id for shop in SHOPS[:4]}
-    used = {record.shop_id for record in [*STATE.reservations, *STATE.assignments]}
-    assert used == set(STATE.offers) == set(STATE.vacancy)
+    used = {record.shop_id for record in STATE.reservations}
+    assert used == set(STATE.offers)
     assert used == {shop.id for shop in SHOPS} - empty
 
 
@@ -46,32 +45,25 @@ def test_예약은_내놓은_좌석_안에_들고_내놓은_좌석은_가게_안
 
 def test_두_번_만들어도_같고_코드가_겹치지_않는다():
     assert first_state(SHOPS, GAME) == STATE
-    records = [*STATE.reservations, *STATE.assignments]
+    records = STATE.reservations
     assert len({record.code for record in records}) == len(records)
     assert len({record.id for record in records}) == len(records)
 
 
+def test_번호는_가게마다_1번부터_차례로_받는다():
+    for shop in SHOPS:
+        numbers = [record.number for record in STATE.reservations if record.shop_id == shop.id]
+        assert numbers == list(range(1, len(numbers) + 1))
+
+
 def test_장면마다_보이는_기록이_다르다(scene_times):
     def count(now):
-        return (
-            Counter(reservation_status(record, GAME, now).value for record in STATE.reservations),
-            Counter(
-                status.value
-                for record in STATE.assignments
-                if (status := assignment_status(record, now))
-            ),
-        )
+        return Counter(reservation_status(record, GAME, now).value for record in STATE.reservations)
 
-    reserved, assigned = count(scene_times["day_before"])
-    assert reserved == {"reserved": 74} and assigned == {}
+    assert count(scene_times["day_before"]) == {"reserved": 74}
+    assert count(scene_times["entry"]) == {"reserved": 58, "seated": 16}
 
-    reserved, assigned = count(scene_times["entry"])
-    assert reserved == {"reserved": 58, "seated": 16} and assigned == {}
-
-    reserved, assigned = count(scene_times["in_game"])
+    reserved = count(scene_times["in_game"])
     assert reserved["paid"] > 0 and reserved["seated"] > 0 and reserved["reserved"] == 7
-    assert assigned == {"assigned": 3, "seated": 19}
 
-    reserved, assigned = count(scene_times["next_day"])
-    assert reserved == {"paid": 67, "no_show": 7}
-    assert assigned == {"paid": 19, "released": 3}
+    assert count(scene_times["next_day"]) == {"paid": 67, "no_show": 7}

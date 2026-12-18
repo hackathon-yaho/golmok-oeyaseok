@@ -7,15 +7,10 @@ from datetime import datetime
 from app import rules
 from app.handoff import Game, GameData
 from app.refusal import Refusal, not_found
-from app.services.guests import change_vacancy, forget_later
+from app.services import congestion
+from app.services.guests import forget_later, status_of
 from app.services.penalty import check_not_suspended
-from app.services.records import (
-    RESERVATION_CODE,
-    Reservation,
-    ReservationStatus,
-    new_code,
-    reservation_status,
-)
+from app.services.records import Reservation, ReservationStatus, new_code
 from app.services.shops import Shop
 from app.visitor import Visit
 
@@ -32,16 +27,9 @@ def is_open(game: Game, games: GameData, now: datetime) -> bool:
     )
 
 
-def can_offer(visit: Visit, game: Game) -> bool:
-    return is_open(game, visit.data.games, visit.now) and visit.now <= game.end_at
-
-
 def is_accepting(visit: Visit, game: Game) -> bool:
-    return is_open(game, visit.data.games, visit.now) and visit.now < game.start_at
-
-
-def status_of(visit: Visit, record: Reservation) -> ReservationStatus:
-    return reservation_status(record, visit.game, visit.now)
+    """자리를 내놓고 예약을 받는 때. 경기가 끝날 때까지다."""
+    return is_open(game, visit.data.games, visit.now) and visit.now <= game.end_at
 
 
 def offered_seats(visit: Visit, shop: Shop) -> dict[int, int]:
@@ -70,18 +58,23 @@ def smallest_seat(seats: dict[int, int], party_size: int) -> int | None:
     )
 
 
+def people_offered(offers: dict[int, int]) -> int:
+    return sum(size * count for size, count in offers.items())
+
+
 def save_offer(visit: Visit, shop: Shop, game: Game, seats: dict[int, int]) -> None:
-    if not can_offer(visit, game):
+    if not is_accepting(visit, game):
         raise Refusal("지금은 자리를 내놓을 수 없는 경기입니다.")
     if any(seats.get(size, 0) < count for size, count in taken_seats(visit, shop).items()):
         raise Refusal("이미 예약된 좌석보다 적게 줄일 수 없습니다.")
-    if sum(size * count for size, count in seats.items()) > shop.max_people:
+    if people_offered(seats) > shop.max_people:
         raise Refusal("가게에 앉을 수 있는 인원보다 많습니다.")
-    # 경기 중에 줄여 착석률을 높이지 못하게, 리포트는 시작할 때의 값을 쓴다.
+    # 경기 중에 줄여 착석률을 높이지 못하게, 리포트는 가장 많이 내놓은 자리를 쓴다.
     if visit.now >= game.start_at:
-        visit.state.offers_at_start.setdefault(shop.id, dict(visit.state.offers.get(shop.id, {})))
+        before = people_offered(visit.state.offers.get(shop.id, {}))
+        visit.state.most_offered[shop.id] = max(visit.state.most_offered.get(shop.id, 0), before)
     else:
-        visit.state.offers_at_start.pop(shop.id, None)
+        visit.state.most_offered.pop(shop.id, None)
     visit.state.offers[shop.id] = seats
 
 
@@ -91,35 +84,34 @@ def my_reservations(visit: Visit) -> list[Reservation]:
 
 
 def is_reserved(visit: Visit, game: Game) -> bool:
-    """이 기기가 이 경기를 이미 예약했는지. 취소한 예약은 세지 않는다."""
+    """이 기기에 아직 입장하지 않은 예약이 있는지."""
     return game.id == visit.game.id and any(
-        status_of(visit, record) != ReservationStatus.CANCELED for record in my_reservations(visit)
+        status_of(visit, record) == ReservationStatus.RESERVED for record in my_reservations(visit)
     )
 
 
-def reserve(visit: Visit, game: Game, shop: Shop, party_size: int, nickname: str) -> Reservation:
+def reserve(visit: Visit, game: Game, shop: Shop, party_size: int) -> Reservation:
     check_not_suspended(visit)
     if not is_accepting(visit, game):
         raise Refusal("이 경기는 예약을 받지 않습니다.")
+    if congestion.is_paused(visit):
+        raise Refusal("역이 붐벼 잠시 예약을 받지 않습니다.")
     if is_reserved(visit, game):
-        raise Refusal("이 경기는 이미 예약했습니다.")
+        raise Refusal("아직 입장하지 않은 예약이 있습니다.")
     seat_size = smallest_seat(open_seats(visit, shop), party_size)
     if seat_size is None:
         raise Refusal("방금 자리가 찼습니다. 다른 가게를 골라 주세요.")
+    reservations = visit.state.reservations
     record = Reservation(
         id=uuid.uuid4().hex,
-        code=new_code(
-            RESERVATION_CODE,
-            {item.code for item in visit.state.reservations},
-            random.SystemRandom(),
-        ),
+        code=new_code({item.code for item in reservations}, random.SystemRandom()),
+        number=1 + sum(item.shop_id == shop.id for item in reservations),
         shop_id=shop.id,
-        nickname=nickname,
         party_size=party_size,
         seat_size=seat_size,
         device_id=visit.device_id,
     )
-    visit.state.reservations.append(record)
+    reservations.append(record)
     return record
 
 
@@ -131,6 +123,4 @@ def cancel(visit: Visit, reservation_id: str) -> Reservation:
         raise Refusal("취소할 수 없는 예약입니다.")
     forget_later(visit, record)
     record.canceled_at = visit.now
-    if visit.now >= visit.game.start_at:
-        change_vacancy(visit, record.shop_id, record.seats)
     return record

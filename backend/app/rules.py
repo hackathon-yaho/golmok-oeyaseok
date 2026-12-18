@@ -19,7 +19,6 @@ ENTRY_OPENS_BEFORE = timedelta(minutes=30)
 SEAT_SIZES = (2, 4, 6)
 PARTY_SIZE_MIN = 2
 PARTY_SIZE_MAX = 6
-NICKNAME_MAX = 20
 FOOD_AMOUNT_MAX = 10_000_000  # 한 손님의 음식값. 자릿수를 잘못 넣은 것을 막는다
 
 # 노쇼 벌칙
@@ -27,11 +26,7 @@ WARNING_COUNT = 1
 SUSPENSION_COUNT = 2
 SUSPENSION_PERIOD = timedelta(days=30)
 
-# 바로 앉을 자리
-WALK_IN_PARTY_MIN = 1
-WALK_IN_PARTY_MAX = 6
-SEAT_HOLD_AFTER_END = timedelta(minutes=30)
-CLOSING_TIME = time(23)
+# 경기가 시작한 뒤 이 장소가 이 단계이면 새 예약을 멈춘다
 PAUSE_PLACE = "잠실새내역"
 PAUSE_LEVEL = "붐빔"
 # 서울시 실시간 도시데이터에서 받는 혼잡. 지난 값을 보여 주는 한도는 진짜 시계로 잰다.

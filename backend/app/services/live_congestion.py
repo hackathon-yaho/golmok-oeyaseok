@@ -1,4 +1,4 @@
-"""서울시 실시간 도시데이터의 혼잡. 화면 위쪽 띠에만 쓰고 예약이나 배정에는 쓰지 않는다."""
+"""서울시 실시간 도시데이터의 혼잡. 화면 위쪽 띠에만 쓰고 예약에는 쓰지 않는다."""
 
 import asyncio
 import logging
@@ -8,7 +8,7 @@ from urllib.parse import quote
 import httpx
 
 from app import rules
-from app.services.walk_in import PLACES
+from app.services.congestion import PLACES
 
 log = logging.getLogger(__name__)
 
