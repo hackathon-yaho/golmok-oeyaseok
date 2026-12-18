@@ -3,16 +3,6 @@
  * 서비스는 ai가 고른 실제 가게와 backend의 값을 쓴다.
  */
 
-/** 샘플 경기 자료의 자리표시 이름을 팀 이름으로 바꾼다. 실제 자료가 오면 그 이름을 그대로 쓴다. */
-export const TEAMS: Record<string, string> = {
-  홈A: '두산',
-  홈B: 'LG',
-  원정1: '롯데',
-  원정2: '한화',
-  원정3: '삼성',
-  원정4: 'KIA',
-}
-
 interface SampleShop {
   name: string
   category: string

@@ -22,6 +22,24 @@
   --color-accent-deep: #0b5f40;
   --color-accent-soft: #e7f4ed;
 
+  /* 커뮤니티에서 옆으로 넘긴 쪽에서 밀려 들어온다. */
+  --animate-from-left: from-left 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-from-right: from-right 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+
+  @keyframes from-left {
+    from {
+      transform: translateX(-28%);
+      opacity: 0;
+    }
+  }
+
+  @keyframes from-right {
+    from {
+      transform: translateX(28%);
+      opacity: 0;
+    }
+  }
+
   --animate-rise: rise 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 
   /* 아래에 잠깐 떴다 사라진다. */
@@ -137,6 +155,11 @@
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* 아래 메뉴 바로 위에 붙는다. 메뉴의 높이(3.75rem)와 테두리만큼 띄운다. */
+@utility above-nav {
+  bottom: calc(3.75rem + 1px + env(safe-area-inset-bottom));
+}
+
 /* 화면 바탕(ground) 위에 얹는 흰 상자 */
 .card {
   border: 1px solid var(--color-rule);
@@ -185,6 +208,16 @@
 
 .map-pin-on {
   outline: 3px solid var(--color-ink);
+}
+
+.map-me {
+  display: block;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 3px solid white;
+  border-radius: 9999px;
+  background: #1a73e8;
+  box-shadow: 0 0 0 6px rgb(26 115 232 / 0.2), 0 1px 4px rgb(0 0 0 / 0.4);
 }
 
 .map-name {

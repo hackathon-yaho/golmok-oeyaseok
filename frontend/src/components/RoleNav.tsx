@@ -38,19 +38,22 @@ const BOARDS = [
   { to: '/community/talk', label: '오픈톡' },
 ]
 
-/** 커뮤니티의 두 갈래 */
+/** 게시글과 오픈톡을 오갈 때 넘기는 표시. 이때만 옆에서 밀려 들어온다. */
+export const SLIDE = 'slide'
+
 /** 게시글과 오픈톡 둘뿐이라 폭을 반씩 나눈 단추로 보인다. */
 export function CommunityTabs() {
   const { pathname } = useLocation()
   return (
-    <nav aria-label="커뮤니티" className="border-b border-rule px-4 pb-3">
-      <ul className="grid grid-cols-2 rounded-xl bg-chalk p-1">
+    <nav aria-label="커뮤니티" className="border-b border-rule px-4 pb-2">
+      <ul className="grid grid-cols-2 rounded-lg bg-chalk p-0.5">
         {BOARDS.map(({ to, label }) => (
           <li key={to}>
             <Link
               to={to}
+              state={SLIDE}
               aria-current={to === pathname ? 'page' : undefined}
-              className="flex min-h-10 items-center justify-center rounded-lg text-base font-medium text-muted hover:text-ink aria-[current=page]:bg-white aria-[current=page]:font-bold aria-[current=page]:text-ink aria-[current=page]:shadow-[0_1px_3px_rgb(0_0_0/0.12)]"
+              className="flex min-h-9 items-center justify-center rounded-md text-[0.9375rem] font-medium text-muted hover:text-ink aria-[current=page]:bg-white aria-[current=page]:font-bold aria-[current=page]:text-ink aria-[current=page]:shadow-[0_1px_3px_rgb(0_0_0/0.12)]"
             >
               {label}
             </Link>

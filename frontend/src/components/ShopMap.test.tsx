@@ -20,6 +20,7 @@ vi.mock('../lib/naver', () => {
     setMap = touch
     getZoom = touch
     getBounds = touch
+    panTo = touch
   }
   const maps = { Map: Thing, LatLng: Thing, LatLngBounds: Thing, Point: Thing, Marker: Thing, Event: { addListener: touch }, Position: {}, ZoomControlStyle: {} }
   return { loadNaverMaps: () => Promise.resolve(maps) }

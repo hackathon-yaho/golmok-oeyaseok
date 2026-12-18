@@ -3,6 +3,7 @@ import { request } from './client'
 import type {
   Congestion,
   Demo,
+  Game,
   GameRef,
   GameReport,
   Health,
@@ -28,6 +29,11 @@ import type {
 
 export function useDemo() {
   return useQuery({ queryKey: ['demo'], queryFn: () => request<Demo>('GET', '/demo') })
+}
+
+/** A-04 앞으로 2주의 경기 */
+export function useGames() {
+  return useQuery({ queryKey: ['games'], queryFn: () => request<Game[]>('GET', '/games') })
 }
 
 export function useHealth() {

@@ -48,7 +48,7 @@ export const DEMO_STEPS: DemoStep[] = [
       await director.say('phone', '이름도 돈도 받지 않고 티켓을 드려요')
       await director.tap('phone', '예약하기')
       await director.see('phone', '가게에 보여 주세요')
-      await director.say('phone', '예약번호와 입장 QR이 나와요')
+      await director.say('phone', '예약번호와 언제까지 와야 하는지 나와요')
       await director.say('pc', '사장님 화면에도 4인석 예약이 하나 늘었어요')
       await director.point('pc', '4인석', { selector: 'main li' })
     },
@@ -79,14 +79,17 @@ export const DEMO_STEPS: DemoStep[] = [
     pc: `/owner/${SHOP.id}/today`,
     pcLabel: `${SHOP.name} 사장님`,
     async play(director) {
-      await director.say('phone', '경기 중에는 어느 팀 팬이 어디 있는지 보고 예약할 수도 있어요')
+      await director.say('phone', '경기가 시작되면 예약은 끝나고, 어느 팀 팬이 어디 있는지 보여요')
       await director.nap(3500)
       await director.tap('phone', '커뮤니티', { selector: 'nav a' })
       await director.tap('phone', '오픈톡', { selector: 'a' })
       await director.say('phone', '같은 경기를 보는 사람들과 이야기해요')
       await director.tap('phone', '이야기하기')
+      await director.tap('phone', '참가하기')
+      await director.say('phone', '별명은 뽑아 드리고, 응원팀만 고르면 돼요')
+      await director.tap('phone', '참가하기', { selector: 'dialog button' })
       await director.say('phone', '점수가 한 회씩 펼쳐지고 반응이 올라와요')
-      await director.nap(5000)
+      await director.nap(3500)
       await director.type('phone', '메시지 쓰기', '여기 분위기 최고예요')
       await director.tap('phone', '보내기')
       await director.nap(4000)

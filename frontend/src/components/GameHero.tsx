@@ -5,12 +5,12 @@ import { useReveal } from '../lib/replay'
 import { TeamLogo } from './Matchup'
 
 /**
- * 첫 화면 맨 위. 폰에서는 야구장 그림 위에 지금 경기 하나만 크게 보인다.
- * PC에서는 폰 틀 뒤에 같은 야구장이 있어, 그림 대신 잔디색으로 칠한다.
+ * 첫 화면 맨 위. 사진 위에 지금 경기 하나만 크게 보인다. 폰에서는 야구장이고,
+ * PC에서는 폰 틀 뒤에 같은 야구장이 있어 파울라인 위의 공 사진을 쓴다. 공이 보이도록 아래를 비운다.
  */
 export function GameHero({ room }: { room: TalkRoom | undefined }) {
   return (
-    <section className="relative isolate flex min-h-72 flex-col justify-end bg-[#0d2b22] bg-cover bg-bottom px-6 pt-16 pb-14 text-white max-md:bg-[url(/hero-stadium.webp)] md:bg-linear-to-b md:from-[#0a3527] md:to-accent">
+    <section className="relative isolate flex min-h-72 flex-col justify-end bg-[#0b1714] bg-cover bg-bottom px-6 pt-16 pb-14 text-white max-md:bg-[url(/hero-stadium.webp)] md:min-h-88 md:bg-[url(/hero-ball.webp)] md:pb-31">
       <div
         aria-hidden="true"
         className="absolute inset-0 -z-10 bg-linear-to-b from-black/45 via-black/25 to-black/45 md:hidden"

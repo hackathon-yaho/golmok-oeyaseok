@@ -53,7 +53,7 @@ function Card({ to, title, aside, children }: CardProps) {
   )
 }
 
-/** 남은 자리를 보인다. 경기가 시작한 뒤에는 가게 대신 어느 팀 팬이 모였는지 보인다. */
+/** 경기 전에는 남은 자리를, 시작한 뒤에는 어느 팀 팬이 모였는지 보인다. */
 function SeatCard() {
   const { data: demo } = useDemo()
   const { data: board } = useShopBoard(demo?.replay_game.id ?? '')
@@ -63,19 +63,19 @@ function SeatCard() {
   const open = shops.filter((shop) => openCount(shop) > 0)
   const isPlaying = isStarted(board.game, demo.now)
   // 입장하기 전에는 예약 하나만 할 수 있어, 티켓이 있으면 자리를 더 권하지 않는다.
-  const canReserve = board.is_accepting && !board.is_reserved
+  const canReserve = !isPlaying && board.is_accepting && !board.is_reserved
   return (
     <Card
       to="/fan"
       title={isPlaying ? '지금 골목 응원' : '골목 식당 예약'}
-      aside={board.is_accepting && `${open.length}곳 남음`}
+      aside={!isPlaying && `${open.length}곳 남음`}
     >
       {isPlaying && (
         <div className="mt-4">
           <FanBar game={board.game} shops={shops} />
         </div>
       )}
-      {!isPlaying && canReserve && (
+      {canReserve && (
         <ul className="mt-2">
           {open.slice(0, 3).map((shop) => (
             <li key={shop.id} className="flex items-center justify-between gap-3 border-rule py-3 not-first:border-t">
@@ -89,7 +89,7 @@ function SeatCard() {
         </ul>
       )}
       {canReserve && (
-        <Link to="/fan" className={buttonClass('primary', `${isPlaying ? 'mt-5' : 'mt-2'} min-h-12! w-full`)}>
+        <Link to="/fan" className={buttonClass('primary', 'mt-2 min-h-12! w-full')}>
           자리 고르기
         </Link>
       )}

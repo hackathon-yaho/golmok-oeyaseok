@@ -1,10 +1,13 @@
-import { Fragment, useEffect, useRef } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { useSendMessage, useTalk } from '../api/queries'
 import type { Inning, Talk, TalkMessage } from '../api/types'
 import { Composer } from '../components/Composer'
+import { JoinDialog } from '../components/JoinDialog'
 import { TeamLogo } from '../components/Matchup'
 import { Pending } from '../components/Notice'
+import { Button } from '../components/ui'
+import { useFan } from '../lib/fan'
 import { formatTime } from '../lib/format'
 import { halfLabel, useReveal } from '../lib/replay'
 import { isAtBottom, scrollToBottom } from '../lib/scroll'
@@ -12,7 +15,7 @@ import { isAtBottom, scrollToBottom } from '../lib/scroll'
 /** 채팅 글 길이(R-LIVE-02) */
 const MAX_LENGTH = 100
 
-/** S-14 경기 하나의 오픈톡. 이름은 묻지 않고 번호표로 보인다. 점수판은 맨 위 줄에 붙어 있다. */
+/** S-14 경기 하나의 오픈톡. 읽는 것은 누구나, 쓰는 것은 참가한 뒤에 한다. 점수판은 맨 위 줄에 붙어 있다. */
 export function TalkPage() {
   const { roomId = '' } = useParams()
   const talk = useTalk(roomId)
@@ -21,6 +24,8 @@ export function TalkPage() {
 
 function Conversation({ roomId, talk: { room, messages } }: { roomId: string; talk: Talk }) {
   const send = useSendMessage(roomId)
+  const fan = useFan()
+  const [isJoining, setIsJoining] = useState(false)
   const { now, shown } = useReveal(room)
   const list = shown(messages)
   const wasAtBottom = useRef(true)
@@ -55,13 +60,32 @@ function Conversation({ roomId, talk: { room, messages } }: { roomId: string; ta
           )
         })}
       </ul>
-      <Composer
-        label="메시지 쓰기"
-        maxLength={MAX_LENGTH}
-        isPending={send.isPending}
-        error={send.error}
-        onSend={(text) => send.mutateAsync({ text, number: now?.number ?? null, half: now?.half ?? null })}
-      />
+      {fan ? (
+        <Composer
+          label="메시지 쓰기"
+          maxLength={MAX_LENGTH}
+          isPending={send.isPending}
+          error={send.error}
+          onSend={(text) => send.mutateAsync({ text, number: now?.number ?? null, half: now?.half ?? null })}
+          leading={
+            <button
+              type="button"
+              aria-label={`내 별명 바꾸기, 지금 ${fan.name}`}
+              onClick={() => setIsJoining(true)}
+              className="shrink-0"
+            >
+              <TeamLogo team={fan.team} className="size-11" />
+            </button>
+          }
+        />
+      ) : (
+        <div className="above-nav sticky -mx-6 mt-auto border-t border-rule bg-white px-4 py-2.5">
+          <Button onClick={() => setIsJoining(true)} className="min-h-12! w-full">
+            참가하기
+          </Button>
+        </div>
+      )}
+      {isJoining && <JoinDialog game={room.game} onClose={() => setIsJoining(false)} />}
     </>
   )
 }

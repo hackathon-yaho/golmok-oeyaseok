@@ -1,5 +1,5 @@
 import type { GameRef } from '../api/types'
-import { logoOf } from '../lib/logo'
+import { logoOf } from '../lib/teams'
 
 type Teams = Pick<GameRef, 'home' | 'away'>
 

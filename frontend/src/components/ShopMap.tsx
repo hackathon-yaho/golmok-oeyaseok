@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { GameRef, ReservableShop } from '../api/types'
-import { logoOf } from '../lib/logo'
+import { logoOf } from '../lib/teams'
+import { STREET, type Point } from '../lib/location'
 import { loadNaverMaps, type NaverMapObject, type NaverMaps } from '../lib/naver'
 import { openCount } from '../lib/seats'
 
@@ -9,9 +10,13 @@ interface Props {
   /** 주면 그 가게가 응원하는 팀을 보인다 */
   teams?: Pick<GameRef, 'home' | 'away'>
   selectedId?: string
+  /** 내 위치. 주면 파란 점을 찍고 그리로 옮긴다 */
+  me?: Point
   onSelect: (shopId: string) => void
   /** 지도를 옮기거나 확대할 때마다 지금 보이는 곳을 알린다. 지도가 사라지면 undefined */
   onView: (view: MapView | undefined) => void
+  /** 지도 위에 얹을 단추. 지도가 사라지면 함께 사라진다 */
+  children?: ReactNode
 }
 
 export interface MapView {
@@ -26,9 +31,9 @@ const NAME_ZOOM = 18
 /**
  * 가게 위치를 찍은 네이버 지도. 초록은 자리가 남은 가게, 회색은 매진이고, 경기 중에는 응원팀 로고다.
  * 누른 가게와, 가까이 확대한 때의 모든 가게에 이름이 붙는다.
- * 지도를 쓸 수 없으면 이 칸만 사라지고 아래 목록으로 고른다. 방문자의 위치는 묻지 않는다.
+ * 지도를 쓸 수 없으면 이 칸만 사라지고 아래 목록으로 고른다.
  */
-export function ShopMap({ shops, teams, selectedId, onSelect, onView }: Props) {
+export function ShopMap({ shops, teams, selectedId, me, onSelect, onView, children }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [maps, setMaps] = useState<NaverMaps>()
   const [map, setMap] = useState<NaverMapObject>()
@@ -46,11 +51,13 @@ export function ShopMap({ shops, teams, selectedId, onSelect, onView }: Props) {
   }, [fail])
 
   useEffect(() => {
-    if (!maps || !box.current || firstShops.current.length === 0) return
+    if (!maps || !box.current) return
     const element = box.current
     let created: NaverMapObject | undefined
     attempt(() => {
-      const positions = firstShops.current.map(({ lat, lng }) => new maps.LatLng(lat, lng))
+      // 내놓은 가게가 없는 경기는 먹자골목을 보인다.
+      const places: Point[] = firstShops.current.length > 0 ? firstShops.current : [STREET]
+      const positions = places.map(({ lat, lng }) => new maps.LatLng(lat, lng))
       created = new maps.Map(element, {
         center: positions[0],
         zoom: 17,
@@ -66,7 +73,7 @@ export function ShopMap({ shops, teams, selectedId, onSelect, onView }: Props) {
       })
       const bounds = new maps.LatLngBounds(positions[0], positions[0])
       for (const position of positions) bounds.extend(position)
-      created.fitBounds(bounds, { top: 28, right: 28, bottom: 28, left: 28 })
+      if (places.length > 1) created.fitBounds(bounds, { top: 28, right: 28, bottom: 28, left: 28 })
       const current = created
       const tell = () =>
         attempt(() => {
@@ -99,8 +106,32 @@ export function ShopMap({ shops, teams, selectedId, onSelect, onView }: Props) {
     }
   }, [maps, map, shops, teams, selectedId, onSelect, fail])
 
+  useEffect(() => {
+    if (!maps || !map || !me) return
+    let dot: { setMap: (map: NaverMapObject | null) => void } | undefined
+    attempt(() => {
+      const position = new maps.LatLng(me.lat, me.lng)
+      const content = document.createElement('span')
+      content.className = 'map-me'
+      dot = new maps.Marker({
+        map,
+        position,
+        title: '내 위치',
+        icon: { content, anchor: new maps.Point(9, 9) },
+        zIndex: 150,
+      })
+      map.panTo(position)
+    })
+    return () => attempt(() => dot?.setMap(null))
+  }, [maps, map, me])
+
   if (isFailed) return null
-  return <div ref={box} aria-hidden="true" className="-mx-4 -mt-2 h-72 bg-chalk" />
+  return (
+    <div className="relative -mx-4">
+      <div ref={box} aria-hidden="true" className="h-72 bg-chalk" />
+      {children}
+    </div>
+  )
 }
 
 /**

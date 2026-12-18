@@ -6,10 +6,8 @@ import type {
   Comment,
   Demo,
   Inning,
-  MyReservations,
   Post,
   PostSummary,
-  Reservation,
   Talk,
   TalkInput,
   TalkMember,
@@ -18,7 +16,8 @@ import type {
 } from '../api/types'
 import type { Extra } from '../api/ready'
 import gameData from '../../../data/games.json'
-import shopData from '../../../data/shops.json'
+import { nameAt, readFan } from '../lib/fan'
+import { parseNamed } from '../lib/teams'
 import { Failure } from './failure'
 import { INNINGS, LINES, OTHER_GAMES, POSTS, REACTIONS, SCORES } from './community-samples'
 
@@ -44,18 +43,8 @@ interface TalkState {
 /** 글과 대화를 만들 때 따르는 것. 서버를 쓰면 서버의 것이다. */
 interface World {
   demo: Demo
-  me: Me
   /** 재생 경기의 이닝별 점수. 받지 못했으면 null */
   innings: Inning[] | null
-}
-
-/** 지금 이 기기의 사람. 이름은 번호표이고, 예약이 없으면 '팬'이다(R-LIVE-02). */
-type Me = Pick<TalkMember, 'name' | 'team'>
-
-export function whoAmI(reservations: Reservation[]): Me {
-  const mine = reservations.findLast(({ status }) => status !== 'canceled' && status !== 'no_show')
-  if (mine?.number === undefined) return { name: '팬', team: null }
-  return { name: `${mine.shop.name} ${mine.number}번`, team: mine.game[mine.shop.side] }
 }
 
 interface State {
@@ -173,7 +162,7 @@ function rooms({ demo, innings }: Pick<World, 'demo' | 'innings'>): TalkRoom[] {
     game: { ...game, start_at },
     place,
     status,
-    online_count: peopleIn(index, game.home, game.away).length + 1,
+    online_count: peopleIn(index, game.home, game.away).length + (readFan() ? 1 : 0),
   })
   const others = OTHER_GAMES.filter(({ home: a, away: b }) =>
     [a, b].every((team) => team !== home && team !== away),
@@ -189,18 +178,19 @@ function rooms({ demo, innings }: Pick<World, 'demo' | 'innings'>): TalkRoom[] {
   ]
 }
 
-/** 방마다 다른 사람이 들어와 있다. 번호표나 '팬'으로 보이고, 두 팀을 섞어 응원한다. */
+/** 방마다 다른 사람이 들어와 있다. 모두 뽑은 별명을 쓰고, 두 팀을 섞어 응원한다. */
 function peopleIn(roomIndex: number, home: string, away: string): TalkMember[] {
   const count = roomIndex === 0 ? 26 : 19 - roomIndex * 3
   return Array.from({ length: count }, (_, i) => ({
-    name: i % 5 === 4 ? '팬' : `${shopData[(i * 3 + roomIndex) % shopData.length].name} ${(i % 4) + 1}번`,
+    name: nameAt(roomIndex * 29 + i),
     team: i % 3 === 1 ? away : home,
     is_me: false,
   }))
 }
 
 function talk(roomId: string, state: State, world: World): Talk {
-  const { demo, me } = world
+  const { demo } = world
+  const fan = readFan()
   const list = rooms(world)
   const index = list.findIndex(({ game }) => game.id === roomId)
   if (index < 0) throw new Failure(404, '없는 방이에요.')
@@ -221,7 +211,8 @@ function talk(roomId: string, state: State, world: World): Talk {
   }
   const mine = messages.map(({ at, sentAt, ...message }) => ({
     ...message,
-    ...me,
+    name: fan?.name ?? '팬',
+    team: fan?.team ?? null,
     is_mine: true,
     sent_at: message.number === null ? seoulIso(sentAt) : null,
     at,
@@ -229,7 +220,7 @@ function talk(roomId: string, state: State, world: World): Talk {
 
   return {
     room,
-    members: [{ ...me, is_me: true }, ...people],
+    members: fan ? [{ ...fan, is_me: true }, ...people] : people,
     messages:
       room.innings && room.status === 'playing'
         ? byHalf(say, mine)
@@ -344,7 +335,7 @@ export function handleCommunity(
 type ChatMessage = Pick<TalkMessage, 'id' | 'name' | 'text' | 'is_mine' | 'number' | 'half'>
 
 /**
- * 나머지는 서버를 쓰고, 서버에 없는 것만 여기에서 답한다. 시각과 경기와 번호표는 서버의 것을 따른다.
+ * 나머지는 서버를 쓰고, 서버에 없는 것만 여기에서 답한다. 시각과 경기는 서버의 것을 따른다.
  * `hasLive`면 재생 경기의 이닝 점수와 채팅도 서버의 것을 쓴다.
  */
 export function installCommunity({ missing, hasLive }: { missing: Extra[]; hasLive: boolean }) {
@@ -353,13 +344,9 @@ export function installCommunity({ missing, hasLive }: { missing: Extra[]; hasLi
   let known: (Omit<World, 'innings'> & { innings?: Inning[] | null }) | undefined
 
   async function ask(): Promise<Response | NonNullable<typeof known>> {
-    const [demo, mine] = await Promise.all([realFetch('/api/demo'), realFetch('/api/reservations')])
+    const demo = await realFetch('/api/demo')
     if (!demo.ok) return demo
-    if (!mine.ok) return mine
-    const world = {
-      demo: (await demo.json()) as Demo,
-      me: whoAmI(((await mine.json()) as MyReservations).reservations),
-    }
+    const world = { demo: parseNamed(await demo.text()) as Demo }
     if (!hasLive) return world
     const response = await realFetch(`/api/games/${world.demo.replay_game.id}/innings`)
     const innings = response.ok ? ((await response.json()) as { innings: Inning[] }).innings : null
@@ -394,10 +381,17 @@ export function installCommunity({ missing, hasLive }: { missing: Extra[]; hasLi
       const response = await realFetch(chat)
       if (!response.ok) return response
       const { messages } = (await response.json()) as { messages: ChatMessage[] }
+      const fan = readFan()
       const room = (await handleCommunity('GET', `/talks/${id}`, known, undefined).json()) as Talk
       return Response.json({
         ...room,
-        messages: messages.map((message) => ({ ...message, team: null, sent_at: null })),
+        // 내 글에는 이 브라우저의 별명과 응원팀을 붙인다. 서버에는 번호표로 남는다.
+        messages: messages.map((message) => ({
+          ...message,
+          name: message.is_mine ? (fan?.name ?? message.name) : message.name,
+          team: message.is_mine ? (fan?.team ?? null) : null,
+          sent_at: null,
+        })),
       })
     }
     const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined

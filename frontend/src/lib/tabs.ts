@@ -53,8 +53,10 @@ interface Place {
   roomId?: string
   /** 옅은 바탕에 흰 상자를 얹는 화면 */
   isGround?: boolean
-  /** 맨 아래에 쓰는 칸이 있어 아래 메뉴를 감추는 화면 */
+  /** 맨 아래에 쓰는 칸이 붙어 있는 화면 */
   hasComposer?: boolean
+  /** 쓰는 일만 하도록 아래 메뉴를 감추는 화면 */
+  isWriting?: boolean
 }
 
 /** 지금 주소가 어느 역할의 화면인지, 그 안의 탭과 제목 */
@@ -81,7 +83,7 @@ export function placeOf(pathname: string): Place {
 function communityPlace(second?: string, third?: string): Place {
   const place = { tabs: APP, current: '/community' }
   if (second === 'write') {
-    return { ...place, title: '글쓰기', back: '/community', hasComposer: true }
+    return { ...place, title: '글쓰기', back: '/community', hasComposer: true, isWriting: true }
   }
   if (second === 'posts') return { ...place, title: '', back: '/community', hasComposer: true }
   if (second === 'talk' && third) {

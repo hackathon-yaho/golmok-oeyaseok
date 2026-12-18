@@ -79,18 +79,20 @@ export interface ReservableShop extends Shop {
 export interface ShopBoard {
   game: GameRef
   is_accepting: boolean
-  /** 경기가 시작한 뒤 역이 붐벼 예약을 잠시 멈췄는지. 멈췄으면 is_accepting은 false다 */
-  is_paused: boolean
   /** 이 기기에 아직 입장하지 않은 예약이 있는지 */
   is_reserved: boolean
   party_size: Range
   shops: ReservableShop[]
+  /** 지금 예약하면 언제까지 입장해야 하는지. 서버에 생기기 전에는 화면이 같은 규칙으로 센다 */
+  arrive_by?: string
 }
 
 export interface ReservationInput {
   game_id: string
   shop_id: string
   party_size: number
+  /** 팬이 고른 좌석 종류(R-RSV-04) */
+  seat_size: number
 }
 
 export type ReservationStatus = 'reserved' | 'canceled' | 'seated' | 'paid' | 'no_show'
@@ -108,6 +110,8 @@ export interface Reservation {
   can_cancel: boolean
   /** 번호표. 가게마다, 경기마다 1번부터다(R-RSV-03) */
   number: number
+  /** 이때까지 입장하지 않으면 취소되고 노쇼가 된다(R-RSV-09) */
+  arrive_by?: string
 }
 
 /** 이 기기의 노쇼 벌칙(R-RSV-13). 예약의 노쇼와 배정의 풀림을 함께 센다. */
@@ -273,7 +277,7 @@ export interface TalkRoom {
 }
 
 export interface TalkMember {
-  /** 번호표나 '팬'(R-LIVE-02). 닉네임은 받지 않는다 */
+  /** 번호표, '팬', 또는 이 브라우저에만 둔 별명(R-LIVE-02) */
   name: string
   team: string | null
   is_me: boolean

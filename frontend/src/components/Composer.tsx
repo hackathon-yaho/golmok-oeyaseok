@@ -9,12 +9,23 @@ interface Props {
   onSend: (text: string) => Promise<unknown>
   shouldFocus?: boolean
   maxLength?: number
+  /** 넣는 칸 왼쪽에 붙일 것 */
+  leading?: ReactNode
   /** 넣는 칸 위에 붙일 것 */
   children?: ReactNode
 }
 
-/** 화면 맨 아래에 붙어 있는 한 줄 쓰기. 댓글과 대화가 함께 쓴다. */
-export function Composer({ label, isPending, error, onSend, shouldFocus, maxLength = 300, children }: Props) {
+/** 아래 메뉴 위에 붙어 있는 한 줄 쓰기. 폰에서 쓰는 동안에는 메뉴가 사라지고 맨 아래로 내려온다. */
+export function Composer({
+  label,
+  isPending,
+  error,
+  onSend,
+  shouldFocus,
+  maxLength = 300,
+  leading,
+  children,
+}: Props) {
   const input = useRef<HTMLInputElement>(null)
   const [text, setText] = useState('')
 
@@ -34,13 +45,16 @@ export function Composer({ label, isPending, error, onSend, shouldFocus, maxLeng
   return (
     <form
       onSubmit={submit}
-      className="safe-bottom sticky bottom-0 -mx-6 mt-auto border-t border-rule bg-white px-4 pt-2"
+      className="above-nav sticky -mx-6 mt-auto border-t border-rule bg-white px-4 pt-2 max-md:has-[[data-composer]:focus]:bottom-0"
     >
       {children}
       <ErrorText error={error} />
-      <div className="mb-2 flex items-center rounded-full bg-chalk pr-1.5 pl-5 focus-within:shadow-[inset_0_0_0_2px_var(--color-ink)]">
+      <div className="mb-2 flex items-center gap-2">
+        {leading}
+        <div className="flex min-w-0 flex-1 items-center rounded-full bg-chalk pr-1.5 pl-5 focus-within:shadow-[inset_0_0_0_2px_var(--color-ink)]">
         <input
           ref={input}
+          data-composer
           aria-label={label}
           placeholder={label}
           autoComplete="off"
@@ -54,10 +68,11 @@ export function Composer({ label, isPending, error, onSend, shouldFocus, maxLeng
           type="submit"
           aria-label="보내기"
           disabled={!text.trim() || isPending}
-          className="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-white disabled:bg-transparent disabled:text-faint"
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-white disabled:bg-transparent disabled:text-faint"
         >
           <SendIcon className="size-5" />
         </button>
+        </div>
       </div>
     </form>
   )

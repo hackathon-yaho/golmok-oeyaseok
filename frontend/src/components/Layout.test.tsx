@@ -28,7 +28,7 @@ function stubServer() {
     if (path === BOARD) {
       const game = { id: '1', home: '홈A', away: '원정1', start_at: '2026-04-03T18:30:00+09:00' }
       return Response.json(
-        { game, is_accepting: false, is_paused: false, is_reserved: false, shops: [] },
+        { game, is_accepting: false, is_reserved: false, shops: [] },
         { status: scene ? 200 : 401 },
       )
     }
@@ -74,7 +74,7 @@ test('시연을 먼저 연 다음 가게를 부른다', async () => {
   const calls = stubServer()
   renderFanPage()
 
-  await screen.findByText('지금은 예약을 받지 않아요')
+  await screen.findByText('이 경기는 아직 골목 자리를 열지 않았어요')
   expect(calls[0]).toBe('GET /api/demo')
   expect(calls).toContain(`GET ${BOARD}`)
 })
@@ -82,7 +82,7 @@ test('시연을 먼저 연 다음 가게를 부른다', async () => {
 test('장면을 옮기면 시계가 바뀌고 가게를 다시 부른다', async () => {
   const calls = stubServer()
   renderFanPage()
-  await screen.findByText('지금은 예약을 받지 않아요')
+  await screen.findByText('이 경기는 아직 골목 자리를 열지 않았어요')
 
   fireEvent.click(screen.getByRole('button', { name: '시간 옮기기' }))
   fireEvent.click(screen.getByRole('button', { name: /^경기 진행 중/ }))

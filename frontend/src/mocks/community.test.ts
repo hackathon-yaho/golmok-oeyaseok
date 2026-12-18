@@ -15,7 +15,6 @@ function stubServer() {
   vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
     calls.push(`${init?.method ?? 'GET'} ${path}`)
     if (path === '/api/demo') return Response.json(DEMO)
-    if (path === '/api/reservations') return Response.json({ reservations: [], penalty: {} })
     if (path === '/api/games/g1/innings') {
       return Response.json({ game: {}, innings: [{ number: 1, away: 0, home: 3 }] })
     }

@@ -4,7 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { routes } from '../router'
 import gameData from '../../../data/games.json'
-import { TEAMS } from './samples'
+import { parseNamed } from '../lib/teams'
 import { installMockServer } from './server'
 
 /** 화면이 이어지는지 가짜 서버로 본다. 판정과 금액이 맞는지는 backend의 테스트가 본다. */
@@ -31,6 +31,7 @@ async function moveTo(scene: RegExp) {
 
 beforeEach(() => {
   sessionStorage.clear()
+  document.cookie = 'golmok_fan=; path=/; max-age=0'
   vi.stubGlobal('fetch', vi.fn())
   vi.stubGlobal('scrollTo', vi.fn())
   // jsdom에는 대화창을 여닫는 기능이 없다.
@@ -64,7 +65,7 @@ test('예약하면 티켓이 홈에 보이고, 사장님이 확인하면 리포�
   const ticket = await reserve('외야치킨', /4인석/)
   await within(ticket).findByText('6번')
   within(ticket).getByText('외야치킨, 4인석')
-  within(ticket).getByText(/경기가 끝날 때까지 입장하지 않으면/)
+  within(ticket).getByText(/18:30까지/)
   await tap('닫기')
 
   await router.navigate('/')
@@ -128,26 +129,36 @@ test('다 찬 가게는 매진이고, 예약을 취소하면 다른 가게를 �
   await screen.findByRole('button', { name: '예약하기' })
 })
 
-test('경기 중에는 응원팀을 보면서 예약도 하고, 끝날 때까지 오지 않으면 노쇼로 센다', async () => {
+test('경기가 시작하면 예약이 끝나고 응원팀이 보인다. 오지 않은 예약은 취소되고 노쇼로 센다', async () => {
   open('/fan')
-  await screen.findByRole('button', { name: '외야치킨 자세히 보기' })
-  await moveTo(/^경기 진행 중/)
-  await screen.findByRole('heading', { name: '지금 골목 응원' })
-  await screen.findByText('약간 붐빔')
-  const row = screen.getByRole('button', { name: '외야치킨 자세히 보기' })
-  expect(within(row).getByText(/팬 \d+명/)).toBeTruthy()
-
   await reserve('외야치킨', /2인석/)
   await tap('닫기')
-  await moveTo(/^다음 날/)
+  await moveTo(/^경기 진행 중/)
+
+  await screen.findByRole('heading', { name: '지금 골목 응원' })
   await screen.findByText(/오지 않은 적이 1번/)
+  expect(screen.queryByText('예약번호')).toBeNull()
+  const row = screen.getByRole('button', { name: '외야치킨 자세히 보기' })
+  expect(within(row).getByText(/팬 \d+명/)).toBeTruthy()
+  fireEvent.click(row)
+  await screen.findByText('경기가 시작해 예약이 끝났어요')
+})
+
+test('다른 경기를 고르면 그 경기의 가게를 보인다', async () => {
+  open('/fan')
+  await screen.findByRole('button', { name: '외야치킨 자세히 보기' })
+  await tap(/^경기 고르기/)
+  const dialog = await screen.findByRole('dialog')
+  const others = await within(dialog).findAllByRole('button', { pressed: false })
+  fireEvent.click(others[0])
+  await screen.findByText('이 경기는 아직 골목 자리를 열지 않았어요')
 })
 
 test('응원하는 팀의 구역으로 가게를 거른다', async () => {
   open('/fan')
   await screen.findByRole('button', { name: '외야치킨 자세히 보기' })
   const { home } = gameData.games.find(({ id }) => id === gameData.replay_game_id)!
-  fireEvent.click(screen.getByRole('radio', { name: TEAMS[home] ?? home }))
+  fireEvent.click(screen.getByRole('radio', { name: parseNamed(JSON.stringify(home)) as string }))
   expect(screen.queryByRole('button', { name: '외야치킨 자세히 보기' })).toBeNull()
   expect(screen.getByRole('button', { name: '연장전호프 자세히 보기' })).toBeTruthy()
 })
@@ -173,7 +184,7 @@ test.each([
   expect(screen.getByRole('button', { name: '시간 옮기기' })).toBeTruthy()
 })
 
-test('글에 댓글과 답글을 달고, 오픈톡에서 이름 없이 말한다', async () => {
+test('글에 댓글과 답글을 달고, 오픈톡에 참가해 말한다', async () => {
   const router = open('/community')
   const write = async (label: string, text: string) => {
     fireEvent.change(await screen.findByLabelText(label), { target: { value: text } })
@@ -191,12 +202,14 @@ test('글에 댓글과 답글을 달고, 오픈톡에서 이름 없이 말한다
 
   await router.navigate('/community/talk')
   fireEvent.click(await screen.findByRole('link', { name: /이야기하기/ }))
+  // 참가하면 별명이 뽑혀 나오고, 이름을 적는 칸은 없다.
+  await tap('참가하기')
+  const dialog = await screen.findByRole('dialog')
+  expect(within(dialog).queryByRole('textbox')).toBeNull()
+  fireEvent.click(within(dialog).getByRole('button', { name: '참가하기' }))
   await write('메시지 쓰기', '반가워요')
   await screen.findByText('반가워요')
-  // 예약이 없으면 '팬'으로 보인다.
-  await tap(/접속 중인 사람/)
-  expect(within((await screen.findByText('나')).closest('li')!).getAllByText('팬')).toBeTruthy()
-  await tap('닫기')
+  expect(document.cookie).toMatch(/golmok_fan=/)
 
   // 경기 중에는 이닝별 점수가 1회부터 펼쳐지고 뒤의 반응은 아직 없다.
   await router.navigate('/community/talk')
