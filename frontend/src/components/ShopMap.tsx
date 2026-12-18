@@ -19,6 +19,8 @@ interface Props {
   onView: (view: MapView | undefined) => void
   /** 주면 수저 대신 예매율(%)을 쓴다. 서울시 화면이 쓴다 */
   rateOf?: (shop: ReservableShop) => number
+  /** 목록에서 고른 가게가 가운데 오게 지도를 옮긴다 */
+  isFollowing?: boolean
   className?: string
   height?: string
   /** 지도 위에 얹을 단추. 지도가 사라지면 함께 사라진다 */
@@ -44,6 +46,7 @@ export function ShopMap({
   selectedId,
   me,
   rateOf,
+  isFollowing = false,
   onSelect,
   onView,
   className = 'relative -mx-4 -mt-2',
@@ -113,7 +116,7 @@ export function ShopMap({
       const bounds = new maps.LatLngBounds(positions[0], positions[0])
       for (const position of positions) bounds.extend(position)
       // 아래는 왼쪽 아래의 단추가 가게와 이름을 가리지 않게 더 비운다.
-      if (positions.length > 1) map.fitBounds(bounds, { top: 24, right: 36, bottom: 70, left: 36 })
+      if (positions.length > 1) map.fitBounds(bounds, { top: 24, right: 36, bottom: 70, left: 36, maxZoom: NAME_ZOOM })
     }, fail)
   }, [maps, map, ids, fail])
 
@@ -124,15 +127,21 @@ export function ShopMap({
       for (const shop of shops) {
         const isOn = shop.id === selectedId
         const pin = rateOf
-          ? newRatePin(shop, rateOf(shop))
+          ? newRatePin(shop, rateOf(shop), isOn)
           : newPin(shop, openCount(shop, party) === 0, teams?.[shop.side], isOn)
-        markers.push(addPin(maps, map, shop, pin, isOn, onSelect))
+        markers.push(addPin(maps, map, shop, pin, rateOf ? 0 : 16, isOn, onSelect))
       }
     }, fail)
     return () => {
       for (const marker of markers) attempt(() => marker.setMap(null))
     }
   }, [maps, map, shops, teams, party, rateOf, selectedId, onSelect, fail])
+
+  useEffect(() => {
+    const shop = latest.current.find(({ id }) => id === selectedId)
+    if (!isFollowing || !maps || !map || !shop) return
+    attempt(() => map.panTo(new maps.LatLng(shop.lat, shop.lng)))
+  }, [maps, map, selectedId, isFollowing])
 
   useEffect(() => {
     if (!maps || !map || !me) return
@@ -207,9 +216,9 @@ function newPin(shop: ReservableShop, isSoldOut: boolean, team: string | undefin
 }
 
 /** 예매율을 쓴 알약. 많이 찬 가게일수록 짙다. */
-function newRatePin(shop: ReservableShop, rate: number): HTMLElement {
+function newRatePin(shop: ReservableShop, rate: number, isOn: boolean): HTMLElement {
   const pin = document.createElement('span')
-  pin.className = `map-rate ${rate === 100 ? 'map-rate-full' : rate >= 75 ? 'map-rate-high' : ''}`
+  pin.className = `map-rate ${rate === 100 ? 'map-rate-full' : rate >= 75 ? 'map-rate-high' : ''} ${isOn ? 'map-rate-on' : ''}`
   pin.textContent = rate === 100 ? '매진' : `${rate}%`
   const name = document.createElement('span')
   name.className = 'map-name'
@@ -229,6 +238,8 @@ function addPin(
   map: NaverMapObject,
   shop: ReservableShop,
   content: HTMLElement,
+  /** 그림의 왼쪽 위에서 가게 자리까지(px) */
+  anchor: number,
   isOn: boolean,
   onSelect: (shopId: string) => void,
 ) {
@@ -236,7 +247,7 @@ function addPin(
     map,
     position: new maps.LatLng(shop.lat, shop.lng),
     title: shop.name,
-    icon: { content, anchor: new maps.Point(16, 16) },
+    icon: { content, anchor: new maps.Point(anchor, anchor) },
     zIndex: isOn ? 200 : 100,
   })
   maps.Event.addListener(marker, 'click', () => onSelect(shop.id))

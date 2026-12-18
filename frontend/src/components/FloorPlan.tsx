@@ -1,4 +1,6 @@
 import type { ReservationGuest } from '../api/types'
+import { formatTime } from '../lib/format'
+import { GUEST_STATUS } from '../lib/guest'
 
 type TableState = 'open' | 'reserved' | 'seated'
 
@@ -7,6 +9,8 @@ interface Table {
   state: TableState
   /** 상 위에 쓰는 말. 경기 날에는 손님의 번호다 */
   label: string
+  /** 가리켰을 때 뜨는 말 */
+  tip: string
 }
 
 interface Props {
@@ -22,9 +26,16 @@ function tablesOf({ seats, guests = [] }: Props): Table[] {
     return Array.from({ length: count }, (_, i): Table => {
       const guest = here.at(i)
       if (guest) {
-        return { size, label: `${guest.number}번`, state: guest.status === 'reserved' ? 'reserved' : 'seated' }
+        const isWaiting = guest.status === 'reserved'
+        return {
+          size,
+          label: `${guest.number}번`,
+          state: isWaiting ? 'reserved' : 'seated',
+          tip: `${size}인석에 ${guest.party_size}명, ${isWaiting ? `${formatTime(guest.arrive_by)}까지` : GUEST_STATUS[guest.status]}`,
+        }
       }
-      return { size, label: `${size}인석`, state: guests.length === 0 && i < reserved ? 'reserved' : 'open' }
+      const state = guests.length === 0 && i < reserved ? 'reserved' : 'open'
+      return { size, label: `${size}인석`, state, tip: state === 'open' ? '아직 비어 있어요' : '예약됐어요' }
     })
   })
 }
@@ -51,8 +62,14 @@ export function FloorPlan(props: Props) {
   return (
     <div>
       <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-5 rounded-xl bg-ground px-4 py-6">
-        {tables.map(({ size, state, label }, i) => (
-          <li key={i} className="grid justify-items-center gap-1">
+        {tables.map(({ size, state, label, tip }, i) => (
+          <li key={i} tabIndex={0} className="group relative grid justify-items-center gap-1 rounded-lg">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-full z-10 mb-1 rounded-lg bg-ink px-3 py-1.5 text-sm whitespace-nowrap text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus:opacity-100"
+            >
+              {tip}
+            </span>
             <Chairs count={size / 2} look={LOOKS[state].chair} />
             <span
               className={`flex h-11 items-center justify-center rounded-lg text-sm font-semibold transition-colors ${LOOKS[state].table}`}

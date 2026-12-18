@@ -43,3 +43,37 @@ export function Tile({ label, value, note, isMain = false }: TileProps) {
     </div>
   )
 }
+
+interface SegmentedProps<T extends string> {
+  legend: string
+  name: string
+  options: { value: T; label: ReactNode }[]
+  value: T
+  onChange: (value: T) => void
+}
+
+/** 몇 가지 가운데 하나를 고르는 작은 단추. 그래프와 목록을 그 자리에서 바꿔 볼 때 쓴다. */
+export function Segmented<T extends string>({ legend, name, options, value, onChange }: SegmentedProps<T>) {
+  return (
+    <fieldset>
+      <legend className="sr-only">{legend}</legend>
+      <div className="inline-flex rounded-lg bg-chalk-deep p-0.5">
+        {options.map((option) => (
+          <label
+            key={option.value}
+            className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[0.9375rem] font-medium whitespace-nowrap text-soft transition-colors hover:text-ink has-checked:bg-white has-checked:font-bold has-checked:text-ink has-checked:shadow-[0_1px_3px_rgb(0_0_0/0.12)] has-focus-visible:outline-2 has-focus-visible:outline-ink"
+          >
+            <input
+              type="radio"
+              name={name}
+              className="sr-only"
+              checked={option.value === value}
+              onChange={() => onChange(option.value)}
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}

@@ -101,7 +101,7 @@ export function OwnerHomePage() {
       </div>
 
       <div className="mt-3 lg:mt-4">
-        <Audience />
+        <Audience wantedOf={(id) => forecasts?.find((game) => game.id === id)?.forecast.shop_recommended_seats} />
       </div>
     </>
   )

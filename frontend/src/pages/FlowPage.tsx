@@ -25,7 +25,7 @@ export function FlowPage() {
         <Notice>아직 볼 수 있는 달이 없어요.</Notice>
       ) : (
         <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-4">
-          <FlowTrend />
+          <FlowTrend month={month} onMonth={setPickedMonth} />
           <section className="card p-5 lg:p-6">
             <Choice
               isTab

@@ -1,7 +1,7 @@
 import { useParams } from 'react-router'
 import { useDemo, useOwnerForecasts, useShopBoard, useShopReports } from '../api/queries'
 import { Audience } from '../components/Audience'
-import { BarList, Funnel, RankColumns } from '../components/Charts'
+import { Funnel, RankColumns, StackBars } from '../components/Charts'
 import { MailBox } from '../components/MailBox'
 import { Pending } from '../components/Notice'
 import { Panel } from '../components/Panel'
@@ -79,14 +79,15 @@ export function OwnerReportPage() {
             />
           )}
         </Panel>
-        <Panel title="좌석 종류별 예매" aside="예약 / 전체">
-          <BarList
-            max={100}
-            bars={seats.map(({ size, count, reserved }) => ({
+        <Panel title="좌석 종류별 예매">
+          <StackBars
+            names={['예약', '남음']}
+            rows={seats.map(({ size, count, reserved }) => ({
               key: `${size}`,
               label: `${size}인석`,
-              value: count > 0 ? (reserved / count) * 100 : 0,
-              text: `${reserved} / ${count}개`,
+              filled: reserved,
+              rest: count - reserved,
+              unit: '개',
             }))}
           />
           <p className="mt-5 rounded-xl bg-ground px-4 py-3 text-[0.9375rem] text-soft">
@@ -108,7 +109,10 @@ export function OwnerReportPage() {
       </div>
 
       <div className="mt-3 grid grid-cols-1 gap-3 lg:mt-4 lg:grid-cols-3 lg:gap-4">
-        <Audience className="lg:col-span-2" />
+        <Audience
+          className="lg:col-span-2"
+          wantedOf={(id) => forecasts?.find((item) => item.id === id)?.forecast.shop_recommended_seats}
+        />
         <section className="card p-5 lg:p-6">
           <MailBox shopId={shopId} description="새 예보와 경기 다음 날 리포트를 보내 드려요." />
         </section>

@@ -10,7 +10,10 @@ interface LatLngBounds {
 }
 
 export interface NaverMapObject {
-  fitBounds: (bounds: LatLngBounds, margin?: { top: number; right: number; bottom: number; left: number }) => void
+  fitBounds: (
+    bounds: LatLngBounds,
+    options?: { top: number; right: number; bottom: number; left: number; maxZoom?: number },
+  ) => void
   getBounds: () => LatLngBounds
   getZoom: () => number
   panTo: (position: LatLng) => void
