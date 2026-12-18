@@ -17,6 +17,8 @@ interface Props {
   seats: { size: number; count: number; reserved: number }[]
   /** 경기 날의 손님. 있으면 상마다 번호와 앉았는지까지 보인다 */
   guests?: ReservationGuest[]
+  /** 고른 좌석 종류. 다른 종류는 흐리게 보인다 */
+  focus?: number
 }
 
 /** 좌석 종류마다 앞에서부터 예약된 상을 채운다. */
@@ -63,7 +65,11 @@ export function FloorPlan(props: Props) {
     <div>
       <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-5 rounded-lg bg-desk px-4 py-7">
         {tables.map(({ size, state, label, tip }, i) => (
-          <li key={i} tabIndex={0} className="group relative grid justify-items-center gap-1 rounded-lg">
+          <li
+            key={i}
+            tabIndex={0}
+            className={`group relative grid justify-items-center gap-1 rounded-lg transition-opacity ${props.focus && props.focus !== size ? 'opacity-30' : ''}`}
+          >
             <span
               aria-hidden="true"
               className="pointer-events-none absolute bottom-full z-10 mb-1 rounded-lg bg-ink px-3 py-1.5 text-sm whitespace-nowrap text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus:opacity-100"
