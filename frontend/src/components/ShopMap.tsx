@@ -73,7 +73,8 @@ export function ShopMap({ shops, teams, selectedId, me, onSelect, onView, childr
       })
       const bounds = new maps.LatLngBounds(positions[0], positions[0])
       for (const position of positions) bounds.extend(position)
-      if (places.length > 1) created.fitBounds(bounds, { top: 28, right: 28, bottom: 28, left: 28 })
+      // 아래는 왼쪽 아래의 단추가 가게와 이름을 가리지 않게 더 비운다.
+      if (places.length > 1) created.fitBounds(bounds, { top: 14, right: 28, bottom: 70, left: 28 })
       const current = created
       const tell = () =>
         attempt(() => {
