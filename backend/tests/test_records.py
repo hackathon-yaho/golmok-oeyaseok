@@ -75,7 +75,7 @@ def test_배정은_생기기_전에는_없고_잡아_둔_시간이_지나면_풀
     [
         ({"seated_at": START + 70 * MINUTE}, "seated"),
         ({"seated_at": START + 70 * MINUTE, "paid_at": END}, "paid"),
-        ({"released_at": START + 70 * MINUTE}, "released"),
+        ({"no_show_at": START + 70 * MINUTE}, "released"),
     ],
 )
 def test_배정에_일어난_일(times, status):

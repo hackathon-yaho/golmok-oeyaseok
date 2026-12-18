@@ -5,34 +5,12 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
 import pytest
-from fastapi.testclient import TestClient
+from helpers import DATA, GAME, OTHER_GAME, REPLAY, device_in, move, offer, refused, reserve
 
 from app.config import settings
-from app.handoff import load_handoff
 from app.services.forecast import shop_recommended_seats
 from app.services.outfield import is_open
 from app.services.shops import open_shops
-
-DATA = load_handoff(settings.data_dir)
-GAME = DATA.games.replay_game
-REPLAY = GAME.id
-OTHER_GAME = next(game.id for game in DATA.games.games if game.id != REPLAY)
-
-
-def move(client, scene):
-    assert client.put("/api/demo/scene", json={"scene": scene}).status_code == 200
-
-
-def offer(client, *counts, shop="s01", game=REPLAY, **extra):
-    seats = [{"size": size, "count": count} for size, count in zip((2, 4, 6), counts, strict=True)]
-    return client.put(f"/api/shops/{shop}/offers/{game}", json={"seats": seats, **extra})
-
-
-def reserve(client, party_size=2, shop="s01", game=REPLAY, nickname="직관러"):
-    return client.post(
-        "/api/reservations",
-        json={"game_id": game, "shop_id": shop, "party_size": party_size, "nickname": nickname},
-    )
 
 
 def cancel(client, reservation):
@@ -52,17 +30,9 @@ def open_seats(client, shop="s01"):
     return [seat["count"] for seat in board(client)["shops"][shop]["open_seats"]]
 
 
-def refused(response, status, detail):
-    assert (response.status_code, response.json()["detail"]) == (status, detail)
-
-
 @pytest.fixture
 def other_device(app, client):
-    """같은 시연을 보는 다른 기기. QR을 읽으면 이렇게 된다."""
-    other = TestClient(app)
-    other.get("/api/demo")
-    other.cookies.set("golmok_demo", client.cookies["golmok_demo"], domain="testserver.local")
-    return other
+    return device_in(app, client)
 
 
 # ---- 예보와 권장 좌석 ----
@@ -233,17 +203,13 @@ def test_예약하면_코드와_QR을_받고_내_예약에_보인다(client):
 
 
 def test_들어갈_수_있는_가장_작은_빈_좌석을_잡는다(client, app):
-    def device():
-        other = TestClient(app)
-        other.get("/api/demo")
-        other.cookies.set("golmok_demo", client.cookies["golmok_demo"], domain="testserver.local")
-        return other
-
     offer(client, 1, 1, 1)
-    assert reserve(device(), 2).json()["seat_size"] == 2
-    assert reserve(device(), 2).json()["seat_size"] == 4
-    assert reserve(device(), 3).json()["seat_size"] == 6
-    refused(reserve(device(), 2), 409, "방금 자리가 찼습니다. 다른 가게를 골라 주세요.")
+    assert reserve(device_in(app, client), 2).json()["seat_size"] == 2
+    assert reserve(device_in(app, client), 2).json()["seat_size"] == 4
+    assert reserve(device_in(app, client), 3).json()["seat_size"] == 6
+    refused(
+        reserve(device_in(app, client), 2), 409, "방금 자리가 찼습니다. 다른 가게를 골라 주세요."
+    )
 
 
 def test_한_기기는_한_경기에_하나만_예약하고_취소하면_다시_된다(client, other_device):
@@ -262,12 +228,7 @@ def test_한_기기는_한_경기에_하나만_예약하고_취소하면_다시_
 
 def test_마지막_좌석은_동시에_예약해도_하나만_된다(client, app):
     offer(client, 1, 0, 0)
-    devices = []
-    for _ in range(10):
-        device = TestClient(app)
-        device.get("/api/demo")
-        device.cookies.set("golmok_demo", client.cookies["golmok_demo"], domain="testserver.local")
-        devices.append(device)
+    devices = [device_in(app, client) for _ in range(10)]
 
     with ThreadPoolExecutor(10) as pool:
         codes = [response.status_code for response in pool.map(reserve, devices)]

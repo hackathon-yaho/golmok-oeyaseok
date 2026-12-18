@@ -7,6 +7,7 @@ from datetime import datetime
 from app import rules
 from app.handoff import Game, GameData
 from app.refusal import Refusal, not_found
+from app.services.guests import change_vacancy, forget_later
 from app.services.records import (
     RESERVATION_CODE,
     Reservation,
@@ -121,13 +122,8 @@ def cancel(visit: Visit, reservation_id: str) -> Reservation:
         raise not_found()
     if status_of(visit, record) != ReservationStatus.RESERVED:
         raise Refusal("취소할 수 없는 예약입니다.")
+    forget_later(visit, record)
     record.canceled_at = visit.now
     if visit.now >= visit.game.start_at:
-        add_vacancy(visit, visit.shop(record.shop_id), record.seat_size)
+        change_vacancy(visit, record.shop_id, record.seats)
     return record
-
-
-def add_vacancy(visit: Visit, shop: Shop, people: int) -> None:
-    """경기가 시작한 뒤에 빈 자리는 바로 앉을 자리로 쓴다."""
-    vacancy = visit.state.vacancy.get(shop.id, 0) + people
-    visit.state.vacancy[shop.id] = min(vacancy, shop.max_people)

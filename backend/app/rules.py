@@ -20,6 +20,7 @@ SEAT_SIZES = (2, 4, 6)
 PARTY_SIZE_MIN = 2
 PARTY_SIZE_MAX = 6
 NICKNAME_MAX = 20
+FOOD_AMOUNT_MAX = 10_000_000  # 한 손님의 음식값. 자릿수를 잘못 넣은 것을 막는다
 
 # 노쇼 벌칙
 SUSPENSION_COUNT = 2

@@ -33,37 +33,42 @@ class AssignmentStatus(StrEnum):
     RELEASED = "released"
 
 
-class Reservation(BaseModel):
-    """외야석 예약."""
+class Guest(BaseModel):
+    """가게에 오는 손님. 예약 손님과 바로 온 손님에게 함께 있는 것이다."""
 
     id: str
     code: str
     shop_id: str
-    nickname: str
     party_size: int
-    seat_size: int
     device_id: str | None = None  # 미리 넣은 기록에는 없다
     food_amount: int | None = None
-    canceled_at: datetime | None = None
     seated_at: datetime | None = None
     paid_at: datetime | None = None
     no_show_at: datetime | None = None  # 오지 않아 사장님이 취소한 때
 
+    @property
+    def seats(self) -> int:
+        """오지 않으면 비는 자리(명)."""
+        return self.party_size
 
-class Assignment(BaseModel):
+
+class Reservation(Guest):
+    """외야석 예약."""
+
+    nickname: str
+    seat_size: int
+    canceled_at: datetime | None = None  # 팬이 취소한 때
+
+    @property
+    def seats(self) -> int:
+        return self.seat_size
+
+
+class Assignment(Guest):
     """바로 앉을 자리 배정."""
 
-    id: str
-    code: str
-    shop_id: str
-    party_size: int
     created_at: datetime
     hold_until: datetime
-    device_id: str | None = None
-    food_amount: int | None = None
-    seated_at: datetime | None = None
-    paid_at: datetime | None = None
-    released_at: datetime | None = None  # 오지 않아 사장님이 취소한 때
 
 
 class DemoState(BaseModel):
@@ -99,7 +104,7 @@ def assignment_status(record: Assignment, now: datetime) -> AssignmentStatus | N
 
     if record.created_at > now:
         return None
-    if is_done(record.released_at):
+    if is_done(record.no_show_at):
         return AssignmentStatus.RELEASED
     if is_done(record.paid_at):
         return AssignmentStatus.PAID

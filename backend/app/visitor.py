@@ -74,6 +74,10 @@ class Visitor:
         self.demo_id = demo_id
         self.device_id = device_id
 
+    def exists(self) -> bool:
+        with Session(self.server.engine) as session:
+            return session.get(Demo, self.demo_id) is not None
+
     def read(self) -> Visit:
         with Session(self.server.engine) as session:
             if demo := session.get(Demo, self.demo_id):
