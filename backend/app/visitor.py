@@ -17,8 +17,9 @@ from sqlalchemy import Engine, text
 from sqlmodel import Session, col, delete
 
 from app import rules
-from app.handoff import Handoff
+from app.handoff import Game, Handoff
 from app.models import Demo, Scene
+from app.refusal import not_found
 from app.services.clock import scene_time
 from app.services.records import DemoState
 from app.services.shops import Shop
@@ -47,7 +48,24 @@ class Visit:
 
     @property
     def now(self) -> datetime:
-        return scene_time(self.scene, self.data.games.replay_game)
+        return scene_time(self.scene, self.game)
+
+    @property
+    def game(self) -> Game:
+        """재생 경기. 시연의 기록은 모두 이 경기의 것이다."""
+        return self.data.games.replay_game
+
+    def find_game(self, game_id: str) -> Game:
+        for game in self.data.games.games:
+            if game.id == game_id:
+                return game
+        raise not_found()
+
+    def shop(self, shop_id: str) -> Shop:
+        for shop in self.shops:
+            if shop.id == shop_id:
+                return shop
+        raise not_found()
 
 
 class Visitor:

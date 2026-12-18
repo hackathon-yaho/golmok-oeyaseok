@@ -1,9 +1,14 @@
 from datetime import datetime
+from typing import Annotated
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from pydantic import BaseModel
 
-from app.api.deps import GameDataDep, NowDep
+from app import rules
+from app.api.deps import GameDataDep, NowDep, VisitorDep
+from app.api.schemas import GameRefOut, RangeOut, SeatCountOut, ShopOut
+from app.handoff import Forecast
+from app.services import outfield
 from app.services.forecast import listed_games, recommended_seats, released_forecast
 
 router = APIRouter(prefix="/games", tags=["games"])
@@ -26,6 +31,28 @@ class GameOut(BaseModel):
     forecast: ForecastOut | None
 
 
+class ReservableShopOut(ShopOut):
+    open_seats: list[SeatCountOut]
+    can_reserve: bool | None  # 일행 수를 보내지 않았거나 예약을 받지 않으면 null
+
+
+class ShopBoardOut(BaseModel):
+    game: GameRefOut
+    is_accepting: bool
+    is_reserved: bool
+    party_size: RangeOut
+    shops: list[ReservableShopOut]
+
+
+PartySizeQuery = Annotated[int | None, Query(ge=rules.PARTY_SIZE_MIN, le=rules.PARTY_SIZE_MAX)]
+
+
+def forecast_out(forecast: Forecast) -> ForecastOut:
+    return ForecastOut(
+        **forecast.model_dump(), recommended_seats=recommended_seats(forecast.overflow)
+    )
+
+
 @router.get("")
 def list_games(data: GameDataDep, now: NowDep) -> list[GameOut]:
     result = []
@@ -38,11 +65,40 @@ def list_games(data: GameDataDep, now: NowDep) -> list[GameOut]:
                 home=game.home,
                 away=game.away,
                 is_replay=game.id == data.replay_game_id,
-                forecast=forecast
-                and ForecastOut(
-                    **forecast.model_dump(),
-                    recommended_seats=recommended_seats(forecast.overflow),
-                ),
+                forecast=forecast and forecast_out(forecast),
             )
         )
     return result
+
+
+@router.get("/{game_id}/shops")
+def read_shop_board(
+    game_id: str, visitor: VisitorDep, party_size: PartySizeQuery = None
+) -> ShopBoardOut:
+    visit = visitor.read()
+    game = visit.find_game(game_id)
+    is_accepting = outfield.is_accepting(visit, game)
+    shops = []
+    for shop in visit.shops:
+        # 내놓은 자리와 예약은 재생 경기의 것뿐이다.
+        seats = (
+            outfield.open_seats(visit, shop)
+            if game.id == visit.game.id
+            else dict.fromkeys(rules.SEAT_SIZES, 0)
+        )
+        shops.append(
+            ReservableShopOut(
+                **ShopOut.model_validate(shop).model_dump(),
+                open_seats=[SeatCountOut(size=size, count=count) for size, count in seats.items()],
+                can_reserve=outfield.smallest_seat(seats, party_size) is not None
+                if party_size and is_accepting
+                else None,
+            )
+        )
+    return ShopBoardOut(
+        game=GameRefOut.model_validate(game),
+        is_accepting=is_accepting,
+        is_reserved=outfield.is_reserved(visit, game),
+        party_size=RangeOut(min=rules.PARTY_SIZE_MIN, max=rules.PARTY_SIZE_MAX),
+        shops=shops,
+    )

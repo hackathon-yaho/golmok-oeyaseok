@@ -6,10 +6,11 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app.api import demo, games, health, shops
+from app.api import demo, games, health, reservations, shops
 from app.config import Settings, settings
 from app.db import make_engine
 from app.handoff import load_handoff
+from app.refusal import Refusal
 from app.services.seed import first_state
 from app.services.shops import open_shops
 
@@ -41,8 +42,12 @@ def create_app(settings: Settings = settings) -> FastAPI:
         """화면은 `detail`을 그대로 보인다. 기본값은 목록이라 이용자가 읽을 수 없다."""
         return JSONResponse({"detail": "입력한 내용을 확인해 주세요."}, status_code=422)
 
+    @app.exception_handler(Refusal)
+    def answer_refusal(_request: Request, refusal: Refusal) -> JSONResponse:
+        return JSONResponse({"detail": refusal.message}, status_code=refusal.status)
+
     api = APIRouter(prefix="/api")
-    for module in (health, demo, games, shops):
+    for module in (health, demo, games, shops, reservations):
         api.include_router(module.router)
     app.include_router(api)
 

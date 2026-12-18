@@ -16,6 +16,14 @@ GAME_LIST_RANGE = timedelta(weeks=2)
 # 외야석
 OUTFIELD_OPENS_FROM = time(17)  # 이 시각부터 시작하는 경기에 외야석을 연다
 ENTRY_OPENS_BEFORE = timedelta(minutes=30)
+SEAT_SIZES = (2, 4, 6)
+PARTY_SIZE_MIN = 2
+PARTY_SIZE_MAX = 6
+NICKNAME_MAX = 20
+
+# 노쇼 벌칙
+SUSPENSION_COUNT = 2
+SUSPENSION_PERIOD = timedelta(days=30)
 
 # 바로 앉을 자리
 SEAT_HOLD_AFTER_END = timedelta(minutes=30)
@@ -33,5 +41,4 @@ DEVICE_KEPT = timedelta(days=365)
 # 시연 가게. 좌석은 목록의 순서대로 돌려 쓴다(2인석, 4인석, 6인석의 수).
 SHOP_COUNT = 20
 SHOP_SEATS = [(2, 3, 1), (4, 4, 0), (3, 4, 1), (4, 4, 2), (2, 3, 2)]
-SEAT_SIZES = (2, 4, 6)
 EMPTY_SHOP_COUNT = 4  # 사장님으로 처음부터 해 볼 수 있게 기록을 넣지 않는 앞쪽 가게의 수

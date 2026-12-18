@@ -4,7 +4,7 @@
 
 2026 서울 야간경제 활성화 해커톤 본선 프로젝트 · 팀 서울야호
 
-화면은 모두 있고, 서버에는 시연 시계와 경기 목록, 가게 목록까지 있다. 서버에 화면이 쓰는 API가 하나라도 없으면 **화면이 지어낸 임시 자료로 움직인다**. API가 모두 생기면 저절로 서버를 쓴다(`frontend/src/api/ready.ts`).
+화면은 모두 있고, 서버에는 시연 시계, 예보, 가게 목록, 자리 내놓기, 예약까지 있다. 서버에 화면이 쓰는 API가 하나라도 없으면 **화면이 지어낸 임시 자료로 움직인다**. API가 모두 생기면 저절로 서버를 쓴다(`frontend/src/api/ready.ts`).
 
 ## 켜는 법
 
@@ -124,7 +124,6 @@ npm --prefix frontend run dev:mock    # http://localhost:5174/demo
 | 시연 가게 20곳 | 화면의 가짜 서버에서 가져온 이름과 주소. 좌표는 골목 안에 흩어 놓았다 | `data/shops.json` |
 | 경기 날의 혼잡 | 18:00과 21:00의 지어낸 단계 | `data/congestion.json` |
 | 달별 골목 흐름 | 비어 있음 | `data/street_flow.json` |
-| 권장 좌석 수의 끝수 | 버린다 | `backend/app/services/forecast.py` |
 | 예약, 배정, 리포트, 메일 API의 형식 | 화면이 먼저 쓴 초안. backend가 정하면 맞춘다 | `frontend/src/api/types.ts`, `queries.ts` |
 | 가짜 서버와 데모 화면 | 화면 확인용. 서버에 API가 모자라면 배포본에서도 이것으로 움직인다. 규칙과 금액을 흉내 내고 가게와 대진은 지어냈다. 서버에 API가 모두 생기면 지운다 | `frontend/src/mocks/`, `frontend/src/main.tsx` |
 | 팀 로고 | 공개된 구단 로고 그림을 팀 이름으로 잇는다. 모르는 이름이면 첫 글자를 보인다. 팀별 색은 쓰지 않는다 | `frontend/src/components/Matchup.tsx`, `frontend/public/logo/` |

@@ -79,7 +79,8 @@ def reservation_status(record: Reservation, game: Game, now: datetime) -> Reserv
     def is_done(at: datetime | None) -> bool:
         return at is not None and at <= now
 
-    if is_done(record.canceled_at):
+    # 취소는 앞 장면으로 돌아가도 남는다. 되살리면 그 뒤에 한 예약과 좌석이 겹친다.
+    if record.canceled_at is not None:
         return ReservationStatus.CANCELED
     if is_done(record.no_show_at):
         return ReservationStatus.NO_SHOW

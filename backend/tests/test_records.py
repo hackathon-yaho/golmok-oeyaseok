@@ -49,13 +49,17 @@ def test_입장_확인이_없으면_종료가_지난_때부터_노쇼다():
         ({"seated_at": START}, "seated"),
         ({"seated_at": START, "paid_at": START + MINUTE}, "paid"),
         ({"no_show_at": START}, "no_show"),
-        ({"canceled_at": START}, "canceled"),
     ],
 )
 def test_일어난_일은_그_시각부터_보인다(times, status):
     done = reservation(**times)
     assert reservation_status(done, GAME, START + 5 * MINUTE) == status
     assert reservation_status(done, GAME, START - MINUTE) == "reserved"
+
+
+def test_취소는_시각과_상관없이_취소다():
+    canceled = reservation(canceled_at=START)
+    assert reservation_status(canceled, GAME, START - MINUTE) == "canceled"
 
 
 def test_배정은_생기기_전에는_없고_잡아_둔_시간이_지나면_풀린다():
