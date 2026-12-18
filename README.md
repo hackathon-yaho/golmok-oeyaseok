@@ -79,7 +79,7 @@ frontend/  팬, 사장님, 서울시 화면. 웹 하나에서 역할을 고른�
 ### 틀이 이어졌는지 보는 법
 
 1. 첫 화면에서 **팬**을 고르면 앞으로 2주의 경기가 보인다. 재생 경기가 맨 위에 크게 보인다.
-2. 시연 시계에서 **전날**, **8회**를 누르면 시계와 경기 목록이 함께 바뀐다.
+2. 시연 시계에서 **전날**, **경기 진행 중**을 누르면 시계와 경기 목록이 함께 바뀐다.
 3. 시크릿 창으로 열면 시계가 따로 움직인다. 방문자마다 시연이 따로다.
 4. `/check`에서 데이터베이스 연결, 자료가 샘플인지 실제인지, QR 표시와 읽기를 본다. 카메라는 `localhost`나 HTTPS 주소에서만 켜진다.
 
@@ -120,7 +120,7 @@ npm --prefix frontend run dev:mock    # http://localhost:5174/demo
 | 전날 예보 | 일주일 전과 같은 방법에 하루 전까지의 기록을 쓴다 | `ai/src/golmok_ai/forecast.py` |
 | 경기 id | 날짜. 하루에 두 경기가 있으면 쓸 수 없다 | `ai/src/golmok_ai/build.py` |
 | 예보 문장 | 없음. 화면은 숫자만 보인다 | `ai/src/golmok_ai/build.py` |
-| 전날 예보, 8회, 다음 날 리포트의 시각 | 임시값 셋 | `backend/app/rules.py` |
+| 전날 예보, 경기 진행 중, 다음 날 리포트의 시각 | 임시값 셋 | `backend/app/rules.py` |
 | 권장 좌석 수의 끝수 | 버린다 | `backend/app/services/forecast.py` |
 | 예약, 배정, 리포트, 메일 API의 형식 | 화면이 먼저 쓴 초안. backend가 정하면 맞춘다 | `frontend/src/api/types.ts`, `queries.ts` |
 | 가짜 서버와 데모 화면 | 화면 확인용. 서버에 API가 모자라면 배포본에서도 이것으로 움직인다. 규칙과 금액을 흉내 내고 가게와 대진은 지어냈다. 서버에 API가 모두 생기면 지운다 | `frontend/src/mocks/`, `frontend/src/main.tsx` |
