@@ -49,11 +49,23 @@ exit /b 0
 
 :dev
 start "golmok-backend" cmd /k npm run dev:backend
+echo.
+echo 서버가 켜지기를 기다립니다.
+call :wait http://127.0.0.1:8000/api/health
+if errorlevel 1 (
+  echo [오류] 서버가 켜지지 않았습니다. golmok-backend 창의 내용을 확인하세요.
+  goto fail
+)
 start "golmok-frontend" cmd /k npm run dev:frontend
 call :open http://localhost:5173
 echo.
 echo 창 두 개가 열렸습니다. http://localhost:5173 에서 봅니다. 끄려면 두 창을 닫으세요.
 exit /b 0
+
+rem Wait until the URL responds, up to about a minute.
+:wait
+powershell -NoProfile -Command "for ($i = 0; $i -lt 120; $i++) { try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 %1 | Out-Null; exit 0 } catch { Start-Sleep -Milliseconds 500 } }; exit 1"
+exit /b %errorlevel%
 
 rem Open the browser once the page responds. Set NO_BROWSER=1 to skip.
 :open
