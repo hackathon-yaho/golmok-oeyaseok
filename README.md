@@ -155,7 +155,6 @@ Render의 무료 웹 서비스 하나가 화면과 서버를 함께 내보낸다
 | 시연 가게 20곳 | 화면의 가짜 서버에서 가져온 이름과 주소. 좌표는 골목 안에 흩어 놓았다 | `data/shops.json` |
 | 경기 날의 혼잡 | 18:00과 21:00의 지어낸 단계 | `data/congestion.json` |
 | 달별 골목 흐름 | 비어 있음 | `data/street_flow.json` |
-| 예약을 받는 때와 입장 시각 | 경기가 시작하면 예약이 끝나고, 시작 5분 뒤까지 오지 않으면 취소와 노쇼다(결정 2026-12-19). 서버는 아직 경기가 끝날 때까지 받는다. 화면은 시작한 뒤에 예약을 열지 않고, 서버가 `arrive_by`를 주지 않으면 5분을 스스로 더해 보인다 | `frontend/src/lib/ticket.ts`, `seats.ts` |
 | 게시글과 오픈톡 방 목록 | 서버에 아직 없다. 다른 사람의 글, 다른 구장의 경기와 대화, 접속 중인 사람은 지어낸 것이고 방문자끼리 보이지 않는다. 재생 경기의 이닝별 점수와 채팅은 서버의 것이다. 서버에 `/api/posts`나 `/api/talks`가 생기면 그것부터 서버를 쓴다 | `frontend/src/mocks/community.ts`, `community-samples.ts` |
 | 가짜 서버와 데모 화면 | 화면 확인용. 서버에 연결되지 않거나, 시연을 열지 못하거나, API가 모자라면 배포본에서도 이것으로 움직인다. 규칙과 금액을 흉내 내고 가게와 대진은 지어냈다. 서버에 API가 모두 생기면 지운다 | `frontend/src/mocks/`, `frontend/src/main.tsx` |
 | 팀 로고 | 공개된 구단 로고 그림을 팀 이름으로 잇는다. 모르는 이름이면 첫 글자를 보인다. 팀별 색은 쓰지 않는다 | `frontend/src/components/Matchup.tsx`, `frontend/public/logo/` |

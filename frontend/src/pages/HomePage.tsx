@@ -6,7 +6,7 @@ import { GameHero } from '../components/GameHero'
 import { ChevronIcon } from '../components/icons'
 import { TicketCard } from '../components/TicketCard'
 import { buttonClass } from '../lib/button'
-import { cheeringShops, isStarted, openCount, registeredShops } from '../lib/seats'
+import { isStarted, openCount, registeredShops } from '../lib/seats'
 
 /** S-01 첫 화면. 지금 경기 아래에 두 갈래 길을 둔다. 예약과 커뮤니티에서 지금 볼 것만 조금 꺼내 보인다. */
 export function HomePage() {
@@ -53,41 +53,46 @@ function Card({ to, title, aside, children }: CardProps) {
   )
 }
 
-/** 경기 전에는 남은 자리를, 시작한 뒤에는 어느 팀 팬이 모였는지 보인다. */
+/** 남은 자리를 보인다. 경기가 시작한 뒤에는 가게 대신 어느 팀 팬이 모였는지 보인다. */
 function SeatCard() {
   const { data: demo } = useDemo()
   const { data: board } = useShopBoard(demo?.replay_game.id ?? '')
   if (!demo || !board) return <Card to="/fan" title="골목 식당 예약" />
 
-  if (isStarted(board.game, demo.now)) {
-    return (
-      <Card to="/fan" title="지금 골목 응원">
-        <div className="mt-4">
-          <FanBar game={board.game} shops={cheeringShops(board.shops)} />
-        </div>
-      </Card>
-    )
-  }
-  const open = registeredShops(board.shops).filter((shop) => openCount(shop) > 0)
-  const aside = `${open.length}곳 남음`
-  // 한 경기에 예약 하나라, 티켓이 있으면 자리를 더 권하지 않는다.
-  if (board.is_reserved) return <Card to="/fan" title="골목 식당 예약" aside={aside} />
+  const shops = registeredShops(board.shops)
+  const open = shops.filter((shop) => openCount(shop) > 0)
+  const isPlaying = isStarted(board.game, demo.now)
+  // 입장하기 전에는 예약 하나만 할 수 있어, 티켓이 있으면 자리를 더 권하지 않는다.
+  const canReserve = board.is_accepting && !board.is_reserved
   return (
-    <Card to="/fan" title="골목 식당 예약" aside={aside}>
-      <ul className="mt-2">
-        {open.slice(0, 3).map((shop) => (
-          <li key={shop.id} className="flex items-center justify-between gap-3 border-rule py-3 not-first:border-t">
-            <span className="min-w-0 truncate">
-              <span className="font-semibold">{shop.name}</span>{' '}
-              <span className="text-[0.9375rem] text-muted">{shop.category}</span>
-            </span>
-            <span className="shrink-0 text-[0.9375rem] font-semibold text-accent">{openCount(shop)}자리</span>
-          </li>
-        ))}
-      </ul>
-      <Link to="/fan" className={buttonClass('primary', 'mt-2 min-h-12! w-full')}>
-        자리 고르기
-      </Link>
+    <Card
+      to="/fan"
+      title={isPlaying ? '지금 골목 응원' : '골목 식당 예약'}
+      aside={board.is_accepting && `${open.length}곳 남음`}
+    >
+      {isPlaying && (
+        <div className="mt-4">
+          <FanBar game={board.game} shops={shops} />
+        </div>
+      )}
+      {!isPlaying && canReserve && (
+        <ul className="mt-2">
+          {open.slice(0, 3).map((shop) => (
+            <li key={shop.id} className="flex items-center justify-between gap-3 border-rule py-3 not-first:border-t">
+              <span className="min-w-0 truncate">
+                <span className="font-semibold">{shop.name}</span>{' '}
+                <span className="text-[0.9375rem] text-muted">{shop.category}</span>
+              </span>
+              <span className="shrink-0 text-[0.9375rem] font-semibold text-accent">{openCount(shop)}자리</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {canReserve && (
+        <Link to="/fan" className={buttonClass('primary', `${isPlaying ? 'mt-5' : 'mt-2'} min-h-12! w-full`)}>
+          자리 고르기
+        </Link>
+      )}
     </Card>
   )
 }

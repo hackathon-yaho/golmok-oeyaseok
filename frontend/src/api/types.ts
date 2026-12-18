@@ -70,21 +70,21 @@ export interface ReservableShop extends Shop {
   /** 일행이 들어갈 좌석이 있는지. 일행 수를 보내지 않았으면 null */
   can_reserve: boolean | null
   /** 사장님이 내놓은 좌석 */
-  offered_seats?: SeatCount[]
+  offered_seats: SeatCount[]
   /** 지금 앉아 있는 손님(명). 경기 중에 어느 팀 팬이 얼마나 있는지 보인다 */
-  seated?: number
+  seated: number
 }
 
 /** A-05 경기를 주었을 때 */
 export interface ShopBoard {
   game: GameRef
   is_accepting: boolean
+  /** 경기가 시작한 뒤 역이 붐벼 예약을 잠시 멈췄는지. 멈췄으면 is_accepting은 false다 */
+  is_paused: boolean
   /** 이 기기에 아직 입장하지 않은 예약이 있는지 */
   is_reserved: boolean
   party_size: Range
   shops: ReservableShop[]
-  /** 예약한 손님이 언제까지 와야 하는지. 경기 시작 5분 뒤다 */
-  arrive_by?: string
 }
 
 export interface ReservationInput {
@@ -108,8 +108,6 @@ export interface Reservation {
   can_cancel: boolean
   /** 번호표. 가게마다, 경기마다 1번부터다(R-RSV-03) */
   number: number
-  /** 이때까지 오지 않으면 취소되고 노쇼가 된다 */
-  arrive_by?: string
 }
 
 /** 이 기기의 노쇼 벌칙(R-RSV-13). 예약의 노쇼와 배정의 풀림을 함께 센다. */

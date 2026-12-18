@@ -28,7 +28,7 @@ function stubServer() {
     if (path === BOARD) {
       const game = { id: '1', home: '홈A', away: '원정1', start_at: '2026-04-03T18:30:00+09:00' }
       return Response.json(
-        { game, is_accepting: false, is_reserved: false, shops: [] },
+        { game, is_accepting: false, is_paused: false, is_reserved: false, shops: [] },
         { status: scene ? 200 : 401 },
       )
     }

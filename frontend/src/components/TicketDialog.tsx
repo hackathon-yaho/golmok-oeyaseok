@@ -1,9 +1,8 @@
 import { QRCodeSVG } from 'qrcode.react'
 import { useState } from 'react'
-import { useCancelReservation, useDemo } from '../api/queries'
+import { useCancelReservation } from '../api/queries'
 import type { Reservation } from '../api/types'
-import { formatDateTime, formatTime } from '../lib/format'
-import { arriveBy, isLate } from '../lib/ticket'
+import { formatDateTime } from '../lib/format'
 import { Dialog } from './Dialog'
 import { Matchup, TeamLogo } from './Matchup'
 import { Button, ErrorText } from './ui'
@@ -18,7 +17,6 @@ interface Props {
 /** 티켓 한 장. 위는 경기와 내 자리, 뜯는 선 아래는 가게에 보여 줄 QR이다. */
 export function TicketDialog({ ticket, toast, onClose }: Props) {
   const cancel = useCancelReservation()
-  const { data: demo } = useDemo()
   const [isCanceling, setIsCanceling] = useState(false)
   const { game, shop, number, seat_size, code } = ticket
   const isSeated = ticket.status !== 'reserved'
@@ -58,13 +56,7 @@ export function TicketDialog({ ticket, toast, onClose }: Props) {
       </div>
       {!isSeated && (
         <p className="mt-4 text-center text-[0.9375rem] text-soft">
-          {demo && isLate(ticket, demo.now) ? (
-            '입장 시간이 지났어요'
-          ) : (
-            <>
-              <strong className="text-ink">{formatTime(arriveBy(ticket))}까지</strong> 안 오면 취소돼요
-            </>
-          )}
+          경기가 끝날 때까지 입장하지 않으면 노쇼예요
         </p>
       )}
 

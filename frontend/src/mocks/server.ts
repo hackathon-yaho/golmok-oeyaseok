@@ -28,10 +28,8 @@ const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 const CAP_SHARE = 5 / 60
 const SEAT_SIZES = [2, 4, 6]
-/** 예약한 손님을 기다리는 때. 경기 시작 5분 뒤까지 오지 않으면 취소하고 노쇼로 센다. */
-const ARRIVE_WITHIN = 5 * MINUTE
 const SCENES: Scene[] = ['week_before', 'day_before', 'entry', 'in_game', 'next_day']
-const STORAGE_KEY = 'golmok-mock-7'
+const STORAGE_KEY = 'golmok-mock-8'
 
 const replay = gameData.games.find((game) => game.id === gameData.replay_game_id)!
 const start = Date.parse(replay.start_at)
@@ -168,7 +166,7 @@ const SUSPENSION_DAYS = 30
 function penalty() {
   const times = myReservations()
     .filter(({ status }) => status === 'no_show')
-    .map(({ noShowAt }) => noShowAt ?? start + ARRIVE_WITHIN)
+    .map(({ noShowAt }) => noShowAt ?? end)
     .toSorted((a, b) => a - b)
   const suspendedAt = times.at(SUSPENSION_COUNT - 1)
   const until = suspendedAt === undefined ? null : suspendedAt + SUSPENSION_DAYS * DAY
@@ -221,7 +219,7 @@ function seedReservations(): ReservationRecord[] {
           shopId: shop.id,
           partySize,
           seatSize,
-          status: isPaid ? 'paid' : isSeated ? 'seated' : isNoShow && step >= 3 ? 'no_show' : 'reserved',
+          status: isPaid ? 'paid' : isSeated ? 'seated' : isNoShow && step === 4 ? 'no_show' : 'reserved',
           foodAmount: isPaid ? partySize * (17000 + (order % 6) * 1500) : null,
           number: i + 1,
         }
@@ -236,7 +234,7 @@ function myReservations(): ReservationRecord[] {
 }
 
 function statusNow({ status }: ReservationRecord): ReservationStatus {
-  return status === 'reserved' && sceneTime() > start + ARRIVE_WITHIN ? 'no_show' : status
+  return status === 'reserved' && sceneTime() > end ? 'no_show' : status
 }
 
 function reservationsOf(shopId?: string) {
@@ -271,10 +269,10 @@ function shopBoard(gameId: string) {
   if (!game) throw new Failure(404, '없는 경기예요.')
   return {
     game: gameRef(game),
-    is_accepting: gameId === replay.id && sceneTime() < start,
+    is_accepting: gameId === replay.id && sceneTime() <= end,
+    is_paused: false,
     is_reserved: gameId === replay.id && isReserved(),
     party_size: { min: 2, max: 6 },
-    arrive_by: seoulIso(start + ARRIVE_WITHIN),
     shops: SHOPS.map(({ shop }) => ({
       ...shop,
       offered_seats: SEAT_SIZES.map((size, i) => ({ size, count: offerOf(shop.id)[i] })),
@@ -297,7 +295,6 @@ function toReservation(record: ReservationRecord): Reservation {
     seat_size: record.seatSize,
     can_cancel: record.status === 'reserved' && state.scene !== 'next_day',
     number: record.number,
-    arrive_by: seoulIso(start + ARRIVE_WITHIN),
   }
 }
 
@@ -461,7 +458,7 @@ const ROUTES: [method: string, pattern: RegExp, handler: Handler][] = [
     (_, body: ReservationInput) => {
       if (!shopBoard(body.game_id).is_accepting) throw new Failure(409, '이 경기는 예약이 끝났어요.')
       checkSuspension()
-      if (isReserved()) throw new Failure(409, '이 경기는 이미 예약했어요.')
+      if (isReserved()) throw new Failure(409, '아직 입장하지 않은 예약이 있어요.')
       // 자리 종류를 골라 보내므로 일행 수가 곧 좌석이다.
       const seatSize = body.party_size
       if (openSeat(body.shop_id, seatSize) === 0) {

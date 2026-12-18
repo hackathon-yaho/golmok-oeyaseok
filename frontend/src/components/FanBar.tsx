@@ -11,7 +11,7 @@ interface Props {
 
 /** 골목에 어느 팀 팬이 얼마나 있는지 한 줄로. 첫 화면과 예약 탭이 함께 쓴다. */
 export function FanBar({ game, shops }: Props) {
-  const { home, away, unit } = fansOf(shops)
+  const { home, away } = fansOf(shops)
   const total = home + away
   if (total === 0) return null
   return (
@@ -19,12 +19,10 @@ export function FanBar({ game, shops }: Props) {
       <div className="flex items-center justify-between gap-3 font-semibold">
         <span className="flex items-center gap-2">
           <TeamLogo team={game.home} className="size-8" />
-          {game.home} {formatNumber(home)}
-          {unit}
+          {game.home} {formatNumber(home)}명
         </span>
         <span className="flex items-center gap-2">
-          {game.away} {formatNumber(away)}
-          {unit}
+          {game.away} {formatNumber(away)}명
           <TeamLogo team={game.away} className="size-8" />
         </span>
       </div>
