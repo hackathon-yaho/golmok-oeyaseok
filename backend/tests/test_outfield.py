@@ -57,6 +57,10 @@ def open_seats(client, shop="s01"):
     return [seat["count"] for seat in board(client)["shops"][shop]["open_seats"]]
 
 
+def offered_seats(client, shop="s01", game=REPLAY):
+    return [seat["count"] for seat in board(client, game=game)["shops"][shop]["offered_seats"]]
+
+
 @pytest.fixture
 def other_device(app, client):
     return device_in(app, client)
@@ -113,6 +117,24 @@ def test_내놓은_자리가_팬의_가게_목록에_보인다(client):
     ]
     assert open_seats(client) == [2, 2, 1]
     assert client.get("/api/shops/s01/offers").json() == [body]
+
+
+def test_다_찬_가게는_내놓은_좌석이_그대로고_남은_좌석만_0이다(client):
+    offer(client, 1, 0, 0)
+    reserve(client)
+    assert offered_seats(client) == [1, 0, 0]
+    assert open_seats(client) == [0, 0, 0]
+
+
+def test_내놓지_않은_가게는_내놓은_좌석도_남은_좌석도_0이다(client):
+    offer(client, 1, 0, 0)
+    assert offered_seats(client, "s02") == [0, 0, 0]
+    assert open_seats(client, "s02") == [0, 0, 0]
+
+
+def test_다른_경기는_내놓은_좌석이_모두_0이다(client):
+    offer(client, 1, 0, 0)
+    assert offered_seats(client, game=OTHER_GAME) == [0, 0, 0]
 
 
 def test_최소_주문_금액은_보내도_쓰지_않는다(client):

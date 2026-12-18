@@ -33,6 +33,7 @@ class GameOut(BaseModel):
 
 class ReservableShopOut(ShopOut):
     open_seats: list[SeatCountOut]
+    offered_seats: list[SeatCountOut]  # 다 찬 가게와 내놓지 않은 가게를 가른다
     can_reserve: bool | None  # 일행 수를 보내지 않았거나 예약을 받지 않으면 null
 
 
@@ -84,15 +85,17 @@ def read_shop_board(
     shops = []
     for shop in visit.shops:
         # 내놓은 자리와 예약은 재생 경기의 것뿐이다.
-        seats = (
-            outfield.open_seats(visit, shop)
-            if game.id == visit.game.id
-            else dict.fromkeys(rules.SEAT_SIZES, 0)
-        )
+        is_replay = game.id == visit.game.id
+        zero = dict.fromkeys(rules.SEAT_SIZES, 0)
+        seats = outfield.open_seats(visit, shop) if is_replay else zero
+        offered = outfield.offered_seats(visit, shop) if is_replay else zero
         shops.append(
             ReservableShopOut(
                 **ShopOut.model_validate(shop).model_dump(),
                 open_seats=[SeatCountOut(size=size, count=count) for size, count in seats.items()],
+                offered_seats=[
+                    SeatCountOut(size=size, count=count) for size, count in offered.items()
+                ],
                 can_reserve=outfield.smallest_seat(seats, party_size) is not None
                 if party_size and is_accepting
                 else None,
