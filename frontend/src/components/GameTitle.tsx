@@ -9,12 +9,11 @@ import { Matchup, TeamLogos } from './Matchup'
 export function GameTitle({ title, game }: { title: ReactNode; game: GameRef }) {
   const { data: demo } = useDemo()
   if (!demo) return null
-  const state =
-    demo.scene === 'next_day'
+  const state = !isStarted(game, demo.now)
+    ? `경기까지 ${formatUntil(game.start_at, demo.now)}`
+    : demo.scene === 'next_day'
       ? '경기 끝'
-      : isStarted(game, demo.now)
-        ? '지금 경기 중'
-        : `경기까지 ${formatUntil(game.start_at, demo.now)}`
+      : '지금 경기 중'
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <h1 className="text-2xl leading-snug font-bold tracking-[-0.01em] lg:text-[1.75rem]">{title}</h1>

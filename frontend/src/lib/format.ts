@@ -10,6 +10,10 @@ const TIME = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const
 export const formatDateTime = formatter({ ...DATE, ...TIME })
 export const formatDate = formatter(DATE)
 export const formatTime = formatter(TIME)
+/** 예: 25일 */
+export const formatDayNumber = formatter({ day: 'numeric' })
+/** 예: 토 */
+export const formatWeekday = formatter({ weekday: 'short' })
 
 const number = new Intl.NumberFormat('ko-KR')
 
