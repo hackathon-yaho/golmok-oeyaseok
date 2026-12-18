@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
 
 from app import rules
@@ -80,10 +80,11 @@ def take_seat(body: WalkInIn, visitor: VisitorDep) -> AssignmentOut:
 
 
 @router.get("/congestion")
-def read_congestion(visitor: VisitorDep) -> CongestionListOut:
+def read_congestion(visitor: VisitorDep, request: Request) -> CongestionListOut:
     visit = visitor.read()
     game_day = [
         CongestionOut(place=place, level=level)
         for place, level in walk_in.game_day_congestion(visit)
     ]
-    return CongestionListOut(game_day=game_day, live=[])  # 실시간 값은 B9에서 채운다
+    live = [CongestionOut(place=p, level=lv) for p, lv in request.app.state.live.levels()]
+    return CongestionListOut(game_day=game_day, live=live)

@@ -1,5 +1,6 @@
+import asyncio
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from threading import Lock
 
 from fastapi import APIRouter, FastAPI, Request
@@ -11,6 +12,7 @@ from app.config import Settings, settings
 from app.db import make_engine
 from app.handoff import load_handoff
 from app.refusal import Refusal
+from app.services import live_congestion
 from app.services.seed import first_state
 from app.services.shops import open_shops
 
@@ -26,7 +28,15 @@ def create_app(settings: Settings = settings) -> FastAPI:
         ).model_dump_json()
         app.state.engine = make_engine(settings.database_path)
         app.state.write_lock = Lock()
+        app.state.live = live_congestion.LiveCongestion()
+        app.state.live_task = task = live_congestion.start(
+            app.state.live, settings.seoul_api_key.get_secret_value()
+        )
         yield
+        if task:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
         app.state.engine.dispose()
 
     app = FastAPI(

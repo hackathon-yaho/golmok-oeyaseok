@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -15,6 +16,7 @@ class Settings(BaseSettings):
     data_dir: Path = REPO_DIR / "data"
     frontend_dist: Path = REPO_DIR / "frontend" / "dist"
     cookie_secure: bool = False
+    seoul_api_key: SecretStr = SecretStr("")
 
 
 settings = Settings()

@@ -34,6 +34,10 @@ SEAT_HOLD_AFTER_END = timedelta(minutes=30)
 CLOSING_TIME = time(23)
 PAUSE_PLACE = "잠실새내역"
 PAUSE_LEVEL = "붐빔"
+# 서울시 실시간 도시데이터에서 받는 혼잡. 지난 값을 보여 주는 한도는 진짜 시계로 잰다.
+LIVE_EVERY = timedelta(minutes=5)
+LIVE_STALE_AFTER = timedelta(minutes=30)
+LIVE_TIMEOUT = timedelta(seconds=5)
 
 # 시연
 # 경기 진행 중 장면의 시각. 끝나는 때는 미리 알 수 없어 시작에서 잰다.
