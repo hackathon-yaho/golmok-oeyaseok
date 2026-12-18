@@ -35,7 +35,7 @@ export function MailBox({ shopId, description }: Props) {
           placeholder="name@example.com"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          className="min-h-12 w-full min-w-0 flex-1 rounded-lg border border-rule bg-white px-4 placeholder:text-muted/70"
+          className="min-h-12 w-full min-w-0 flex-1 rounded-lg border border-rule bg-white px-4 placeholder:text-muted"
         />
         <Button type="submit" tone="outline" disabled={save.isPending}>
           받기

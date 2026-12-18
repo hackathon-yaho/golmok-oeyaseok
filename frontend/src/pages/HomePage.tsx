@@ -1,36 +1,35 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useDemo, useFetchReservations, useGames, useReservations } from '../api/queries'
-import { CrowdDots } from '../components/CrowdDots'
-import { ChevronIcon, ReportIcon, StoreIcon, TicketIcon } from '../components/icons'
+import { ChevronIcon, TicketIcon } from '../components/icons'
 import { Matchup } from '../components/Matchup'
 import { ResetDialog } from '../components/ResetDialog'
-import { ErrorText, SectionTitle } from '../components/ui'
+import { ErrorText } from '../components/ui'
 import { buttonClass } from '../lib/button'
 import { formatDateTime, formatNumber } from '../lib/format'
 import { TOUR, useTour } from '../lib/tour'
 
 const ROLES = [
-  { to: '/fan', name: '팬', Icon: TicketIcon },
-  { to: '/owner', name: '사장님', Icon: StoreIcon },
-  { to: '/city', name: '서울시', Icon: ReportIcon },
+  { to: '/fan', name: '팬' },
+  { to: '/owner', name: '사장님' },
+  { to: '/city', name: '서울시' },
 ]
 
-/** S-01 첫 화면 */
+/** S-01 첫 화면. 할 일은 예약 하나이고, 나머지는 작게 둔다. 스크롤 없이 한 화면에 들어온다. */
 export function HomePage() {
   return (
-    <div className="grid gap-8">
+    <div className="grid gap-7">
       <div className="grid gap-3">
         <p className="mb-1 text-2xl leading-snug font-bold">
           표를 못 구한 밤,
           <br />
-          잠실새내 골목에서 함께 봅니다
+          골목 가게에서 함께 봅니다
         </p>
         <NextGame />
         <MyTicket />
       </div>
+      <TourSteps />
       <Roles />
-      <TourList />
     </div>
   )
 }
@@ -51,23 +50,18 @@ function NextGame() {
   }
   const isPlaying = demo?.scene === 'eighth_inning'
   return (
-    <section className="on-fence rounded-2xl bg-fence p-5 text-white">
-      <p className="text-white/80">{formatDateTime(game.start_at)}</p>
+    <section className="rounded-2xl bg-chalk p-5">
+      <p className="text-sm text-muted">{formatDateTime(game.start_at)}</p>
       <Matchup game={game} className="block text-2xl font-bold" />
       {game.forecast?.is_overflow && (
-        <>
-          <p className="mt-4">
-            <strong className="text-line">{formatNumber(game.forecast.overflow)}명</strong>이 표를 못
-            구할 것으로 보입니다
-          </p>
-          <div className="mt-3">
-            <CrowdDots forecast={game.forecast} onFence />
-          </div>
-        </>
+        <p className="mt-1 text-muted">
+          <strong className="text-grass-dark">{formatNumber(game.forecast.overflow)}명</strong>이
+          표를 못 구할 것으로 보입니다
+        </p>
       )}
       <Link
         to={isPlaying ? '/fan/walk-in' : `/fan/games/${game.id}`}
-        className={buttonClass('accent', 'mt-5 w-full')}
+        className={buttonClass('primary', 'mt-4 w-full')}
       >
         {isPlaying ? '바로 앉을 자리 받기' : '자리 예약하기'}
       </Link>
@@ -83,82 +77,51 @@ function MyTicket() {
   return (
     <Link
       to="/fan/reservations"
-      className="flex items-center gap-3.5 rounded-2xl bg-fence-soft p-4 transition-colors hover:bg-[#d7e6de]"
+      className="flex min-h-14 items-center gap-3 rounded-2xl bg-fence-soft px-5 transition-colors hover:bg-[#d7e6de]"
     >
-      <TicketIcon className="size-7 shrink-0 text-grass-dark" />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-bold">
-          {ticket.shop.name} {ticket.party_size}명
-        </span>
-        <span className="block text-sm text-muted">입장 QR 보기</span>
-      </span>
+      <TicketIcon className="size-6 shrink-0 text-grass-dark" />
+      <span className="min-w-0 flex-1 truncate font-semibold">{ticket.shop.name} 입장 QR</span>
       <ChevronIcon className="size-5 shrink-0 text-muted" />
     </Link>
   )
 }
 
-function Roles() {
-  return (
-    <nav aria-label="역할">
-      <SectionTitle>역할 고르기</SectionTitle>
-      <ul className="mt-3 grid grid-cols-3 gap-2.5">
-        {ROLES.map(({ to, name, Icon }) => (
-          <li key={to}>
-            <Link
-              to={to}
-              className="flex flex-col items-center gap-1.5 rounded-2xl bg-chalk py-4 font-semibold transition-colors hover:bg-fence-soft"
-            >
-              <Icon className="size-7 text-grass-dark" />
-              {name}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  )
-}
-
-/** 따라 해 보기 다섯 단계(R-DEMO-09) */
-function TourList() {
+/** 따라 해 보기 다섯 단계(R-DEMO-09). 누르면 그때의 그 화면으로 간다. */
+function TourSteps() {
   const tour = useTour()
   const { data: demo } = useDemo()
   const fetchReservations = useFetchReservations()
   const [isRestarting, setIsRestarting] = useState(false)
 
-  /** 한 경기는 한 번만 예약할 수 있어, 이미 해 본 사람에게는 되돌리고 시작할지 묻는다. */
-  async function start() {
-    const mine = await fetchReservations().catch(() => null)
-    const isUsed = demo?.scene !== 'week_before' || Boolean(mine?.reservations.length)
-    if (isUsed) setIsRestarting(true)
-    else await tour.go(0)
+  /** 한 경기는 한 번만 예약할 수 있어, 이미 해 본 사람이 1단계로 오면 되돌리고 시작할지 묻는다. */
+  async function go(index: number) {
+    if (index === 0) {
+      const mine = await fetchReservations().catch(() => null)
+      const isUsed = demo?.scene !== 'week_before' || Boolean(mine?.reservations.length)
+      if (isUsed) return setIsRestarting(true)
+    }
+    await tour.go(index)
   }
 
   return (
     <section>
-      <div className="flex items-center justify-between">
-        <SectionTitle>따라 해 보기</SectionTitle>
-        <button
-          type="button"
-          disabled={tour.isMoving}
-          onClick={() => void start()}
-          className="min-h-10 rounded-full bg-line px-4 text-sm font-bold transition-colors hover:bg-[#ffdd6e]"
-        >
-          처음부터 하기
-        </button>
-      </div>
-      <ol className="mt-2">
-        {TOUR.map(({ role, short }, i) => (
-          <li key={short} className="border-rule not-first:border-t">
+      <h2 className="font-bold">따라 해 보기</h2>
+      <ol className="relative mt-3 grid grid-cols-5">
+        {/* 순서를 잇는 선. 첫 동그라미와 끝 동그라미의 가운데까지만 긋는다. */}
+        <li aria-hidden="true" className="absolute top-5 right-[10%] left-[10%] h-px bg-rule" />
+        {TOUR.map(({ role, word, short }, i) => (
+          <li key={word} className="relative">
             <button
               type="button"
+              aria-label={`${i + 1} ${word}, ${role}: ${short}`}
               disabled={tour.isMoving}
-              onClick={() => void tour.go(i)}
-              className="flex min-h-13 w-full items-center gap-3.5 text-left disabled:opacity-60"
+              onClick={() => void go(i)}
+              className="group flex w-full flex-col items-center gap-1.5 text-[0.8125rem] font-medium whitespace-nowrap disabled:opacity-60"
             >
-              <span className="w-4 text-center font-bold text-grass-dark tabular-nums">{i + 1}</span>
-              <span className="min-w-0 flex-1 font-medium">{short}</span>
-              <span className="text-sm text-muted">{role}</span>
-              <ChevronIcon className="size-4 shrink-0 text-muted" />
+              <span className="grid size-10 place-items-center rounded-full border border-rule bg-white text-base font-bold text-grass-dark transition-colors group-hover:border-grass group-hover:bg-fence-soft">
+                {i + 1}
+              </span>
+              {word}
             </button>
           </li>
         ))}
@@ -174,5 +137,25 @@ function TourList() {
         />
       )}
     </section>
+  )
+}
+
+function Roles() {
+  return (
+    <nav aria-label="역할">
+      <h2 className="font-bold">역할 고르기</h2>
+      <ul className="mt-3 grid grid-cols-3 gap-2">
+        {ROLES.map(({ to, name }) => (
+          <li key={to}>
+            <Link
+              to={to}
+              className="grid min-h-12 place-items-center rounded-xl border border-rule font-semibold transition-colors hover:border-grass"
+            >
+              {name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   )
 }

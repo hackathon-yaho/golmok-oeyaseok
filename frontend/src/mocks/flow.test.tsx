@@ -42,7 +42,7 @@ afterEach(() => {
 async function reserve(shopName: string, nickname: string) {
   fireEvent.click(await screen.findByRole('link', { name: '골목 자리 예약하기' }))
   fireEvent.click(await screen.findByRole('radio', { name: '4명' }))
-  const shop = await screen.findByRole('button', { name: new RegExp(shopName) })
+  const shop = await screen.findByRole('button', { name: `${shopName} 예약하기` })
   await waitFor(() => expect(shop).toHaveProperty('disabled', false))
   fireEvent.click(shop)
   fireEvent.change(await screen.findByLabelText('닉네임'), { target: { value: nickname } })
@@ -55,7 +55,7 @@ async function reserve(shopName: string, nickname: string) {
 test('따라 해 보기 다섯 단계가 이어진다', async () => {
   const router = open('/')
 
-  await tap('처음부터 하기')
+  await tap(/^1 내놓기/)
   fireEvent.click(await screen.findByRole('link', { name: /외야치킨/ }))
   fireEvent.click((await screen.findAllByRole('link', { name: '자리 내놓기' }))[0])
   await tap('6인석 늘리기')
@@ -124,18 +124,18 @@ test('이미 예약한 경기는 다시 예약할 수 없고, 취소하면 다�
 test('한 번 오지 않으면 경고를, 두 번이면 정지와 풀리는 날을 보인다', async () => {
   const router = open('/fan')
   await reserve('외야치킨', '야호팬')
-  await tap('다음 날')
+  await tap(/^다음 날/)
   await screen.findByText('자리를 잡고 오지 않은 적이 1번 있습니다')
   await screen.findByText(/2번이 되면 30일 동안/)
 
   await router.navigate('/fan/walk-in')
-  await tap('8회')
+  await tap(/^8회/)
   fireEvent.click(await screen.findByRole('radio', { name: '2명' }))
   await tap('가게 한 곳 받기')
   await screen.findByText('가게에 보여 줄 코드')
-  await tap('다음 날')
+  await tap(/^다음 날/)
   await screen.findByText(/5월 3일.*까지 자리를 잡을 수 없습니다/)
-  await tap('8회')
+  await tap(/^8회/)
   await screen.findByText('주변 혼잡')
   await waitFor(() =>
     expect(screen.queryByRole('button', { name: '가게 한 곳 받기' })).toBeNull(),
@@ -152,7 +152,7 @@ test('이미 해 본 사람이 처음부터 다시 하려 하면 되돌릴지 �
   await reserve('외야치킨', '야호팬')
   await router.navigate('/')
 
-  await tap('처음부터 하기')
+  await tap(/^1 내놓기/)
   await screen.findByText('처음부터 다시 해 볼까요?')
   await tap('처음으로 되돌리기')
   await screen.findByText('어느 가게 사장님인가요?')
@@ -185,5 +185,5 @@ test.each([
 
   await screen.findByRole('button', { name: '다시 시도' })
   expect(screen.getByText(/불러오지 못했습니다/)).toBeTruthy()
-  expect(screen.getByRole('button', { name: '8회' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: /^8회/ })).toBeTruthy()
 })

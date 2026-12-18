@@ -61,6 +61,8 @@ interface ChoiceProps<T extends string | number> {
   onChange: (value: T) => void
   /** 폭이 제각각이거나 개수가 많으면 줄을 바꾼다. 아니면 한 줄에 고르게 나눈다. */
   isWrapping?: boolean
+  /** 아래 목록을 가르는 것은 탭으로 보인다. 이름은 화면 읽기 프로그램에만 들린다. */
+  isTab?: boolean
   className?: string
 }
 
@@ -72,16 +74,20 @@ export function Choice<T extends string | number>({
   value,
   onChange,
   isWrapping = false,
+  isTab = false,
   className = '',
 }: ChoiceProps<T>) {
+  const look = isTab
+    ? 'border-b-2 border-rule text-muted has-checked:border-grass has-checked:text-ink'
+    : 'rounded-xl border border-transparent bg-chalk hover:border-ink/30 has-checked:border-fence has-checked:bg-fence has-checked:text-white'
   return (
     <fieldset className={className}>
-      <legend className="mb-2 font-semibold">{legend}</legend>
-      <div className={isWrapping ? 'flex flex-wrap gap-2' : 'grid auto-cols-fr grid-flow-col gap-1.5'}>
+      <legend className={isTab ? 'sr-only' : 'mb-2 font-semibold'}>{legend}</legend>
+      <div className={isWrapping ? 'flex flex-wrap gap-2' : `grid auto-cols-fr grid-flow-col ${isTab ? '' : 'gap-1.5'}`}>
         {options.map((option) => (
           <label
             key={option.value}
-            className={`flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-transparent bg-chalk px-1 font-semibold whitespace-nowrap transition-colors hover:border-ink/30 has-checked:border-fence has-checked:bg-fence has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-grass ${isWrapping ? 'min-w-14 px-4' : ''}`}
+            className={`flex min-h-12 cursor-pointer items-center justify-center px-1 font-semibold whitespace-nowrap transition-colors ${look} has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-grass ${isWrapping ? 'min-w-14 px-4' : ''}`}
           >
             <input
               type="radio"

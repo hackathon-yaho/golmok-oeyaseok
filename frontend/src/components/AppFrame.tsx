@@ -44,7 +44,7 @@ export function AppFrame() {
         </div>
       </div>
       <aside className="on-fence relative hidden w-60 justify-self-start text-white lg:block">
-        <DemoPanel />
+        <DemoPanel title="시간 옮기기" />
       </aside>
     </div>
   )
@@ -54,11 +54,6 @@ function Intro() {
   return (
     <div className="on-fence relative hidden max-w-sm justify-self-end pb-40 text-white lg:block">
       <p className="font-sign text-6xl leading-none xl:text-7xl">골목 외야석</p>
-      <p className="mt-4 text-xl leading-relaxed text-white/85">
-        표를 못 구한 밤,
-        <br />
-        잠실새내 골목에서 함께 봅니다.
-      </p>
       <ul className="mt-6 flex gap-5 text-white/85">
         <li>
           <Link to="/owner" className="underline underline-offset-4 hover:text-white">

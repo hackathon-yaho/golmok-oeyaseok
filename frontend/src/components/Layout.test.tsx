@@ -62,9 +62,9 @@ test('장면을 옮기면 시계가 바뀌고 경기를 다시 부른다', async
   renderFanPage()
   await screen.findByText('앞으로 2주 안에 경기가 없습니다.')
 
-  fireEvent.click(screen.getByRole('button', { name: '8회' }))
+  fireEvent.click(screen.getByRole('button', { name: /^8회/ }))
 
   await screen.findByText(/4월 3일.*20:50/)
   await vi.waitFor(() => expect(calls.filter((call) => call === 'GET /api/games')).toHaveLength(2))
-  expect(screen.getByRole('button', { name: '8회' }).getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByRole('button', { name: /^8회/ }).getAttribute('aria-pressed')).toBe('true')
 })

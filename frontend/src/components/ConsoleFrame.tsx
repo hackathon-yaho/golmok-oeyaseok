@@ -43,7 +43,7 @@ export function ConsoleFrame() {
           </nav>
           {!isFramed && (
             <div className="mt-auto border-t border-rule px-3 pt-4">
-              <DemoPanel />
+              <DemoPanel title="시간 옮기기" />
             </div>
           )}
         </div>

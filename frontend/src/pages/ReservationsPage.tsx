@@ -1,6 +1,6 @@
 import { QRCodeSVG } from 'qrcode.react'
 import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { useCancelReservation, useReservations } from '../api/queries'
 import type { Reservation, ReservationStatus } from '../api/types'
 import { Dialog } from '../components/Dialog'
@@ -24,6 +24,7 @@ const STATUS: Record<ReservationStatus, { label: string; tone: 'good' | 'plain' 
 export function ReservationsPage() {
   const mine = useReservations()
   const [cancelingId, setCancelingId] = useState<string>()
+  const { state } = useLocation() as { state: { isNew?: boolean } | null }
   if (!mine.data) return <Pending {...mine} />
 
   const { reservations } = mine.data
@@ -32,6 +33,11 @@ export function ReservationsPage() {
   return (
     <>
       <PenaltyNotice />
+      {state?.isNew && reservations.at(-1)?.status === 'reserved' && (
+        <p role="status" className="mb-3 font-semibold text-grass-dark">
+          예약했습니다.
+        </p>
+      )}
       {reservations.length === 0 ? (
         <Panel className="px-5 py-9 md:py-12 text-center">
           <TicketIcon className="mx-auto mb-3 size-10 text-muted/60" />
@@ -85,7 +91,8 @@ function Ticket({ reservation, onCancel }: { reservation: Reservation; onCancel:
         </dl>
       </div>
       <div className="flex flex-col items-center border-t-3 border-dashed border-line bg-white p-4 md:p-5 text-center">
-        <QRCodeSVG value={reservation.qr_value} size={148} marginSize={2} title="입장 QR" />
+        <p className="mb-1 font-semibold">가게에서 이 QR을 보여 주세요</p>
+        <QRCodeSVG value={reservation.qr_value} size={164} marginSize={2} title="입장 QR" />
         <p className="mt-1 text-sm text-muted">예약 코드</p>
         <p className="font-sign text-3xl tracking-wide">{reservation.code}</p>
         <p className="mt-1 text-sm text-muted">{reservation.nickname} 님</p>
