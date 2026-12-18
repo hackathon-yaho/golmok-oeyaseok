@@ -1,8 +1,9 @@
+import shops from '../../../data/shops.json'
 import type { Scene } from '../api/types'
 import { forgetFan } from '../lib/fan'
 import type { Director } from './director'
 
-const SHOP = { id: 'shop-2', name: '외야치킨' }
+const SHOP = { id: 'shop-2', name: shops[1].name }
 /** 미리 넣어 둔 예약이 다섯이라 재생하면 늘 이 번호를 받는다. */
 const MINE = '6번 손님'
 

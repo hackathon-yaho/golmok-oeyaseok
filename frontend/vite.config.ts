@@ -1,8 +1,29 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import { loadEnv } from 'vite'
 import { defineConfig } from 'vitest/config'
 
-export default defineConfig({
+const MAP_KEY = 'NAVER_MAP_CLIENT_ID'
+
+/**
+ * 지도 키는 빌드할 때 화면에 박힌다. 빌드한 뒤에 .env를 넣으면 지도가 나오지 않는다.
+ * 저장소 루트나 backend의 .env에 넣었어도 찾아 쓴다. 이 이름 하나만 읽으므로 다른 비밀값은 실리지 않는다.
+ */
+function findMapKey(mode: string) {
+  const places = ['.', '..', '../backend'].map((path) => `${import.meta.dirname}/${path}`)
+  const key = places.map((place) => loadEnv(mode, place, MAP_KEY)[MAP_KEY]).find(Boolean)
+  if (key) process.env[MAP_KEY] = key
+  return key ?? loadEnv(mode, import.meta.dirname, 'VITE_').VITE_NAVER_MAP_KEY_ID
+}
+
+export default defineConfig(({ command, mode }) => {
+  if (!findMapKey(mode) && command === 'build') {
+    console.warn(`\n[지도] ${MAP_KEY}가 없어 지도 없이 빌드한다. frontend/.env에 넣고 다시 빌드해야 나온다.\n`)
+  }
+  return config
+})
+
+const config = defineConfig({
   plugins: [react(), tailwindcss()],
   // 화면에 실을 환경 변수. 이름이 이것으로 시작하는 것만 나가므로 NAVER_MAP_SECRET은 실리지 않는다.
   envPrefix: ['VITE_', 'NAVER_MAP_CLIENT_ID'],

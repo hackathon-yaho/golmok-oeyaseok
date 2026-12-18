@@ -2,7 +2,6 @@ import { QRCodeSVG } from 'qrcode.react'
 import { useState } from 'react'
 import { useCancelReservation, useDemo } from '../api/queries'
 import type { Reservation } from '../api/types'
-import { useTeam } from '../lib/fan'
 import { formatDate, formatDateTime, formatTime, formatUntil } from '../lib/format'
 import { isLate } from '../lib/ticket'
 import { Dialog } from './Dialog'
@@ -24,10 +23,7 @@ export function TicketDialog({ ticket, toast, onClose }: Props) {
   const { game, shop, number, seat_size, code } = ticket
   const isSeated = ticket.status !== 'reserved'
   const until = ticket.arrive_by
-  const myTeam = useTeam()
-  const cheering = ticket.cheering
-    ? game[ticket.cheering]
-    : [game.home, game.away].find((team) => team === myTeam)
+  const cheering = ticket.cheering && game[ticket.cheering]
 
   return (
     <Dialog isCentered title="내 티켓" onClose={onClose}>

@@ -59,10 +59,8 @@ export function saveTeam(team: string) {
   write(TEAM_COOKIE, encodeURIComponent(team), KEPT_SECONDS)
 }
 
-export const readTeam = () => decodeURIComponent(rawOf(TEAM_COOKIE))
-
 /** 이 브라우저가 응원하는 팀. 고른 적이 없으면 빈 값이다. */
-export const useTeam = () => useSyncExternalStore(subscribe, readTeam)
+export const readTeam = () => decodeURIComponent(rawOf(TEAM_COOKIE))
 
 export const forgetFan = () => write(COOKIE, '', 0)
 

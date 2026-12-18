@@ -45,8 +45,8 @@ npm start        # http://localhost:8000
 
 예약 탭의 지도와 가게 앞 거리뷰에 쓴다. 키가 없거나 맞지 않으면 그 칸만 사라지고 가게 목록으로 고른다. 가게 사진과 리뷰를 주는 공개 API는 없어, 네이버 지도의 그 가게로 가는 링크를 둔다.
 
-1. `frontend/.env`에 `NAVER_MAP_CLIENT_ID=발급받은 Client ID` 한 줄을 넣는다(`VITE_NAVER_MAP_KEY_ID`도 된다). Secret은 쓰지 않는다. 화면을 빌드하는 곳(배포 서버)에도 같은 이름의 환경 변수가 있어야 한다.
-2. 네이버 클라우드 플랫폼의 Maps Application에 화면을 여는 주소를 포트까지 등록한다. 등록하지 않은 주소에서는 지도가 나오지 않는다. 2026-12-18에 `http://localhost:5173`과 `http://localhost:8000`은 되고 화면 데모의 `http://localhost:5174`는 되지 않았다.
+1. `frontend/.env`에 `NAVER_MAP_CLIENT_ID=발급받은 Client ID` 한 줄을 넣는다(`VITE_NAVER_MAP_KEY_ID`도 된다). Secret은 쓰지 않는다. 화면을 빌드하는 곳(배포 서버)에도 같은 이름의 환경 변수나 `frontend/.env`가 있어야 한다. **키는 빌드할 때 화면에 박히므로, 넣은 다음 `npm --prefix frontend run build`를 다시 해야 나온다.** 키 없이 빌드하면 빌드 기록에 `[지도]`로 시작하는 경고가 나온다.
+2. 네이버 클라우드 플랫폼의 Maps Application에 화면을 여는 주소를 포트까지 등록한다. 등록하지 않은 주소에서는 지도가 나오지 않는다. 2026-12-18에 `http://localhost:5173`과 `http://localhost:8000`은 되고 화면 데모의 `http://localhost:5174`는 되지 않았다. 2026-12-19에 `https://golmok.akotis.kr`은 되고 `https://golmok-oeyaseok.onrender.com`은 되지 않았다. 경로(`/fan`)는 등록하지 않아도 된다.
 
 ### 안 켜질 때
 
@@ -156,8 +156,7 @@ Render의 무료 웹 서비스 하나가 화면과 서버를 함께 내보낸다
 | 경기 날의 혼잡 | 18:00과 21:00의 지어낸 단계 | `data/congestion.json` |
 | 달별 골목 흐름 | 비어 있음 | `data/street_flow.json` |
 | 오픈톡 방 목록 | 서버에 아직 없다. 다른 구장의 경기와 대화, 접속 중인 사람은 지어낸 것이다. 재생 경기의 이닝별 점수와 채팅은 서버의 것이다. 서버에 `/api/talks`가 생기면 그것을 쓴다 | `frontend/src/mocks/community.ts`, `community-samples.ts` |
-| 예약할 때 고른 응원팀 | 서버가 아직 저장하지 않아 브라우저 쿠키에 30일 둔다. 서버가 예약에 `cheering`을 넣어 주면 그것을 쓴다 | `frontend/src/lib/fan.ts` |
-| 가짜 서버와 데모 화면 | 화면 확인용. 서버에 연결되지 않거나, 시연을 열지 못하거나, API가 모자라면 배포본에서도 이것으로 움직인다. 규칙과 금액을 흉내 내고 가게와 대진은 지어냈다. 서버에 API가 모두 생기면 지운다 | `frontend/src/mocks/`, `frontend/src/main.tsx` |
+| 가짜 서버와 데모 화면 | 화면 확인용. 서버에 연결되지 않거나, 시연을 열지 못하거나, API가 모자라면 배포본에서도 이것으로 움직인다. 규칙과 금액을 흉내 내고 좌석 수와 기록은 지어냈다. 서버에 API가 모두 생기면 지운다 | `frontend/src/mocks/`, `frontend/src/main.tsx` |
 | 구단 이름 | 경기 자료가 샘플이라 `홈A`, `원정1`을 구단 이름으로 바꿔 보인다. 실제 자료가 오면 저절로 쉰다 | `frontend/src/lib/teams.ts` |
 | 팀 로고 | 공개된 구단 로고 그림을 팀 이름으로 잇는다. 모르는 이름이면 첫 글자를 보인다. 팀별 색은 쓰지 않는다 | `frontend/src/lib/teams.ts`, `frontend/public/logo/` |
 | 야구장 그림 | 그림을 만드는 AI로 그린 야구장과 야구공이다. 실제 구장이 아니다. 첫 화면 위쪽은 폰에서 야구장, PC에서는 배경과 겹치지 않게 야구공이다 | `frontend/public/bg-stadium.webp`, `hero-stadium.webp`, `hero-ball.webp` |

@@ -179,7 +179,8 @@ function rooms({ demo, innings }: Pick<World, 'demo' | 'innings'>): TalkRoom[] {
   const now = Date.parse(demo.now)
   const coming = gameData.games
     .filter((game) => game.id !== id)
-    .filter((game) => Date.parse(game.start_at) > now && Date.parse(game.start_at) <= now + TWO_WEEKS)
+    // 장면의 시각이 그날 경기의 시작과 같을 수 있다. 경기 고르기에 나오므로 방도 있어야 한다.
+    .filter((game) => Date.parse(game.start_at) >= now && Date.parse(game.start_at) <= now + TWO_WEEKS)
     .map((game, i) => ({
       ...room(i + 5, { id: game.id, start_at: game.start_at, home: game.home, away: game.away }, '잠실'),
       status: 'before' as const,

@@ -2,7 +2,7 @@
  * 화면을 먼저 만들려고 둔 가짜 서버. `npm run dev:mock`으로 켰을 때만 쓰고 배포본에는 들어가지 않는다.
  *
  * 서비스의 판정과 금액은 backend가 낸다. 여기의 값과 규칙은 기능명세서 1.4와 3장을 화면 확인에
- * 필요한 만큼만 흉내 낸 것이다. 가게와 기록은 만들어 낸 샘플이다. backend에 API가 모두 생기면 지운다.
+ * 필요한 만큼만 흉내 낸 것이다. 기록은 만들어 낸 샘플이다. backend에 API가 모두 생기면 지운다.
  */
 import type {
   GameRef,
@@ -23,7 +23,7 @@ import shopData from '../../../data/shops.json'
 import { parseNamed } from '../lib/teams'
 import { handleCommunity, isCommunityPath, resetCommunity } from './community'
 import { Failure } from './failure'
-import { SAMPLE_SHOPS } from './samples'
+import { SAMPLE_SEATS } from './samples'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -40,9 +40,9 @@ const replay = gameData.games.find((game) => game.id === gameData.replay_game_id
 const start = Date.parse(replay.start_at)
 const end = Date.parse(replay.end_at)
 
-const SHOPS = SAMPLE_SHOPS.map(({ name, category, ...sample }, i) => {
-  // 주소와 위치는 서버가 쓰는 가게 자료의 것이다.
-  const { address, lat, lng } = shopData.find((item) => item.name === name)!
+const SHOPS = SAMPLE_SEATS.map((sample, i) => {
+  // 가게는 서버가 쓰는 자료의 것이고, 좌석 수만 지어냈다.
+  const { name, category, address, lat, lng } = shopData[i]
   const side = i % 2 === 0 ? 'home' : 'away'
   const shop: Shop = { id: `shop-${i + 1}`, name, category, address, lat, lng, side }
   return { ...sample, shop, offer: [...sample.seats] as number[] }
@@ -312,7 +312,7 @@ function toReservation(record: ReservationRecord): Reservation {
     can_cancel: record.status === 'reserved' && state.scene !== 'next_day',
     number: record.number,
     arrive_by: seoulIso(arriveBy(record)),
-    cheering: record.cheering,
+    cheering: record.cheering ?? null,
   }
 }
 
