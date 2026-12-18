@@ -1,0 +1,12 @@
+{
+  "name": "golmok-oeyaseok",
+  "private": true,
+  "scripts": {
+    "setup": "npm --prefix frontend install && uv sync --directory backend && uv sync --directory ai",
+    "start": "npm --prefix frontend run build && uv run --directory backend fastapi run",
+    "dev:backend": "uv run --directory backend fastapi dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "forecast": "uv run --directory ai golmok-ai",
+    "test": "npm --prefix frontend run lint && npm --prefix frontend test && uv run --directory backend pytest -q && uv run --directory ai pytest -q"
+  }
+}

@@ -1,0 +1,17 @@
+name: 버그
+description: 기대와 다르게 동작하는 것
+labels: [버그]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: 다시 일으키는 법
+      description: 장면, 역할, 누른 순서, 기기와 브라우저
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대한 것과 실제로 나온 것
+    validations:
+      required: true

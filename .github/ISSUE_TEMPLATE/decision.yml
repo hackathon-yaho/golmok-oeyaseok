@@ -1,0 +1,26 @@
+name: 결정
+description: 팀이 정해야 하는 값이나 동작
+title: "결정: "
+labels: [결정]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: 정할 것
+      description: 질문 하나로 적는다.
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: 선택지와 추천
+      value: |
+        1. (추천) 
+        2. 
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: 정해지면 바뀌는 곳
+      description: 고칠 파일, 막고 있는 이슈

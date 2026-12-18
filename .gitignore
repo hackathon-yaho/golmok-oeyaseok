@@ -1,0 +1,29 @@
+# 비밀값
+.env
+.env.*
+!.env.example
+
+# 프런트엔드
+node_modules/
+dist/
+*.tsbuildinfo
+
+# 파이썬
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# 서버가 만드는 데이터베이스
+backend/var/
+
+# AI 파트의 원본 자료. 생활인구와 체류인구의 원본은 다시 배포할 수 없다.
+ai/data/*
+!ai/data/README.md
+
+# 편집기와 운영체제
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,28 @@
+[project]
+name = "golmok-ai"
+version = "0.1.0"
+description = "골목 외야석 AI 파트. 경기별 넘침 예보를 미리 계산해 파일로 넘긴다"
+requires-python = ">=3.13"
+dependencies = [
+    "pandas>=3.1",
+    "scikit-learn>=1.10",
+]
+
+[project.scripts]
+golmok-ai = "golmok_ai.build:main"
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

@@ -1,0 +1,17 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+
+  --color-field: #14532d;
+  --color-field-soft: #e7f2ea;
+  --color-night: #101b2d;
+  --color-paper: #f7f7f4;
+  --color-alert: #b42318;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-night);
+  word-break: keep-all;
+}
