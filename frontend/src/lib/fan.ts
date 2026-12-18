@@ -40,12 +40,17 @@ function parse(raw: string): Fan | null {
 
 export const readFan = () => parse(rawCookie())
 
-/** 한 달 동안 같은 별명을 쓴다. */
-export function saveFan(fan: Fan) {
-  const value = encodeURIComponent(JSON.stringify(fan))
-  document.cookie = `${COOKIE}=${value}; path=/; max-age=${KEPT_DAYS * 24 * 60 * 60}; samesite=lax`
+function write(value: string, seconds: number) {
+  document.cookie = `${COOKIE}=${value}; path=/; max-age=${seconds}; samesite=lax`
   for (const listener of listeners) listener()
 }
+
+/** 한 달 동안 같은 별명을 쓴다. */
+export function saveFan(fan: Fan) {
+  write(encodeURIComponent(JSON.stringify(fan)), KEPT_DAYS * 24 * 60 * 60)
+}
+
+export const forgetFan = () => write('', 0)
 
 function subscribe(listener: () => void) {
   listeners.add(listener)

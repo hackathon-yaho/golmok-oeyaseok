@@ -1,4 +1,5 @@
 import type { Scene } from '../api/types'
+import { forgetFan } from '../lib/fan'
 import type { Director } from './director'
 
 const SHOP = { id: 'shop-2', name: '외야치킨' }
@@ -79,6 +80,8 @@ export const DEMO_STEPS: DemoStep[] = [
     pc: `/owner/${SHOP.id}/today`,
     pcLabel: `${SHOP.name} 사장님`,
     async play(director) {
+      // 별명이 남아 있으면 참가하기가 나오지 않는다.
+      forgetFan()
       await director.say('phone', '경기가 시작되면 예약은 끝나고, 어느 팀 팬이 어디 있는지 보여요')
       await director.nap(3500)
       await director.tap('phone', '커뮤니티', { selector: 'nav a' })
