@@ -8,12 +8,7 @@ from app.api.games import ForecastOut, forecast_out
 from app.api.schemas import GameRefOut, SeatCountOut, ShopOut
 from app.handoff import Game
 from app.services import outfield
-from app.services.forecast import (
-    listed_games,
-    recommended_seats,
-    released_forecast,
-    shop_recommended_seats,
-)
+from app.services.forecast import listed_games, released_forecast, shop_share
 from app.services.shops import Shop
 from app.visitor import Visit
 
@@ -53,12 +48,6 @@ class OfferIn(BaseModel):
         if len({seat.size for seat in self.seats}) != len(self.seats):
             raise ValueError("같은 종류의 좌석이 두 번 있다")
         return self
-
-
-def shop_share(visit: Visit, shop: Shop, game: Game) -> int:
-    forecast = released_forecast(game, visit.now)
-    total = recommended_seats(forecast.overflow) if forecast else 0
-    return shop_recommended_seats(total, shop, visit.shops)
 
 
 def offer_out(visit: Visit, shop: Shop, game: Game) -> OfferOut:

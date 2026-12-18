@@ -8,6 +8,7 @@ from fastapi import Cookie, Depends, HTTPException, Request, Response
 from app import rules
 from app.config import settings
 from app.handoff import GameData
+from app.services.mail import Mailer
 from app.visitor import Visitor
 
 DEMO_COOKIE = "golmok_demo"
@@ -22,6 +23,13 @@ def get_game_data(request: Request) -> GameData:
 
 
 GameDataDep = Annotated[GameData, Depends(get_game_data)]
+
+
+def get_mailer(request: Request) -> Mailer:
+    return request.app.state.mailer
+
+
+MailerDep = Annotated[Mailer, Depends(get_mailer)]
 
 
 def is_id(value: str | None) -> bool:

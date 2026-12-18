@@ -5,6 +5,7 @@ from datetime import datetime
 from app import rules
 from app.handoff import Forecast, Game
 from app.services.shops import Shop
+from app.visitor import Visit
 
 
 def released_forecast(game: Game, now: datetime) -> Forecast | None:
@@ -24,6 +25,13 @@ def recommended_seats(overflow: int) -> int:
 def shop_recommended_seats(total: int, shop: Shop, shops: list[Shop]) -> int:
     """골목 전체 권장 좌석 수를 최대 좌석에 비례해 나눈 이 가게의 몫. 끝수는 버린다."""
     return total * shop.max_people // sum(item.max_people for item in shops)
+
+
+def shop_share(visit: Visit, shop: Shop, game: Game) -> int:
+    """`visit.now`까지 나온 예보로 낸 이 가게의 권장 좌석 수. 예보가 없으면 0이다."""
+    forecast = released_forecast(game, visit.now)
+    total = recommended_seats(forecast.overflow) if forecast else 0
+    return shop_recommended_seats(total, shop, visit.shops)
 
 
 def listed_games(games: list[Game], now: datetime) -> list[Game]:

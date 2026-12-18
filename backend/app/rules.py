@@ -50,3 +50,8 @@ DEVICE_KEPT = timedelta(days=365)
 SHOP_COUNT = 20
 SHOP_SEATS = [(2, 3, 1), (4, 4, 0), (3, 4, 1), (4, 4, 2), (2, 3, 2)]
 EMPTY_SHOP_COUNT = 4  # 사장님으로 처음부터 해 볼 수 있게 기록을 넣지 않는 앞쪽 가게의 수
+
+# 메일
+MAILS_PER_DEMO = 10  # 한 시연이 받을 수 있는 메일. 초기화해도 이어 센다
+MAILS_PER_DAY = 300  # 서버 전체가 하루(서울 날짜)에 보낼 수 있는 메일
+MAIL_WAIT = timedelta(seconds=10)  # 바깥에 한 번 요청하고 기다리는 시간

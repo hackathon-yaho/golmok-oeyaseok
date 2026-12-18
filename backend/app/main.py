@@ -13,6 +13,7 @@ from app.db import make_engine
 from app.handoff import load_handoff
 from app.refusal import Refusal
 from app.services import live_congestion
+from app.services.mail import Mailer
 from app.services.seed import first_state
 from app.services.shops import open_shops
 
@@ -32,6 +33,7 @@ def create_app(settings: Settings = settings) -> FastAPI:
         app.state.live_task = task = live_congestion.start(
             app.state.live, settings.seoul_api_key.get_secret_value()
         )
+        app.state.mailer = Mailer(settings)
         yield
         if task:
             task.cancel()

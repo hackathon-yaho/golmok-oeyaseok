@@ -1,10 +1,10 @@
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends
 from pydantic import BaseModel
 
-from app.api.deps import VisitorDep, open_visitor
+from app.api.deps import MailerDep, VisitorDep, open_visitor
 from app.models import Scene
 from app.visitor import Visit, Visitor
 
@@ -43,16 +43,23 @@ def read_demo(visitor: Annotated[Visitor, Depends(open_visitor)]) -> DemoOut:
 
 
 @router.put("/scene")
-def move_scene(body: SceneIn, visitor: VisitorDep) -> DemoOut:
+def move_scene(
+    body: SceneIn, visitor: VisitorDep, mailer: MailerDep, tasks: BackgroundTasks
+) -> DemoOut:
     with visitor.write() as visit:
         visit.scene = body.scene
-        return to_out(visit)
+        outgoing = mailer.pick(visit, list(visit.state.mails))
+        out = to_out(visit)
+    tasks.add_task(mailer.deliver, visitor, outgoing)
+    return out
 
 
 @router.post("/reset")
 def reset_demo(visitor: VisitorDep) -> DemoOut:
     """시작 상태로 되돌린다. 방문자가 만든 기록이 모두 지워지고 기기 ID는 남는다."""
     with visitor.write() as visit:
+        kept_count = visit.state.mail_count  # 메일 수는 초기화해도 이어 센다
         visit.scene = Scene.WEEK_BEFORE
         visit.state = visitor.first_state()
+        visit.state.mail_count = kept_count
         return to_out(visit)

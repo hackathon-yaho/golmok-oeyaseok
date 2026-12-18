@@ -81,6 +81,8 @@ class DemoState(BaseModel):
     assignments: list[Assignment] = []
     offers_at_start: dict[str, dict[int, int]] = {}  # 경기가 시작할 때 내놓은 좌석. 리포트가 쓴다
     mails: dict[str, str] = {}  # 넣은 곳(가게 id, 서울시는 city) → 메일 주소
+    mails_sent: dict[str, str] = {}  # 보낸 메일(넣은 곳, 종류, 주소) → 보낸 때마다 새로 만든 표
+    mail_count: int = 0  # 이 시연이 보낸 메일 수. 초기화해도 이어 센다
 
 
 def reservation_status(record: Reservation, game: Game, now: datetime) -> ReservationStatus:

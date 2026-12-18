@@ -17,6 +17,11 @@ class Settings(BaseSettings):
     frontend_dist: Path = REPO_DIR / "frontend" / "dist"
     cookie_secure: bool = False
     seoul_api_key: SecretStr = SecretStr("")
+    # 메일. 하나라도 비어 있으면 메일을 보내지 않는다.
+    gmail_client_id: str = ""
+    gmail_client_secret: SecretStr = SecretStr("")
+    gmail_refresh_token: SecretStr = SecretStr("")
+    mail_from: str = ""
 
 
 settings = Settings()
