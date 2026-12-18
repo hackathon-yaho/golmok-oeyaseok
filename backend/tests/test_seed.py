@@ -1,12 +1,13 @@
 from collections import Counter
 
-from app.config import settings
+from helpers import TEST_DATA_DIR
+
 from app.handoff import load_handoff
 from app.services.records import reservation_status
 from app.services.seed import first_state
 from app.services.shops import open_shops
 
-DATA = load_handoff(settings.data_dir)
+DATA = load_handoff(TEST_DATA_DIR)
 GAME = DATA.games.replay_game
 SHOPS = open_shops(DATA.shops)
 STATE = first_state(SHOPS, GAME)

@@ -4,8 +4,9 @@ from datetime import datetime
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from helpers import TEST_DATA_DIR
 
-from app.config import Settings, settings
+from app.config import Settings
 from app.handoff import load_handoff
 from app.main import create_app
 from app.models import Scene
@@ -19,6 +20,7 @@ def app(tmp_path) -> FastAPI:
         Settings(
             _env_file=None,
             database_path=tmp_path / "test.db",
+            data_dir=TEST_DATA_DIR,
             frontend_dist=tmp_path / "no-dist",
         )
     )
@@ -26,7 +28,7 @@ def app(tmp_path) -> FastAPI:
 
 @pytest.fixture(scope="session")
 def scene_times() -> dict[str, datetime]:
-    game = load_handoff(settings.data_dir).games.replay_game
+    game = load_handoff(TEST_DATA_DIR).games.replay_game
     return {scene.value: scene_time(scene, game) for scene in Scene}
 
 

@@ -1,11 +1,14 @@
 """여러 테스트가 함께 쓰는 동작."""
 
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
-from app.config import settings
 from app.handoff import load_handoff
 
-DATA = load_handoff(settings.data_dir)
+# 서버가 쓰는 data/가 아니라 테스트가 따로 둔 샘플. 실제 자료로 바뀌어도 테스트가 깨지지 않는다.
+TEST_DATA_DIR = Path(__file__).parent / "data"
+DATA = load_handoff(TEST_DATA_DIR)
 GAME = DATA.games.replay_game
 REPLAY = GAME.id
 OTHER_GAME = next(game.id for game in DATA.games.games if game.id != REPLAY)

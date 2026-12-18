@@ -11,6 +11,7 @@ from urllib.parse import unquote
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from helpers import TEST_DATA_DIR
 
 from app import rules
 from app.config import Settings
@@ -60,6 +61,7 @@ def make_app(tmp_path, key=KEY):
         Settings(
             _env_file=None,
             database_path=tmp_path / "t.db",
+            data_dir=TEST_DATA_DIR,
             frontend_dist=tmp_path / "no-dist",
             seoul_api_key=key,
         )

@@ -7,6 +7,7 @@ from http.cookies import SimpleCookie
 
 import pytest
 from fastapi.testclient import TestClient
+from helpers import TEST_DATA_DIR
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlmodel import Session
@@ -100,6 +101,7 @@ def test_서버의_기록이_지워져도_같은_쿠키로_이어_간다(client,
         Settings(
             _env_file=None,
             database_path=tmp_path / "other.db",
+            data_dir=TEST_DATA_DIR,
             frontend_dist=tmp_path / "no-dist",
         )
     )

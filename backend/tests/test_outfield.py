@@ -6,9 +6,19 @@ from dataclasses import replace
 from datetime import timedelta
 
 import pytest
-from helpers import DATA, GAME, OTHER_GAME, REPLAY, device_in, move, offer, refused, reserve
+from helpers import (
+    DATA,
+    GAME,
+    OTHER_GAME,
+    REPLAY,
+    TEST_DATA_DIR,
+    device_in,
+    move,
+    offer,
+    refused,
+    reserve,
+)
 
-from app.config import settings
 from app.handoff import CongestionPoint
 from app.services.forecast import shop_recommended_seats
 from app.services.outfield import is_open
@@ -160,7 +170,7 @@ def test_틀린_좌석은_받지_않는다(client, seats):
 
 
 def test_가게_목록은_모두_자료의_값_그대로다(client):
-    source = json.loads((settings.data_dir / "shops.json").read_text(encoding="utf-8"))
+    source = json.loads((TEST_DATA_DIR / "shops.json").read_text(encoding="utf-8"))
     shops = board(client)["shops"].values()
     assert [{key: shop[key] for key in source[0]} for shop in shops] == source
 

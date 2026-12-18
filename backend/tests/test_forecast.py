@@ -1,12 +1,12 @@
 from datetime import timedelta
 
 import pytest
+from helpers import TEST_DATA_DIR
 
-from app.config import settings
 from app.handoff import load_handoff
 from app.services.forecast import listed_games, recommended_seats, released_forecast
 
-DATA = load_handoff(settings.data_dir).games
+DATA = load_handoff(TEST_DATA_DIR).games
 GAME = DATA.replay_game
 
 

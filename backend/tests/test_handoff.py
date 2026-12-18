@@ -4,14 +4,14 @@ import json
 import shutil
 
 import pytest
+from helpers import TEST_DATA_DIR
 
-from app.config import settings
 from app.handoff import load_handoff
 
 
 @pytest.fixture
 def data_dir(tmp_path):
-    return shutil.copytree(settings.data_dir, tmp_path / "data")
+    return shutil.copytree(TEST_DATA_DIR, tmp_path / "data")
 
 
 def edit(data_dir, name, change):
@@ -25,7 +25,7 @@ def replay(data):
 
 
 def test_저장소의_자료로_서버가_뜬다():
-    data = load_handoff(settings.data_dir)
+    data = load_handoff(TEST_DATA_DIR)
     assert len(data.shops) == 20
     assert all(shop.category for shop in data.shops)
 
@@ -71,7 +71,7 @@ def test_혼잡_자료가_틀리면_뜨지_않는다(data_dir, change):
 
 
 def test_혼잡은_그_시각까지_나온_마지막_단계다():
-    data = load_handoff(settings.data_dir)
+    data = load_handoff(TEST_DATA_DIR)
     first, last = sorted(
         (point for point in data.congestion if point.place == "잠실새내역"),
         key=lambda point: point.at,
