@@ -17,6 +17,7 @@ from app.config import Settings
 from app.models import Scene
 from app.services import reports
 from app.services.forecast import recommended_seats, released_forecast, shop_share
+from app.services.shops import Shop
 from app.visitor import Visit, Visitor
 
 logger = logging.getLogger(__name__)
@@ -179,6 +180,12 @@ def post(web: httpx.Client, step: str, url: str, **options) -> dict:
 
 
 # ---- 내용 ----
+# 받는 사람이 읽는 편지다. Gmail은 `<body>`와 `<style>`을 버려서 모든 꾸밈은 표의 칸에 직접 쓴다.
+
+INK, MUTED, RULE, SOFT = "#1a1a1a", "#6b6b6b", "#e4e4e4", "#f6f6f6"
+FONT = "font-family:'Apple SD Gothic Neo','Malgun Gothic',Roboto,sans-serif"
+TABLE = 'width="100%" cellpadding="0" cellspacing="0" border="0"'
+FOOTER = "골목 외야석에서 메일로 받기를 신청하셔서 보내 드렸어요."
 
 
 def won(value: int) -> str:
@@ -193,8 +200,101 @@ def seats(value: int) -> str:
     return f"{value:,}자리"
 
 
-def percent(numbers: reports.ReportNumbers, none: str) -> str:
-    return none if numbers.occupancy is None else f"{numbers.occupancy}%"
+class Bold(str):
+    """문단에서 굵게 보일 부분."""
+
+
+@dataclass
+class Facts:
+    """이름과 값의 표. `strong` 이름의 줄은 굵게 보인다."""
+
+    rows: list[tuple[str, str]]
+    strong: str | None = None
+
+
+@dataclass
+class Grid:
+    """가게별 표. 마지막 줄은 합계다."""
+
+    header: list[str]
+    rows: list[list[str]]
+
+
+Part = list[str] | Facts | Grid  # 문단은 글 조각의 목록이다
+
+
+def paragraph_html(pieces: list[str], top: int = 0) -> str:
+    text = "".join(
+        f"<b>{html.escape(x)}</b>" if isinstance(x, Bold) else html.escape(x) for x in pieces
+    )
+    return f'<p style="margin:{top}px 0 14px;font-size:15px;line-height:1.75">{text}</p>'
+
+
+def facts_html(facts: Facts) -> str:
+    rows = ""
+    for name, value in facts.rows:
+        weight = "bold" if name == facts.strong else "normal"
+        line = f"padding:11px 14px;border-bottom:1px solid {RULE}"
+        rows += (
+            f'<tr><td style="{line};background:{SOFT};font-size:14px;font-weight:{weight}">'
+            f"{html.escape(name)}</td>"
+            f'<td align="right" style="{line};font-size:15px;font-weight:{weight};'
+            f'white-space:nowrap">{html.escape(value)}</td></tr>'
+        )
+    return f'<table {TABLE} style="margin:20px 0 22px;border-top:1px solid {INK}">{rows}</table>'
+
+
+def grid_html(grid: Grid) -> str:
+    def line(cells: list[str], tag: str, style: str) -> str:
+        last = len(cells) - 1
+        tds = "".join(
+            f'<{tag} align="{"left" if i == 0 else "right"}" style="padding:9px '
+            f"{0 if i == last else 4}px 9px {0 if i == 0 else 4}px;font-size:13px;"
+            f'white-space:nowrap;{style}">{html.escape(cell)}</{tag}>'
+            for i, cell in enumerate(cells)
+        )
+        return f"<tr>{tds}</tr>"
+
+    head = line(
+        grid.header, "th", f"border-bottom:1px solid {RULE};color:{MUTED};font-weight:normal"
+    )
+    body = "".join(line(row, "td", f"border-bottom:1px solid {RULE}") for row in grid.rows[:-1])
+    total = line(grid.rows[-1], "td", "font-weight:bold")
+    return (
+        f'<table {TABLE} style="margin:8px 0 22px;border-top:1px solid {INK}">'
+        f"{head}{body}{total}</table>"
+    )
+
+
+def letter(parts: list[Part]) -> tuple[str, str]:
+    """글자 본문과 HTML 본문. 마지막에 맺음말과 받게 된 까닭을 붙인다."""
+    closing = ["골목 외야석 드림"]
+    texts, pages = [], []
+    for part in [*parts, closing]:
+        if isinstance(part, Facts):
+            texts.append("\n".join(f"{name}: {value}" for name, value in part.rows))
+            pages.append(facts_html(part))
+        elif isinstance(part, Grid):
+            texts.append("\n".join(" | ".join(row) for row in [part.header, *part.rows]))
+            pages.append(grid_html(part))
+        else:
+            texts.append("".join(part))
+            pages.append(paragraph_html(part, 22 if part is closing else 0))
+    page = (
+        '<!doctype html><html lang="ko"><head><meta charset="utf-8"></head><body style="margin:0">'
+        f'<table role="presentation" {TABLE} style="background:#f1f1f1;color:{INK};{FONT};'
+        'word-break:keep-all">'
+        '<tr><td align="center" style="padding:24px 12px">'
+        f'<table role="presentation" {TABLE} style="max-width:560px;background:#ffffff;'
+        f'border:1px solid {RULE};text-align:left">'
+        f'<tr><td style="padding:18px 24px;border-bottom:2px solid {INK};font-size:17px;'
+        f'font-weight:bold">{SERVICE}</td></tr>'
+        f'<tr><td style="padding:26px 24px 14px">{"".join(pages)}</td></tr>'
+        f'<tr><td style="padding:14px 24px;background:{SOFT};font-size:12px;line-height:1.6;'
+        f'color:{MUTED}">{FOOTER}</td></tr>'
+        "</table></td></tr></table></body></html>"
+    )
+    return "\n\n".join([*texts, FOOTER]) + "\n", page
 
 
 def compose(visit: Visit, target: str, kind: str) -> tuple[str, str, str]:
@@ -202,76 +302,96 @@ def compose(visit: Visit, target: str, kind: str) -> tuple[str, str, str]:
     game = visit.game
     start = game.start_at.astimezone(SEOUL)
     day, teams = f"{start.month}월 {start.day}일", f"{game.home} 대 {game.away}"
+    when = f"{day}({'월화수목금토일'[start.weekday()]})"
     if kind != "report":
-        heading, header, rows = f"{day} {teams} 예보", [], forecast_rows(visit, target)
+        subject, parts = f"{day} {teams} 예보", forecast_parts(visit, target, when, start, teams)
     elif target == CITY:
-        heading = f"{day} {teams} 경기별 리포트"
-        header, rows = city_rows(visit)
+        subject, parts = f"{day} {teams} 경기별 리포트", city_parts(visit, when, teams)
     else:
         shop = visit.shop(target)
-        heading, header, rows = f"{shop.name} {day} 리포트", [], shop_rows(visit, target)
-    return " ".join(f"[{SERVICE}] {heading}".split()), *render(heading, header, rows)
+        subject, parts = f"{shop.name} {day} 리포트", shop_parts(visit, shop, when, teams)
+    text, page = letter(parts)
+    return " ".join(f"[{SERVICE}] {subject}".split()), text, page
 
 
-def forecast_rows(visit: Visit, shop_id: str) -> list[list[str]]:
+def forecast_parts(
+    visit: Visit, shop_id: str, when: str, start: datetime, teams: str
+) -> list[Part]:
     forecast = released_forecast(visit.game, visit.now)
     assert forecast is not None  # 일주일 전과 전날 장면에는 늘 예보가 나와 있다
-    rows = [
-        ["예상 관중", people(forecast.attendance)],
-        ["넘침", "넘쳐요" if forecast.is_overflow else "표 여유"],
-        ["넘치는 인원", people(forecast.overflow)],
-        ["골목 전체에 필요한 자리", seats(recommended_seats(forecast.overflow))],
-        ["우리 가게에 알맞은 자리", seats(shop_share(visit, visit.shop(shop_id), visit.game))],
-    ]
-    if forecast.sentence:
-        rows.append(["예보", forecast.sentence])
-    return rows
-
-
-def shop_rows(visit: Visit, shop_id: str) -> list[list[str]]:
-    n = reports.shop_numbers(visit, visit.shop(shop_id))
-    rows = [["자리가 찬 비율", percent(n, "내놓은 자리가 없어요")]]
-    if n.occupancy is not None:
-        rows += [["내놓은 자리", seats(n.offered)], ["앉은 손님", people(n.seated)]]
-    return [
-        *rows,
-        ["예약", people(n.reserved)],
-        ["결제", f"{n.payment_count:,}건"],
-        ["음식값", won(n.payment_amount)],
-    ]
-
-
-def city_rows(visit: Visit) -> tuple[list[str], list[list[str]]]:
-    numbers = [reports.shop_numbers(visit, shop) for shop in visit.shops]
-    names = [shop.name for shop in visit.shops] + ["합계"]
-    header = ["가게", "자리가 찬 비율", "예약", "앉은 손님", "음식값"]
-    return header, [
-        [
-            name,
-            percent(n, "내놓지 않음"),
-            people(n.reserved),
-            people(n.seated),
-            won(n.payment_amount),
+    shop = visit.shop(shop_id)
+    intro = f"{when} {start:%H:%M}에 시작하는 {teams} 경기의 예보를 보내 드려요."
+    attendance = ("예상 관중", f"{forecast.attendance:,}명")
+    if forecast.is_overflow:
+        summary = [
+            intro,
+            " 이날 ",
+            Bold(f"{forecast.overflow:,}명쯤 표를 못 구할"),
+            " 것으로 보여요.",
         ]
-        for name, n in zip(names, [*numbers, reports.total_numbers(numbers)], strict=True)
+        mine = ("우리 가게에 알맞은 자리", seats(shop_share(visit, shop, visit.game)))
+        city = ("골목 전체에 필요한 자리", seats(recommended_seats(forecast.overflow)))
+        facts = Facts([mine, city, attendance], mine[0])
+    else:
+        summary = [intro, " 이날은 표에 여유가 있을 것으로 보여요."]
+        facts = Facts([attendance])
+    return [
+        [f"{shop.name} 사장님, 안녕하세요."],
+        summary,
+        *([[forecast.sentence]] if forecast.sentence else []),
+        facts,
+        ["자리는 경기가 끝날 때까지 내놓거나 고칠 수 있어요."],
     ]
 
 
-def render(heading: str, header: list[str], rows: list[list[str]]) -> tuple[str, str]:
-    """제목 한 줄과 표 하나. 색과 그림과 링크가 없다."""
+def shop_parts(visit: Visit, shop: Shop, when: str, teams: str) -> list[Part]:
+    n = reports.shop_numbers(visit, shop)
+    intro = f"{when} {teams} 경기 날의 리포트를 보내 드려요."
+    if n.occupancy is None:
+        summary, facts = [intro, " 이날은 자리를 내놓지 않았어요."], []
+    else:
+        summary = [
+            intro,
+            f" 내놓은 {seats(n.offered)}에 {people(n.seated)}이 앉아 ",
+            Bold(f"자리가 {n.occupancy}% 찼어요."),
+        ]
+        facts = [
+            Facts(
+                [
+                    ("예약", people(n.reserved)),
+                    ("앉은 손님", people(n.seated)),
+                    ("결제", f"{n.payment_count:,}건"),
+                    ("음식값", won(n.payment_amount)),
+                ],
+                "음식값",
+            )
+        ]
+    return [[f"{shop.name} 사장님, 안녕하세요."], summary, *facts]
 
-    def line(cells: list[str], tag: str) -> str:
-        sides = ("left", *["right"] * (len(cells) - 1))
-        tds = "".join(
-            f'<{tag} align="{side}">{html.escape(cell)}</{tag}>'
-            for side, cell in zip(sides, cells, strict=True)
-        )
-        return f"<tr>{tds}</tr>"
 
-    table = "".join([*([line(header, "th")] if header else []), *(line(row, "td") for row in rows)])
-    page = (
-        f'<html><body><h1 style="font-size:18px">{html.escape(heading)}</h1>'
-        f'<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse">'
-        f"{table}</table></body></html>"
+def city_parts(visit: Visit, when: str, teams: str) -> list[Part]:
+    each = [(shop, reports.shop_numbers(visit, shop)) for shop in visit.shops]
+    total = reports.total_numbers([n for _, n in each])
+    offering = [(shop, n) for shop, n in each if n.occupancy is not None]
+    idle = [shop.name for shop, n in each if n.occupancy is None]
+
+    def row(name: str, n: reports.ReportNumbers) -> list[str]:
+        percent = "-" if n.occupancy is None else f"{n.occupancy}%"
+        return [name, percent, people(n.reserved), people(n.seated), won(n.payment_amount)]
+
+    summary = [
+        f"{when} {teams} 경기의 리포트를 보내 드려요. 골목 가게 {len(offering)}곳이 "
+        f"{seats(total.offered)}를 내놓았고 ",
+        Bold(f"{people(total.seated)}이 앉아 음식값 {won(total.payment_amount)}"),
+        "을 냈어요.",
+    ]
+    grid = Grid(
+        ["가게", "찬 비율", "예약", "앉은 손님", "음식값"],
+        [*(row(shop.name, n) for shop, n in offering), row("합계", total)],
     )
-    return "\n".join([heading, *(" | ".join(row) for row in [header, *rows] if row)]), page
+    return [
+        ["안녕하세요."],
+        summary,
+        grid,
+        *([[f"자리를 내놓지 않은 가게: {', '.join(idle)}"]] if idle else []),
+    ]

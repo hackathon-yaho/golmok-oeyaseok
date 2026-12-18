@@ -229,21 +229,67 @@ def test_보낸_요청의_모양(client, gmail):
 
 
 @pytest.mark.parametrize("scene", ["week_before", "day_before"])
+def in_order(text, *pieces):
+    """`pieces`가 이 차례로 `text`에 들어 있다."""
+    at = 0
+    for piece in pieces:
+        at = text.index(piece, at) + len(piece)
+
+
+@pytest.mark.parametrize("scene", ["week_before", "day_before"])
 def test_예보의_숫자는_예보_API와_같다(client, gmail, scene):
     move(client, scene)
-    put(client, "a@example.kr")
-    forecasts = client.get("/api/shops/s01/forecasts").json()
+    put(client, "a@example.kr", "s05")
+    forecasts = client.get("/api/shops/s05/forecasts").json()
     forecast = next(item["forecast"] for item in forecasts if item["is_replay"])
+    assert forecast["is_overflow"]
     for kind in ("plain", "html"):
         text = body_of(gmail.messages[0], kind)
         for value in (
             f"{forecast['attendance']:,}명",
-            f"{forecast['overflow']:,}명",
+            f"{forecast['overflow']:,}명쯤 표를 못 구할",
             f"{forecast['recommended_seats']:,}자리",
-            f"{forecast['shop_recommended_seats']:,}자리",
+            f"{forecast['shop_recommended_seats']}자리",
+            f"{shop_name(client, 's05')} 사장님, 안녕하세요.",
+            "자리는 경기가 끝날 때까지 내놓거나 고칠 수 있어요.",
         ):
             assert value in text
-    assert forecast["is_overflow"] and "넘쳐요" in body_of(gmail.messages[0], "plain")
+    in_order(
+        body_of(gmail.messages[0], "plain"),
+        "사장님, 안녕하세요.",
+        "예보를 보내 드려요.",
+        f"우리 가게에 알맞은 자리: {forecast['shop_recommended_seats']}자리",
+        f"골목 전체에 필요한 자리: {forecast['recommended_seats']:,}자리",
+        f"예상 관중: {forecast['attendance']:,}명",
+        "자리는 경기가 끝날 때까지",
+        "골목 외야석 드림",
+    )
+
+
+def calm_forecast(app):
+    """모든 예보가 넘침이 아니다."""
+    games = app.state.data.games
+    calm = {"is_overflow": False, "overflow": 0}
+    replay = games.replay_game.model_copy(
+        update={
+            "week_before": games.replay_game.week_before.model_copy(update=calm),
+            "day_before": games.replay_game.day_before.model_copy(update=calm),
+        }
+    )
+    others = [replay if game.id == REPLAY else game for game in games.games]
+    app.state.data = replace(app.state.data, games=games.model_copy(update={"games": others}))
+
+
+def test_넘침이_아니면_표_여유를_말하고_예상_관중만_보인다(app, client, gmail):
+    calm_forecast(app)
+    put(client, "a@example.kr")
+    for kind in ("plain", "html"):
+        text = body_of(gmail.messages[0], kind)
+        assert "이날은 표에 여유가 있을 것으로 보여요." in text
+        assert "표를 못 구할" not in text and "골목 전체에 필요한 자리" not in text
+        assert "우리 가게에 알맞은 자리" not in text
+        assert "예상 관중" in text
+        assert "자리는 경기가 끝날 때까지 내놓거나 고칠 수 있어요." in text
 
 
 def test_예보_문장은_있으면_넣고_없으면_뺀다(app, client, gmail):
@@ -265,36 +311,81 @@ def test_가게_리포트의_숫자는_리포트_API와_같다(client, gmail):
     move(client, "next_day")
     put(client, "a@example.kr")
     numbers = client.get("/api/shops/s01/reports").json()[0]["numbers"]
-    assert (
-        gmail.messages[-1]["Subject"] == f"[골목 외야석] {shop_name(client, 's01')} {DATE} 리포트"
-    )
+    name = shop_name(client, "s01")
+    assert gmail.messages[-1]["Subject"] == f"[골목 외야석] {name} {DATE} 리포트"
     for kind in ("plain", "html"):
         text = body_of(gmail.messages[-1], kind)
-        assert f"{numbers['occupancy']}%" in text
-        for key in ("offered", "reserved", "seated"):
-            assert f"{numbers[key]:,}" in text
+        assert f"내놓은 {numbers['offered']:,}자리에 {numbers['seated']:,}명이 앉아" in text
+        assert f"자리가 {numbers['occupancy']}% 찼어요." in text
         assert f"{numbers['payment_amount']:,}원" in text
+    in_order(
+        body_of(gmail.messages[-1], "plain"),
+        f"{name} 사장님, 안녕하세요.",
+        "리포트를 보내 드려요.",
+        f"예약: {numbers['reserved']:,}명",
+        f"앉은 손님: {numbers['seated']:,}명",
+        f"결제: {numbers['payment_count']:,}건",
+        f"음식값: {numbers['payment_amount']:,}원",
+        "골목 외야석 드림",
+    )
 
 
-def test_내놓은_자리가_없으면_착석률_대신_말해_준다(client, gmail):
+def test_내놓은_자리가_없으면_말하고_표를_보이지_않는다(client, gmail):
     move(client, "next_day")
     put(client, "a@example.kr")
-    assert "내놓은 자리가 없어요" in body_of(gmail.messages[-1], "plain")
+    for kind in ("plain", "html"):
+        text = body_of(gmail.messages[-1], kind)
+        assert "이날은 자리를 내놓지 않았어요." in text
+        assert "음식값" not in text and "찼어요" not in text
 
 
-def test_서울시_리포트는_스무_곳과_합계가_리포트_API와_같다(client, gmail):
+def city_mail(client, gmail):
     move(client, "next_day")
     put(client, "city@example.kr", None)
-    report = client.get(f"/api/reports/{REPLAY}").json()
-    text, html = (body_of(gmail.messages[0], kind) for kind in ("plain", "html"))
-    assert html.count("<tr") == 1 + 20 + 1
-    for row in report["shops"]:
-        assert row["shop"]["name"] in text
-        assert f"{row['payment_amount']:,}원" in text
+    return client.get(f"/api/reports/{REPLAY}").json(), gmail.messages[0]
+
+
+def test_서울시_리포트의_숫자와_표는_리포트_API와_같다(client, gmail):
+    report, message = city_mail(client, gmail)
     total = report["total"]
-    assert f"{total['payment_amount']:,}원" in text
-    assert f"{total['reserved']:,}명" in text
-    assert "합계" in text
+    offering = [row for row in report["shops"] if row["occupancy"] is not None]
+    plain, html = (body_of(message, kind) for kind in ("plain", "html"))
+    for text in (plain, html):
+        assert f"골목 가게 {len(offering)}곳이 {total['offered']:,}자리를 내놓았고" in text
+        assert f"{total['seated']:,}명이 앉아 음식값 {total['payment_amount']:,}원" in text
+    assert html.count("<th") == 5
+    for row in offering:
+        line = " | ".join(
+            [
+                row["shop"]["name"],
+                f"{row['occupancy']}%",
+                f"{row['reserved']:,}명",
+                f"{row['seated']:,}명",
+                f"{row['payment_amount']:,}원",
+            ]
+        )
+        assert line in plain
+        assert row["shop"]["name"] in html
+    assert f"합계 | {total['occupancy']}% | {total['reserved']:,}명" in plain
+    assert "가게 | 찬 비율 | 예약 | 앉은 손님 | 음식값" in plain
+
+
+def test_서울시_리포트는_자리를_내놓지_않은_가게를_이름으로_적고_모두_내놓았으면_없다(
+    client, gmail
+):
+    report, message = city_mail(client, gmail)
+    empty = [row["shop"]["name"] for row in report["shops"] if row["occupancy"] is None]
+    assert empty
+    for kind in ("plain", "html"):
+        assert f"자리를 내놓지 않은 가게: {', '.join(empty)}" in body_of(message, kind)
+    assert "이에요" not in body_of(message, "plain")
+
+
+def test_모두_내놓았으면_내놓지_않은_가게_문단이_없다(client, gmail):
+    for number in range(1, 5):
+        offer(client, 1, 0, 0, shop=f"s{number:02d}")
+    _report, message = city_mail(client, gmail)
+    assert "내놓지 않은" not in body_of(message, "plain")
 
 
 def test_가게_이름의_꺾쇠는_그대로_새지_않는다(app, client, gmail):
@@ -309,7 +400,7 @@ def test_가게_이름의_꺾쇠는_그대로_새지_않는다(app, client, gmai
     assert "<b>가게</b> & '둘'" in gmail.messages[0]["Subject"]
 
 
-def test_제목과_본문에_금지어와_링크와_색이_없다(client, gmail):
+def test_제목과_본문에_금지어와_링크와_그림이_없다(client, gmail):
     put(client, "a@example.kr")
     move(client, "day_before")
     move(client, "next_day")
@@ -319,7 +410,8 @@ def test_제목과_본문에_금지어와_링크와_색이_없다(client, gmail)
         for text in (message["Subject"], body_of(message, "plain"), body_of(message, "html")):
             assert not any(word in text for word in FORBIDDEN)
         html = body_of(message, "html")
-        assert "http" not in html and "color" not in html and "<img" not in html
+        assert "http" not in html and "<img" not in html and "<style" not in html
+        assert "<a " not in html
 
 
 # ---- 수의 제한 ----
@@ -451,13 +543,3 @@ def test_설정이_하나라도_비면_보내지도_세지도_않는다(app, cli
 def test_기본_설정은_비어_있어_바깥으로_나가지_않는다(client):
     assert not client.app.state.mailer.is_ready
     assert put(client, "a@example.kr").status_code == 200
-
-
-def test_리포트_표는_칸이_다섯이고_바로_온_손님이_없다(client, gmail):
-    move(client, "next_day")
-    put(client, "city@example.kr", None)
-    put(client, "a@example.kr")
-    city, shop = (body_of(message, "html") for message in gmail.messages[:2])
-    assert city.count("<th") == 5
-    assert "바로 온" not in city and "바로 온" not in shop and "예약하고 온" not in shop
-    assert "colspan" not in shop
