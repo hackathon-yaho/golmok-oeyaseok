@@ -33,12 +33,6 @@ export interface Game extends GameRef {
   forecast: Forecast | null
 }
 
-export interface Health {
-  database: boolean
-  data_source: 'sample' | 'real'
-  game_count: number
-}
-
 /** 한 가게는 한 구역이다. 화면에는 그 경기의 홈팀, 원정팀 이름으로 보인다. */
 export type Side = 'home' | 'away'
 

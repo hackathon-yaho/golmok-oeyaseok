@@ -7,7 +7,6 @@ import type {
   Game,
   GameRef,
   GameReport,
-  Health,
   MyReservations,
   Offer,
   OfferInput,
@@ -36,10 +35,6 @@ export function useDemo() {
 /** A-04 앞으로 2주의 경기 */
 export function useGames() {
   return useQuery({ queryKey: ['games'], queryFn: () => request<Game[]>('GET', '/games') })
-}
-
-export function useHealth() {
-  return useQuery({ queryKey: ['health'], queryFn: () => request<Health>('GET', '/health') })
 }
 
 /** 시계가 바뀌면 모든 화면이 새 시각을 따라야 하므로, 받아 둔 것을 전부 다시 받는다. */

@@ -68,11 +68,6 @@ export const routes: RouteObject[] = [
           { path: '/city', element: <CityPage /> },
           { path: '/city/shops', element: <CityShopsPage /> },
           { path: '/city/flow', element: <FlowPage /> },
-          {
-            path: '/check',
-            lazy: async () => ({ Component: (await import('./pages/CheckPage')).CheckPage }),
-            hydrateFallbackElement: <Notice>불러오는 중</Notice>,
-          },
           { path: '*', element: <Notice>없는 화면이에요.</Notice> },
         ],
       },
