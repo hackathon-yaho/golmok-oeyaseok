@@ -305,3 +305,55 @@ def test_한_손님을_두_기기가_함께_확인해도_한_번만_된다(app, 
     with ThreadPoolExecutor(6) as pool:
         codes = [r.status_code for r in pool.map(lambda d: check_in(d, id=mine["id"]), devices)]
     assert sorted(codes) == [200] + [409] * 5
+
+
+# ---- 가게 목록의 앉은 손님 수 ----
+
+
+def seated(client, shop="s01", game=REPLAY):
+    shops = client.get(f"/api/games/{game}/shops").json()["shops"]
+    return next(item["seated"] for item in shops if item["id"] == shop)
+
+
+def test_가게_목록에_앉아_있는_손님_수를_준다(client, mine):
+    assert seated(client) == 0  # 예약만 했다
+    check_in(client, id=mine["id"])
+    assert seated(client) == 3
+    pay(client, mine, 62_000)
+    assert seated(client) == 3
+    assert seated(client, shop="s02") == 0
+
+
+def test_앉은_손님_수는_인원을_더하고_앞_장면으로_돌아가면_그때의_수다(client):
+    offer(client, 2, 2, 1)
+    move(client, "entry")
+    first = reserve(client, 3).json()
+    check_in(client, id=first["id"])
+    second = reserve(client, 2).json()  # 앉은 뒤에는 다음 예약을 할 수 있다
+    check_in(client, id=second["id"])
+    assert seated(client) == 5
+    move(client, "week_before")
+    assert seated(client) == 0
+    move(client, "entry")
+    assert seated(client) == 5
+
+
+def test_취소와_노쇼는_앉은_손님이_아니다(client, mine):
+    move(client, "in_game")
+    no_show(client, mine)
+    assert seated(client) == 0
+    move(client, "next_day")
+    assert seated(client) == 0
+
+
+def test_다음_날에도_노쇼가_아닌_앉은_손님은_센다(client, mine):
+    check_in(client, id=mine["id"])
+    move(client, "next_day")
+    assert seated(client) == 3
+
+
+def test_다른_경기의_앉은_손님_수는_0이다(client, mine):
+    from helpers import OTHER_GAME
+
+    check_in(client, id=mine["id"])
+    assert seated(client, game=OTHER_GAME) == 0

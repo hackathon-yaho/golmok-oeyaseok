@@ -8,7 +8,7 @@ from app import rules
 from app.api.deps import GameDataDep, NowDep, VisitorDep
 from app.api.schemas import GameRefOut, RangeOut, SeatCountOut, ShopOut
 from app.handoff import Forecast
-from app.services import congestion, outfield
+from app.services import congestion, guests, outfield
 from app.services.forecast import listed_games, recommended_seats, released_forecast
 
 router = APIRouter(prefix="/games", tags=["games"])
@@ -34,6 +34,7 @@ class GameOut(BaseModel):
 class ReservableShopOut(ShopOut):
     open_seats: list[SeatCountOut]
     offered_seats: list[SeatCountOut]  # 다 찬 가게와 내놓지 않은 가게를 가른다
+    seated: int  # 지금 앉아 있는 손님 수(명). 재생 경기가 아니면 0이다
     can_reserve: bool | None  # 일행 수를 보내지 않았거나 예약을 받지 않으면 null
 
 
@@ -96,6 +97,7 @@ def read_shop_board(
                 offered_seats=[
                     SeatCountOut(size=size, count=count) for size, count in offered.items()
                 ],
+                seated=guests.seated_count(visit, shop) if is_replay else 0,
                 can_reserve=outfield.smallest_seat(seats, party_size) is not None
                 if party_size and is_accepting
                 else None,

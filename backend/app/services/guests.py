@@ -39,6 +39,15 @@ def can_check_in(visit: Visit, record: Reservation) -> bool:
     )
 
 
+def seated_count(visit: Visit, shop: Shop) -> int:
+    """지금 이 가게에 앉아 있는 손님 수(명)."""
+    return sum(
+        record.party_size
+        for record in visit.state.reservations
+        if record.shop_id == shop.id and status_of(visit, record) in HERE
+    )
+
+
 def can_pay(visit: Visit, record: Reservation) -> bool:
     """이미 넣은 음식값도 경기 날에는 고칠 수 있다."""
     return is_game_day(visit) and status_of(visit, record) in HERE
