@@ -1,27 +1,49 @@
-import { GameList } from '../components/GameList'
-import { formatNumber } from '../lib/format'
+import { Link } from 'react-router'
+import { useShops } from '../api/queries'
+import type { Side } from '../api/types'
+import { SideFlag } from '../components/Matchup'
+import { Pending } from '../components/Notice'
+import { PageTitle } from '../components/ui'
 
+const SIDES: { side: Side; label: string }[] = [
+  { side: 'home', label: '홈팀 구역' },
+  { side: 'away', label: '원정팀 구역' },
+]
+
+/** S-07 가게 고르기 */
 export function OwnerPage() {
+  const shops = useShops()
+  if (!shops.data) return <Pending {...shops} />
+
   return (
     <>
-      <h1 className="text-2xl font-bold">넘침 예보</h1>
-      <GameList>
-        {(forecast) => (
-          <>
-            {forecast.sentence && <p className="mb-2">{forecast.sentence}</p>}
-            <dl className="grid grid-cols-[1fr_auto] gap-y-1 tabular-nums">
-              <dt className="text-night/70">예상 관중</dt>
-              <dd className="text-right">{formatNumber(forecast.attendance)}명</dd>
-              <dt className="text-night/70">넘치는 인원</dt>
-              <dd className="text-right">{formatNumber(forecast.overflow)}명</dd>
-              <dt className="text-night/70">골목 전체 권장 좌석</dt>
-              <dd className="text-right font-semibold text-field">
-                {formatNumber(forecast.recommended_seats)}석
-              </dd>
-            </dl>
-          </>
-        )}
-      </GameList>
+      <PageTitle>어느 가게 사장님인가요?</PageTitle>
+      <div className="grid gap-8 md:grid-cols-2">
+        {SIDES.map(({ side, label }) => (
+          <section key={side}>
+            <h2>
+              <SideFlag side={side} className="text-lg">
+                {label}
+              </SideFlag>
+            </h2>
+            <ul className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-3">
+              {shops.data
+                .filter((shop) => shop.side === side)
+                .map((shop) => (
+                  <li key={shop.id}>
+                    <Link
+                      to={`/owner/${shop.id}`}
+                      className="flex h-full min-h-16 flex-col justify-center rounded-lg border border-rule bg-white px-4 py-3 transition-colors hover:border-grass"
+                    >
+                      <span className="font-sign text-2xl leading-tight">{shop.name}</span>
+                      <span className="text-sm text-muted">{shop.address}</span>
+                    </Link>
+                  </li>
+                ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </>
   )
 }

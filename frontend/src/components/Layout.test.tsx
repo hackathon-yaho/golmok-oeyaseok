@@ -17,6 +17,7 @@ function stubServer() {
   let scene: Scene | undefined
   vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
     calls.push(`${init.method} ${path}`)
+    if (path === '/api/congestion') return Response.json({ detail: '없음' }, { status: 503 })
     if (path === '/api/games') return Response.json([], { status: scene ? 200 : 401 })
     if (init.body) scene = (JSON.parse(init.body as string) as { scene: Scene }).scene
     scene ??= 'week_before'
@@ -48,7 +49,8 @@ test('시연을 먼저 연 다음 경기를 부른다', async () => {
   renderFanPage()
 
   await screen.findByText('앞으로 2주 안에 경기가 없습니다.')
-  expect(calls).toEqual(['GET /api/demo', 'GET /api/games'])
+  expect(calls[0]).toBe('GET /api/demo')
+  expect(calls).toContain('GET /api/games')
 })
 
 test('장면을 옮기면 시계가 바뀌고 경기를 다시 부른다', async () => {

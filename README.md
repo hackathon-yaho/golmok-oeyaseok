@@ -4,7 +4,7 @@
 
 2026 서울 야간경제 활성화 해커톤 본선 프로젝트 · 팀 서울야호
 
-지금은 **기초 틀**이다. AI가 만든 예보 파일을 서버가 읽고 화면이 보이는 데까지 한 줄로 이어져 있다. 예약, 배정, 리포트, 메일은 아직 없다.
+화면은 모두 있고, 서버에는 시연 시계와 경기 목록까지 있다. 예약, 배정, 리포트, 메일은 서버에 API가 생기면 그 화면에서 바로 이어진다. 그 전에는 `불러오지 못했습니다`가 보인다.
 
 ## 켜는 법
 
@@ -64,7 +64,7 @@ frontend/  팬, 사장님, 서울시 화면. 웹 하나에서 역할을 고른�
 
 | 폴더 | 스택 | 먼저 볼 파일 |
 | --- | --- | --- |
-| `frontend/` | React, TypeScript, Vite, Tailwind, React Router, TanStack Query | `src/router.tsx`, `src/api/` |
+| `frontend/` | React, TypeScript, Vite, Tailwind, React Router, TanStack Query | `src/router.tsx`, `src/api/`, `src/index.css`(색과 글꼴) |
 | `backend/` | Python, FastAPI, SQLModel, SQLite | `app/main.py`, `app/rules.py`, `app/api/` |
 | `ai/` | Python, pandas, scikit-learn | `src/golmok_ai/forecast.py`, `src/golmok_ai/build.py` |
 
@@ -76,10 +76,18 @@ frontend/  팬, 사장님, 서울시 화면. 웹 하나에서 역할을 고른�
 
 ### 틀이 이어졌는지 보는 법
 
-1. 첫 화면에서 **사장님**을 고르면 앞으로 2주의 경기가 보인다. 재생 경기에는 초록 테두리가 있다.
+1. 첫 화면에서 **팬**을 고르면 앞으로 2주의 경기가 보인다. 재생 경기는 초록 전광판으로 크게 보인다.
 2. 위쪽 띠에서 **전날**, **8회**를 누르면 시계와 경기 목록이 함께 바뀐다.
 3. 시크릿 창으로 열면 시계가 따로 움직인다. 방문자마다 시연이 따로다.
 4. `/check`에서 데이터베이스 연결, 자료가 샘플인지 실제인지, QR 표시와 읽기를 본다. 카메라는 `localhost`나 HTTPS 주소에서만 켜진다.
+
+### 서버 없이 화면만 보는 법
+
+```sh
+npm --prefix frontend run dev:mock    # http://localhost:5174
+```
+
+브라우저 안의 가짜 서버(`frontend/src/mocks/server.ts`)가 대신 답한다. 예약부터 리포트까지 모든 화면을 눌러 볼 수 있다. 가게와 기록은 만들어 낸 샘플이고, 배포본에는 들어가지 않는다. 같은 공유기의 폰에서 보려면 끝에 `-- --host`를 붙이고 터미널에 나온 주소를 연다.
 
 ## 그 밖의 명령
 
@@ -105,5 +113,9 @@ frontend/  팬, 사장님, 서울시 화면. 웹 하나에서 역할을 고른�
 | 예보 문장 | 없음. 화면은 숫자만 보인다 | `ai/src/golmok_ai/build.py` |
 | 전날 예보, 8회, 다음 날 리포트의 시각 | 임시값 셋 | `backend/app/rules.py` |
 | 권장 좌석 수의 끝수 | 버린다 | `backend/app/services/forecast.py` |
+| 예약, 배정, 리포트, 메일 API의 형식 | 화면이 먼저 쓴 초안. backend가 정하면 맞춘다 | `frontend/src/api/types.ts`, `queries.ts` |
+| 가짜 서버 | 화면 확인용. 규칙과 금액을 흉내 낸다. 서버에 API가 모두 생기면 지운다 | `frontend/src/mocks/` |
+| 팀 로고와 팀별 색 | 없음. 팀 이름만 보이고 홈은 초록, 원정은 파랑으로 가른다 | `frontend/src/components/Matchup.tsx` |
+| 닉네임 길이 | 20자까지 | `frontend/src/pages/ShopsPage.tsx` |
 | 방문자 구분 | 브라우저를 닫으면 사라지는 쿠키 | `backend/app/api/deps.py` |
 | 점검 화면 `/check` | 제출하기 전에 지운다 | `frontend/src/pages/CheckPage.tsx` |

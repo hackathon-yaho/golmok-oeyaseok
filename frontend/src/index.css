@@ -1,17 +1,104 @@
+@import '@fontsource-variable/pretendard/dynamic-subset.css';
+@import '@fontsource/do-hyeon/index.css';
 @import 'tailwindcss';
 
+/* 외야 펜스에서 가져온 색이다. 짙은 초록이 펜스와 전광판, 노랑이 펜스 위의 홈런 라인이다. */
 @theme {
-  --font-sans: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  --font-sans:
+    'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR',
+    sans-serif;
+  /* 골목 간판 글씨. 제목, 가게 이름, 코드, 크게 보일 숫자에만 쓴다. */
+  --font-sign: 'Do Hyeon', 'Pretendard Variable', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 
-  --color-field: #14532d;
-  --color-field-soft: #e7f2ea;
-  --color-night: #101b2d;
-  --color-paper: #f7f7f4;
-  --color-alert: #b42318;
+  --color-fence: #0d3b2e;
+  --color-fence-deep: #072a20;
+  --color-fence-soft: #e3eee8;
+  --color-line: #ffd23f;
+  --color-grass: #17744a;
+  --color-grass-dark: #115c3a;
+  --color-chalk: #f4f7f5;
+  --color-ink: #14201b;
+  --color-muted: #55635c;
+  --color-rule: #d9e1dc;
+  --color-stitch: #c2301f;
+  --color-stitch-soft: #fbeae7;
+  --color-home: #17744a;
+  --color-away: #2c5aa8;
+  --color-away-soft: #e6edf8;
+
+  --animate-rise: rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes rise {
+    from {
+      transform: translateY(24px);
+      opacity: 0;
+    }
+  }
 }
 
-body {
-  background: var(--color-paper);
-  color: var(--color-night);
-  word-break: keep-all;
+@layer base {
+  html {
+    scroll-padding-top: 8rem;
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    background: var(--color-chalk);
+    color: var(--color-ink);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* 기본값은 안의 글자보다 좁아지지 않아 폰에서 가로로 넘친다. */
+  fieldset {
+    min-width: 0;
+  }
+
+  button,
+  [role='button'] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-grass);
+    outline-offset: 2px;
+  }
+
+  dialog::backdrop {
+    background: rgb(7 42 32 / 0.6);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility on-fence {
+  /* 초록 바탕 위에서는 초점 테두리를 홈런 라인 색으로 바꾼다. */
+  & :focus-visible {
+    outline-color: var(--color-line);
+  }
+}
+
+@utility tab-space {
+  /* 폰에서 아래에 붙는 탭과 따라 해 보기 띠가 내용을 가리지 않게 비운다. */
+  padding-bottom: calc(9rem + env(safe-area-inset-bottom));
+
+  @media (width >= 48rem) {
+    padding-bottom: 4rem;
+  }
+}
+
+@utility safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
 }
