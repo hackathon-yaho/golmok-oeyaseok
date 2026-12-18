@@ -2,7 +2,7 @@
 
 `backend/`가 켜질 때 여섯 파일을 읽고 확인한다. 값이 틀리면 서버가 뜨지 않고 어느 파일의 무엇이 틀렸는지 나온다. 형식의 기준은 `backend/app/handoff.py`다.
 
-손으로 고치지 않는다. `games.json`과 `shops.json`은 `npm run forecast`로, `congestion.json`과 `street_flow.json`은 생활인구 구역 집계를 가진 AI 담당이 `--population`으로 다시 만든다(README의 "그 밖의 명령").
+앞의 네 파일은 AI가 만들고 손으로 고치지 않는다. `games.json`과 `shops.json`은 `npm run forecast`로, `congestion.json`과 `street_flow.json`은 생활인구 구역 집계를 가진 AI 담당이 `--population`으로 다시 만든다(README의 "그 밖의 명령"). `innings.json`과 `posts.json`은 백 담당이 손으로 넣는다.
 
 ## games.json
 

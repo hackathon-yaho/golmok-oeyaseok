@@ -88,12 +88,11 @@ def test_실제_자료의_결과에는_시즌의_모든_경기와_두_번의_예
             assert check(value["sentence"], make_forecast(value["attendance"]))
 
 
-def test_재생_경기는_넘친_금요일_저녁_경기다(real_games):
+def test_재생_경기는_2026년_7월_31일_넘친_저녁_경기다(real_games):
     result = build(real_games, source="real", replay=REPLAY_GAME)
     replay = next(g for g in result["games"] if g["id"] == result["replay_game_id"])
 
     assert result["replay_game_id"] == "2026-07-31"
-    assert pd.Timestamp(replay["id"]).day_name() == "Friday"
     assert replay["start_at"] == "2026-07-31T18:30:00+09:00"
     # KBO 자료에 없는 종료 시각은 시작 + 3시간 9분으로 채운다
     assert replay["end_at"] == "2026-07-31T21:39:00+09:00"
@@ -102,18 +101,32 @@ def test_재생_경기는_넘친_금요일_저녁_경기다(real_games):
     assert actual > SEAT_CAP
 
 
-def test_조건에_맞지_않는_재생_경기는_받지_않는다(real_games):
+def test_넘치지_않은_경기는_재생_경기로_받지_않는다(real_games):
     season = real_games[real_games["date"].str.startswith("2026")]
     week_before = forecast_season(real_games, 2026, 7)
-    with pytest.raises(ValueError, match="2026-07-30"):
-        pick_replay_game(season, week_before, "2026-07-30")  # 목요일
+    not_overflow = season[season["attendance"] <= SEAT_CAP]["date"].iloc[0]
+    with pytest.raises(ValueError, match=not_overflow):
+        pick_replay_game(season, week_before, not_overflow)
+
+
+def test_재생_경기의_요일은_가리지_않는다(real_games):
+    season = real_games[real_games["date"].str.startswith("2026")]
+    week_before = forecast_season(real_games, 2026, 7)
+    thursday = next(
+        g.date
+        for g in season.itertuples()
+        if pd.Timestamp(g.date).day_name() == "Thursday"
+        and g.attendance > SEAT_CAP
+        and week_before[g.date].is_overflow
+    )
+    assert pick_replay_game(season, week_before, thursday) == thursday
 
 
 def test_샘플_자료로도_만든다():
     result = build(make_sample_games(), source="sample")
     replay = next(g for g in result["games"] if g["id"] == result["replay_game_id"])
     assert result["source"] == "sample"
-    assert pd.Timestamp(replay["id"]).day_name() == "Friday"
+    assert replay["start_at"].endswith("T18:30:00+09:00")  # 낮 경기를 고르지 않는다
     assert replay["week_before"]["is_overflow"]
 
 

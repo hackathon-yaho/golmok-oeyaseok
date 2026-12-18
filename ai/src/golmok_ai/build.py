@@ -29,9 +29,9 @@ from golmok_ai.sample import make_sample_games
 from golmok_ai.sentences import sentence_for
 
 SEASON = 2026
-FRIDAY = 4
-# 재생 경기(U-01). 2026년 금요일 저녁 경기 가운데 실제로 넘쳤고, 두 예보가 모두 넘침이고,
-# 경기 진행 중에 잠실새내역이 '붐빔'이 아닌 경기들에서 골랐다.
+# 재생 경기(U-01, 2026-12-19 확정). 실제로 넘쳤고, 두 예보가 모두 넘침이고, 경기 진행 중에
+# 잠실새내역이 '붐빔'이 아닌 2026년 금요일 저녁 경기 가운데 골랐다.
+# 요일 조건은 그 뒤 빠졌다(R-DATA-02).
 # 넘친 인원(5,220명)이 넘친 밤의 평균(4,802명) 이상이라 서비스가 겨냥하는 보통의 넘친 밤이고,
 # 예상 관중이 구장 최대 관중에서 잘리지 않았다.
 REPLAY_GAME = "2026-07-31"
@@ -70,17 +70,23 @@ def fill_end_times(games: pd.DataFrame) -> pd.DataFrame:
 def pick_replay_game(
     season_games: pd.DataFrame, week_before: dict[str, Forecast], preferred: str | None = None
 ) -> str:
-    """시연에서 재생할 경기. 실제로 넘쳤고 일주일 전 예보도 넘침인 금요일 경기다.
+    """시연에서 재생할 경기. 실제로 넘쳤고 일주일 전 예보도 넘침인 경기다(R-DATA-02).
 
-    `preferred`를 주면 그 경기가 조건에 맞는지 확인하고, 주지 않으면 맞는 첫 경기를 고른다.
+    요일은 가리지 않는다. 외야석을 여는 시작 시각과 '경기 진행 중' 장면의 조건은
+    백이 정하는 값이라 백이 켜질 때 확인한다(backend/app/handoff.py).
+    `preferred`를 주면 그 경기가 조건에 맞는지 확인한다. 주지 않으면(샘플) 가장 흔한
+    시작 시각(평일 저녁)의 경기 가운데 맞는 첫 경기를 고른다. 낮 경기를 고르지 않으려는 것이다.
     """
+    usual_start = season_games["start_time"].mode().iloc[0]
     for game in season_games.itertuples():
         if preferred and game.date != preferred:
             continue
-        is_friday = pd.Timestamp(game.date).weekday() == FRIDAY
-        if is_friday and game.attendance > SEAT_CAP and week_before[game.date].is_overflow:
+        if not preferred and game.start_time != usual_start:
+            continue
+        if game.attendance > SEAT_CAP and week_before[game.date].is_overflow:
             return game.date
-    raise ValueError(f"재생 경기의 조건에 맞는 경기가 없다: {preferred or '첫 금요일'}")
+    wanted = preferred or f"{usual_start}에 시작하는 첫 경기"
+    raise ValueError(f"재생 경기의 조건에 맞는 경기가 없다: {wanted}")
 
 
 def _forecast_dict(forecast: Forecast) -> dict:
