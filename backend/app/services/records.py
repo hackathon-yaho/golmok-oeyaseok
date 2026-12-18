@@ -52,6 +52,27 @@ class ChatMessage(BaseModel):
     device_id: str | None = None
 
 
+class WrittenPost(BaseModel):
+    """방문자가 쓴 글. `at`은 쓴 때의 시연 시계다."""
+
+    id: str
+    title: str
+    body: str
+    at: datetime
+    device_id: str
+
+
+class WrittenComment(BaseModel):
+    """방문자가 쓴 댓글이나 답글. 미리 넣은 글에도 달 수 있어 `post_id`로 찾는다."""
+
+    id: str
+    post_id: str
+    parent_id: str | None
+    body: str
+    at: datetime
+    device_id: str
+
+
 class DemoState(BaseModel):
     """시연 하나의 기록. 모두 재생 경기의 것이고 앞의 둘은 가게 `id`로 찾는다."""
 
@@ -64,6 +85,9 @@ class DemoState(BaseModel):
     mails_sent: dict[str, str] = {}  # 보낸 메일(넣은 곳, 종류, 주소) → 보낸 때마다 새로 만든 표
     mail_count: int = 0  # 이 시연이 보낸 메일 수. 초기화해도 이어 센다
     chat: list[ChatMessage] = []  # 쓴 차례. 미리 넣은 반응은 자료에서 읽어 함께 준다
+    posts: list[WrittenPost] = []  # 쓴 차례. 미리 넣은 글은 자료에서 읽어 함께 준다
+    comments: list[WrittenComment] = []  # 쓴 차례
+    likes: dict[str, list[str]] = {}  # 글 id → 좋아요를 누른 기기들. 미리 넣은 수는 자료에 있다
 
 
 def reservation_status(record: Reservation, game: Game, now: datetime) -> ReservationStatus:

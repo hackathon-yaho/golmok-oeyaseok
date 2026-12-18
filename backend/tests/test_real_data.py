@@ -23,7 +23,13 @@ def test_data의_자료로_다섯_장면이_돈다(tmp_path):
         game = None
         for scene in SCENES:
             move(client, scene)
-            for path in ("/api/games", "/api/shops", "/api/congestion", "/api/street-flow"):
+            for path in (
+                "/api/games",
+                "/api/shops",
+                "/api/congestion",
+                "/api/street-flow",
+                "/api/posts",
+            ):
                 assert client.get(path).status_code == 200, (scene, path)
             # 다음 날에는 목록에서 빠지므로 앞 장면에서 찾은 id를 그대로 쓴다.
             game = next((g["id"] for g in client.get("/api/games").json() if g["is_replay"]), game)

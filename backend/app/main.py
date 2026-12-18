@@ -15,6 +15,7 @@ from app.api import (
     health,
     live,
     mail,
+    posts,
     reports,
     reservations,
     shops,
@@ -81,6 +82,7 @@ def create_app(settings: Settings = settings) -> FastAPI:
         reports,
         mail,
         live,
+        posts,
     ):
         api.include_router(module.router)
     app.include_router(api)

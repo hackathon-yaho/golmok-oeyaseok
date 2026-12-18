@@ -51,6 +51,13 @@ CHAT_TEXT_MAX = 100  # 채팅 글 길이
 CHAT_MESSAGES_MAX = 200  # 한 시연이 두는 글. 넘으면 오래된 것부터 지운다
 INNING_MAX = 12  # 연장을 넣은 가장 큰 회
 
+# 커뮤니티
+POST_TITLE_MAX = 60
+POST_BODY_MAX = 1000
+COMMENT_TEXT_MAX = 300
+POSTS_MAX = 50  # 한 시연이 두는 글과 댓글. 넘으면 오래된 것부터 지운다
+COMMENTS_MAX = 200
+
 # 메일
 MAILS_PER_DEMO = 10  # 한 시연이 받을 수 있는 메일. 초기화해도 이어 센다
 MAILS_PER_DAY = 300  # 서버 전체가 하루(서울 날짜)에 보낼 수 있는 메일

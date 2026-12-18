@@ -149,6 +149,30 @@ class InningsData(HandoffModel):
         return self
 
 
+class SeedReply(HandoffModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True)
+
+    who: Text  # 같은 글 안에서 사람을 가르는 이름. `op`은 글쓴이다
+    text: Text
+    minutes_ago: int = Field(alias="minutesAgo", ge=0)
+
+
+class SeedComment(SeedReply):
+    replies: list[SeedReply] = []
+
+
+class SeedPost(HandoffModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True)
+
+    id: Text
+    phase: Literal["before", "game"]  # 경기가 시작하기 전에 보일지, 시작한 뒤에 보일지
+    title: Text
+    body: str
+    minutes_ago: int = Field(alias="minutesAgo", ge=0)
+    likes: int = Field(ge=0)
+    comments: list[SeedComment]
+
+
 @dataclass(frozen=True)
 class Handoff:
     games: GameData
@@ -156,6 +180,7 @@ class Handoff:
     congestion: list[CongestionPoint]
     street_flow: list[StreetFlow]
     innings: InningsData
+    posts: list[SeedPost]
 
     def congestion_level(self, place: str, now: datetime) -> str | None:
         """`now`까지 나온 것 가운데 마지막 단계. 아직 없으면 None이다."""
@@ -176,7 +201,10 @@ def load_handoff(data_dir: Path) -> Handoff:
         congestion=read("congestion.json", list[CongestionPoint]),
         street_flow=read("street_flow.json", list[StreetFlow]),
         innings=read("innings.json", InningsData),
+        posts=read("posts.json", list[SeedPost]),
     )
+    if len({post.id for post in data.posts}) != len(data.posts):
+        raise ValueError("posts.json의 글 id가 겹친다")
     if len({shop.id for shop in data.shops}) != rules.SHOP_COUNT or (
         len(data.shops) != rules.SHOP_COUNT
     ):

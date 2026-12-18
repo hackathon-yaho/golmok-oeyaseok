@@ -1,0 +1,207 @@
+[
+  {
+    "id": "p1",
+    "phase": "before",
+    "title": "혼자 가도 괜찮을까요",
+    "body": "같이 가기로 한 친구가 못 온대서요. 혼자 보러 가는 분 계세요?",
+    "minutesAgo": 6,
+    "likes": 14,
+    "comments": [
+      {
+        "who": "a",
+        "text": "저 지난번에 혼자 갔는데 옆 테이블이랑 같이 봤어요",
+        "minutesAgo": 5,
+        "replies": [
+          {
+            "who": "op",
+            "text": "오 다행이다 용기 낼게요",
+            "minutesAgo": 4
+          },
+          {
+            "who": "a",
+            "text": "유니폼 입고 가면 바로 친해져요",
+            "minutesAgo": 3
+          }
+        ]
+      },
+      {
+        "who": "b",
+        "text": "저도 혼자 가요 반가워요",
+        "minutesAgo": 2
+      }
+    ]
+  },
+  {
+    "id": "p2",
+    "phase": "before",
+    "title": "TV 잘 보이는 자리 아는 분",
+    "body": "구석에 앉으면 화면이 안 보일까 봐요.",
+    "minutesAgo": 23,
+    "likes": 9,
+    "comments": [
+      {
+        "who": "a",
+        "text": "일찍 가서 벽 쪽 말고 가운데 달라고 하세요",
+        "minutesAgo": 20,
+        "replies": [
+          {
+            "who": "op",
+            "text": "감사합니다",
+            "minutesAgo": 18
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "p3",
+    "phase": "before",
+    "title": "예매 오픈 3분 만에 매진 실화인가요",
+    "body": "대기 순번 보고 바로 포기했습니다. 골목에서 봅시다.",
+    "minutesAgo": 52,
+    "likes": 41,
+    "comments": [
+      {
+        "who": "a",
+        "text": "저는 들어가지도 못했어요",
+        "minutesAgo": 50
+      },
+      {
+        "who": "b",
+        "text": "골목이 더 재밌어요 진짜로",
+        "minutesAgo": 44,
+        "replies": [
+          {
+            "who": "c",
+            "text": "인정",
+            "minutesAgo": 40
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "p4",
+    "phase": "before",
+    "title": "아이랑 같이 가도 되나요",
+    "body": "초등학생이에요. 너무 늦지 않게 나오려고요.",
+    "minutesAgo": 95,
+    "likes": 7,
+    "comments": [
+      {
+        "who": "a",
+        "text": "분식집 쪽이 아이랑 가기 편했어요",
+        "minutesAgo": 88
+      }
+    ]
+  },
+  {
+    "id": "p5",
+    "phase": "before",
+    "title": "끝나고 지하철 많이 붐비나요",
+    "body": "",
+    "minutesAgo": 160,
+    "likes": 5,
+    "comments": [
+      {
+        "who": "a",
+        "text": "30분만 더 앉아 있다 나오면 한산해요",
+        "minutesAgo": 150
+      }
+    ]
+  },
+  {
+    "id": "g1",
+    "phase": "game",
+    "title": "방금 그거 세이프 아니에요?",
+    "body": "우리 테이블 지금 난리 났어요",
+    "minutesAgo": 2,
+    "likes": 33,
+    "comments": [
+      {
+        "who": "a",
+        "text": "발이 먼저 닿았어요 무조건",
+        "minutesAgo": 2,
+        "replies": [
+          {
+            "who": "op",
+            "text": "그쵸 저만 그렇게 본 거 아니죠",
+            "minutesAgo": 1
+          },
+          {
+            "who": "b",
+            "text": "느린 화면 보면 아웃 같기도 해요",
+            "minutesAgo": 1
+          }
+        ]
+      },
+      {
+        "who": "c",
+        "text": "심장 떨려서 못 보겠다",
+        "minutesAgo": 1
+      }
+    ]
+  },
+  {
+    "id": "g2",
+    "phase": "game",
+    "title": "옆 가게에서 함성이 먼저 들려요",
+    "body": "화면이 몇 초 느린가 봐요. 홈런을 귀로 먼저 알았습니다.",
+    "minutesAgo": 11,
+    "likes": 58,
+    "comments": [
+      {
+        "who": "a",
+        "text": "스포일러 골목이네요",
+        "minutesAgo": 10,
+        "replies": [
+          {
+            "who": "op",
+            "text": "이제 함성 나면 기대하면서 봐요",
+            "minutesAgo": 9
+          }
+        ]
+      },
+      {
+        "who": "b",
+        "text": "저희 가게도 그래요",
+        "minutesAgo": 7
+      }
+    ]
+  },
+  {
+    "id": "g3",
+    "phase": "game",
+    "title": "끝나고 한 잔 더 하실 분",
+    "body": "두 명이에요. 이기든 지든 갑니다.",
+    "minutesAgo": 26,
+    "likes": 12,
+    "comments": [
+      {
+        "who": "a",
+        "text": "저희도 두 명이에요!",
+        "minutesAgo": 21
+      }
+    ]
+  },
+  {
+    "id": "g4",
+    "phase": "game",
+    "title": "사장님이 응원가를 다 아세요",
+    "body": "서빙하시다가 같이 부르심",
+    "minutesAgo": 48,
+    "likes": 76,
+    "comments": [
+      {
+        "who": "a",
+        "text": "어디예요 저도 갈래요",
+        "minutesAgo": 45
+      },
+      {
+        "who": "b",
+        "text": "그 가게 저도 알 것 같아요",
+        "minutesAgo": 39
+      }
+    ]
+  }
+]
