@@ -215,10 +215,10 @@ function newPin(shop: ReservableShop, isSoldOut: boolean, team: string | undefin
   return pin
 }
 
-/** 예매율을 쓴 알약. 많이 찬 가게일수록 짙다. */
+/** 예매율. 응원 구역의 색으로 쓰고, 다 찬 가게만 속을 채운다. */
 function newRatePin(shop: ReservableShop, rate: number, isOn: boolean): HTMLElement {
   const pin = document.createElement('span')
-  pin.className = `map-rate ${rate === 100 ? 'map-rate-full' : rate >= 75 ? 'map-rate-high' : ''} ${isOn ? 'map-rate-on' : ''}`
+  pin.className = `map-rate tone-${shop.side} ${rate === 100 ? 'map-rate-full' : ''} ${isOn ? 'map-rate-on' : ''}`
   pin.textContent = rate === 100 ? '매진' : `${rate}%`
   const name = document.createElement('span')
   name.className = 'map-name'

@@ -5,7 +5,7 @@ import { GameTitle } from '../components/GameTitle'
 import { DownIcon } from '../components/icons'
 import { MailBox } from '../components/MailBox'
 import { Pending } from '../components/Notice'
-import { Segmented } from '../components/Panel'
+import { Segmented, SideDot } from '../components/Panel'
 import { OccupancyBar } from '../components/Report'
 import { formatNumber, formatWon } from '../lib/format'
 import { fillOf, openCount, registeredShops } from '../lib/seats'
@@ -37,10 +37,10 @@ export function CityShopsPage() {
           onChange={setSide}
         />
       </div>
-      <section className="card p-5 lg:p-6">
+      <section className="panel p-5 lg:p-6">
         <ShopTable {...table} rows={table.rows.filter((row) => side === 'all' || row.side === side)} />
       </section>
-      <section className="card mt-3 p-5 lg:mt-4 lg:p-6">
+      <section className="panel mt-3 p-5 lg:p-6">
         <MailBox shopId={null} description="경기 다음 날 가게별 손님과 음식값을 묶어 보내 드려요." />
       </section>
     </>
@@ -139,10 +139,13 @@ function ShopTable({ rateName, heads, rows }: TableProps) {
     <>
       {/* 폰: 가게마다 세 줄 */}
       <ul className="-my-3.5 md:hidden">
-        {sorted.map(({ id, name, rate, cells }) => (
-          <li key={id} className="border-rule py-3.5 not-first:border-t">
+        {sorted.map(({ id, name, side, rate, cells }) => (
+          <li key={id} className={`tone-${side} border-rule py-3.5 not-first:border-t`}>
             <div className="flex items-baseline justify-between gap-3">
-              <p className="min-w-0 truncate font-semibold">{name}</p>
+              <p className="flex min-w-0 items-center gap-2 font-semibold">
+                <SideDot side={side} />
+                <span className="truncate">{name}</span>
+              </p>
               <p className="shrink-0 font-bold">{rate === null ? '내놓지 않음' : `${rate}%`}</p>
             </div>
             {rate !== null && (
@@ -166,10 +169,13 @@ function ShopTable({ rateName, heads, rows }: TableProps) {
             </tr>
           </thead>
           <tbody>
-            {sorted.map(({ id, name, rate, cells }) => (
-              <tr key={id} className="border-rule not-first:border-t hover:bg-side">
-                <th scope="row" className="max-w-56 truncate text-left font-semibold!">
-                  {name}
+            {sorted.map(({ id, name, side, rate, cells }) => (
+              <tr key={id} className={`tone-${side} border-rule not-first:border-t hover:bg-chalk`}>
+                <th scope="row" className="text-left font-semibold!">
+                  <span className="flex max-w-56 items-center gap-2">
+                    <SideDot side={side} />
+                    <span className="truncate">{name}</span>
+                  </span>
                 </th>
                 <td>
                   {rate === null ? (

@@ -24,9 +24,9 @@ export function FlowPage() {
       {month === undefined ? (
         <Notice>아직 볼 수 있는 달이 없어요.</Notice>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-4">
+        <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[1.2fr_1fr]">
           <FlowTrend month={month} onMonth={setPickedMonth} />
-          <section className="card p-5 lg:p-6">
+          <section className="panel p-5 lg:p-6">
             <Choice
               isTab
               legend="달"
@@ -36,10 +36,6 @@ export function FlowPage() {
               onChange={setPickedMonth}
               isWrapping
             />
-            <p className="mt-5 text-soft">
-              막대는 골목에 있던 사람 수예요. 같은 날 다른 상권도 늘거나 줄기 때문에, 그만큼을 뺀 골목만의 차이를 함께
-              보여요.
-            </p>
             {flow.data ? (
               <div
                 className={`mt-6 grid grid-cols-1 gap-10 transition-opacity ${flow.isPlaceholderData ? 'opacity-60' : ''}`}
@@ -74,7 +70,7 @@ function MeasurePanel({ measure: { label, unit, comparisons } }: { measure: Meas
             <FlowBar label={comparison.base_label} value={comparison.base_value} {...{ unit, scale }} />
           </dl>
           {/* 막대의 차이와 방향이 다를 수 있다. 무엇을 뺀 값인지 늘 함께 쓴다. */}
-          <p className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 rounded-xl bg-ground px-4 py-3 text-[0.9375rem] text-soft">
+          <p className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 rounded-lg bg-desk px-4 py-3 text-[0.9375rem] text-soft">
             다른 상권의 변화를 뺀 골목만의 차이
             <strong className="text-lg font-bold text-ink">{signed.format(comparison.difference)}%</strong>
           </p>
@@ -98,7 +94,7 @@ function FlowBar({ label, value, unit, scale, isMain = false }: FlowBarProps) {
       <dt className={isMain ? 'font-semibold' : 'text-muted'}>{label}</dt>
       <dd className="col-span-2 grid grid-cols-subgrid items-center">
         <span
-          className={`h-6 rounded-[3px] ${isMain ? 'bg-accent' : 'bg-faint'}`}
+          className={`h-6 rounded-[3px] ${isMain ? 'bg-accent' : 'bg-[#ccd1d8]'}`}
           style={{ width: `${(value / scale) * 100}%` }}
         />
         <span className={`text-right tabular-nums ${isMain ? 'font-bold' : ''}`}>

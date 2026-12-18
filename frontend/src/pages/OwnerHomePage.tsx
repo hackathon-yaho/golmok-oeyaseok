@@ -4,19 +4,18 @@ import type { ReservationGuest } from '../api/types'
 import { Audience } from '../components/Audience'
 import { FloorPlan } from '../components/FloorPlan'
 import { GameTitle } from '../components/GameTitle'
+import { GuestStatus } from '../components/GuestStatus'
 import { CameraIcon } from '../components/icons'
 import { Pending } from '../components/Notice'
-import { Panel, Tile, Tiles } from '../components/Panel'
-import { Tag } from '../components/ui'
+import { Panel, Stats } from '../components/Panel'
 import { buttonClass } from '../lib/button'
 import { formatDate, formatNumber, formatTime, formatWon } from '../lib/format'
-import { GUEST_STATUS } from '../lib/guest'
 import { fillOf, isStarted, openCount, seatsOf } from '../lib/seats'
 
 /** 한눈에 보기에서 보이는 손님의 수 */
-const SHOWN = 5
+const SHOWN = 6
 
-/** S-08 사장님의 첫 화면. 예매율, 자리 배치, 올 손님을 한 장에 모은다. */
+/** S-08 사장님의 첫 화면. 예매율, 자리 배치, 올 손님을 한 장에 모은다. 색은 그 가게의 응원 구역을 따른다. */
 export function OwnerHomePage() {
   const { shopId = '' } = useParams()
   const { data: demo } = useDemo()
@@ -30,6 +29,7 @@ export function OwnerHomePage() {
   const { game } = board.data
   const { offered, reserved, rate } = fillOf([shop])
   const seats = seatsOf([shop])
+  const teams = seats.reduce((sum, seat) => sum + seat.reserved, 0)
   const open = openCount(shop)
   const hasStarted = isStarted(game, demo.now)
   const guests = today?.game?.id === game.id ? today.reservations : []
@@ -39,43 +39,56 @@ export function OwnerHomePage() {
 
   return (
     <>
-      <GameTitle title="한눈에 보기" game={game} />
-      <Tiles>
-        <Tile isMain label="예매율" value={`${rate}%`} note={`${offered}자리 가운데 ${reserved}자리`} />
-        <Tile
-          label="예약"
-          value={`${seats.reduce((sum, seat) => sum + seat.reserved, 0)}팀`}
-          note={formatDate(game.start_at)}
-        />
-        <Tile
-          label="남은 좌석"
-          value={open > 0 ? `${open}개` : offered > 0 ? '매진' : '없음'}
-          note={
-            seats
-              .filter((seat) => seat.count > seat.reserved)
-              .map((seat) => `${seat.size}인석 ${seat.count - seat.reserved}개`)
-              .join(', ') || (offered > 0 ? '모두 예약됐어요' : '아직 내놓지 않았어요')
-          }
-        />
-        {result ? (
-          <Tile label="음식값" value={formatWon(result.payment_amount)} note={`결제 ${result.payment_count}건`} />
-        ) : hasStarted ? (
-          <Tile label="앉은 손님" value={`${formatNumber(shop.seated)}명`} note={`${game[shop.side]} 응원 구역`} />
-        ) : (
-          <Tile
-            label="알맞은 자리"
-            value={wanted === undefined ? '아직' : `${formatNumber(wanted)}자리`}
-            note="예상 관중에 맞춘 수"
-          />
-        )}
-      </Tiles>
+      <GameTitle
+        title={
+          result
+            ? `손님 ${formatNumber(result.seated)}명이 다녀갔어요`
+            : teams > 0
+              ? `${teams}팀이 예약했어요`
+              : offered > 0
+                ? '아직 예약이 없어요'
+                : '아직 자리를 내놓지 않았어요'
+        }
+        game={game}
+      />
+      <Stats
+        items={[
+          { label: '예매율', value: `${rate}%`, rate, note: `${offered}자리 가운데 ${reserved}자리` },
+          {
+            label: '남은 좌석',
+            value: open > 0 ? `${open}개` : offered > 0 ? '매진' : '없음',
+            note:
+              seats
+                .filter((seat) => seat.count > seat.reserved)
+                .map((seat) => `${seat.size}인석 ${seat.count - seat.reserved}개`)
+                .join(', ') || (offered > 0 ? '모두 예약됐어요' : '자리를 내놓으면 나와요'),
+          },
+          result
+            ? { label: '음식값', value: formatWon(result.payment_amount), note: `결제 ${result.payment_count}건` }
+            : {
+                label: '앉은 손님',
+                value: `${formatNumber(shop.seated)}명`,
+                note: hasStarted ? `${game[shop.side]} 응원 구역` : `${formatTime(game.start_at)}까지 들어와요`,
+              },
+          {
+            label: '알맞은 자리',
+            value: wanted === undefined ? '아직' : `${formatNumber(wanted)}자리`,
+            note:
+              wanted === undefined || hasStarted
+                ? '예상 관중에 맞춘 수'
+                : wanted > offered
+                  ? `${formatNumber(wanted - offered)}자리를 더 내도 좋아요`
+                  : '충분히 내놓았어요',
+          },
+        ]}
+      />
 
-      <div className="mt-3 grid grid-cols-1 gap-3 lg:mt-4 lg:grid-cols-[1.4fr_1fr] lg:gap-4">
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-[1.4fr_1fr]">
         <Panel
           title="자리 배치"
           aside={
             !hasStarted && (
-              <Link to={`${base}/seats`} className={buttonClass('small', 'text-ink')}>
+              <Link to={`${base}/seats`} className={buttonClass('small', 'min-h-9! text-ink')}>
                 자리 고치기
               </Link>
             )
@@ -84,11 +97,11 @@ export function OwnerHomePage() {
           <FloorPlan seats={seats} guests={guests} />
         </Panel>
         <Panel
-          title={demo.scene === 'next_day' ? '다녀간 손님' : '손님 예정'}
+          title={demo.scene === 'next_day' ? '다녀간 손님' : '올 손님'}
           aside={
             guests.length > 0 && (
-              <Link to={`${base}/today`} className={buttonClass('small', 'text-ink')}>
-                손님 보기
+              <Link to={`${base}/today`} className={buttonClass('small', 'min-h-9! text-ink')}>
+                모두 보기
               </Link>
             )
           }
@@ -109,9 +122,10 @@ export function OwnerHomePage() {
         QR 읽기
       </Link>
 
-      <div className="mt-3 lg:mt-4">
-        <Audience wantedOf={(id) => forecasts?.find((game) => game.id === id)?.forecast.shop_recommended_seats} />
-      </div>
+      <Audience
+        className="mt-3"
+        wantedOf={(id) => forecasts?.find((game) => game.id === id)?.forecast.shop_recommended_seats}
+      />
     </>
   )
 }
@@ -121,13 +135,15 @@ function GuestList({ guests }: { guests: ReservationGuest[] }) {
   const list = guests.toSorted((a, b) => Number(b.status === 'reserved') - Number(a.status === 'reserved'))
   return (
     <ul>
-      {list.slice(0, SHOWN).map(({ id, number, party_size, seat_size, arrive_by, status }) => (
-        <li key={id} className="flex items-center gap-3 border-rule py-3 not-first:border-t first:pt-0">
-          <span className="font-semibold">{number}번</span>
-          <span className="min-w-0 flex-1 truncate text-[0.9375rem] text-muted">
-            {party_size}명, {seat_size}인석{status === 'reserved' && `, ${formatTime(arrive_by)}까지`}
+      {list.slice(0, SHOWN).map(({ id, number, party_size, seat_size, arrive_by, food_amount, status }) => (
+        <li key={id} className="flex min-h-12 items-center gap-3 border-rule not-first:border-t">
+          <strong className="w-9 shrink-0 text-lg text-tone">{number}번</strong>
+          <span className="min-w-0 flex-1 truncate text-[0.9375rem] text-soft">
+            {party_size}명, {seat_size}인석
+            {status === 'reserved' && `, ${formatTime(arrive_by)}까지`}
+            {food_amount !== null && `, ${formatWon(food_amount)}`}
           </span>
-          <Tag isStrong={status === 'reserved'}>{GUEST_STATUS[status]}</Tag>
+          <GuestStatus status={status} />
         </li>
       ))}
       {list.length > SHOWN && (
@@ -149,19 +165,20 @@ function SeatList({ seats, arriveBy }: SeatListProps) {
   if (coming.length === 0) return <p className="py-8 text-center text-muted">예약한 손님이 없어요</p>
   return (
     <>
+      {arriveBy && (
+        <p className="mb-2">
+          <span className="block text-sm text-muted">{formatDate(arriveBy)}</span>
+          <strong className="text-2xl tracking-tight">{formatTime(arriveBy)}까지 와요</strong>
+        </p>
+      )}
       <ul>
         {coming.map(({ size, reserved }) => (
-          <li key={size} className="flex items-center justify-between border-rule py-3 not-first:border-t first:pt-0">
-            <span className="font-semibold">{size}인석</span>
-            <span className="text-lg font-bold">{reserved}팀</span>
+          <li key={size} className="flex min-h-12 items-center justify-between border-rule not-first:border-t">
+            <span>{size}인석</span>
+            <strong className="text-lg">{reserved}팀</strong>
           </li>
         ))}
       </ul>
-      {arriveBy && (
-        <p className="mt-3 rounded-xl bg-accent-soft px-4 py-3 text-center text-[0.9375rem] font-semibold text-accent-deep">
-          {formatDate(arriveBy)} {formatTime(arriveBy)}까지 와요
-        </p>
-      )}
     </>
   )
 }

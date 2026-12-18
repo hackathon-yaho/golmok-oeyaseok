@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useParams } from 'react-router'
 import { useOffers, useSaveOffer } from '../api/queries'
 import type { Offer } from '../api/types'
+import { Meter } from '../components/Charts'
 import { FloorPlan } from '../components/FloorPlan'
 import { GameTitle } from '../components/GameTitle'
 import { Notice, Pending } from '../components/Notice'
@@ -21,7 +22,7 @@ export function OwnerSeatsPage() {
     return (
       <>
         <PageTitle>자리 내놓기</PageTitle>
-        <div className="card">
+        <div className="panel">
           <Notice>지금 자리를 내놓을 수 있는 경기가 없어요.</Notice>
         </div>
       </>
@@ -64,20 +65,25 @@ function OfferForm({ shopId, offer }: { shopId: string; offer: Offer }) {
   }
 
   return (
-    <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[1.4fr_1fr] lg:gap-4">
-      <Panel title="자리 배치" aside={`모두 ${formatNumber(capacity)}자리`}>
+    <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[1.4fr_1fr]">
+      <Panel title="자리 배치">
         <FloorPlan seats={offer.seats.map((seat, i) => ({ ...seat, count: counts[i] }))} />
       </Panel>
       <Panel title="몇 개를 내놓을까요?">
-        <p className="rounded-xl bg-accent-soft px-4 py-3 text-[0.9375rem] text-accent-deep">
-          {offer.recommended_seats > 0 ? (
-            <>
-              이날은 <strong>{formatNumber(offer.recommended_seats)}자리</strong>쯤이 알맞아요
-            </>
-          ) : (
-            '이날은 구장에 자리가 남아 평소대로 열어도 좋아요'
-          )}
+        <p aria-live="polite" className="text-3xl font-bold tracking-tight">
+          {formatNumber(capacity)}자리
         </p>
+        <div className="mt-3">
+          {offer.recommended_seats > 0 ? (
+            <Meter
+              value={capacity}
+              mark={offer.recommended_seats}
+              markLabel={`알맞은 자리 ${formatNumber(offer.recommended_seats)}`}
+            />
+          ) : (
+            <p className="text-[0.9375rem] text-soft">이날은 구장에 자리가 남아 평소대로 열어도 좋아요</p>
+          )}
+        </div>
         <ul className="mt-2">
           {offer.seats.map(({ size, reserved }, i) => (
             <li

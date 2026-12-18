@@ -4,23 +4,26 @@ import { isFramed } from '../lib/frame'
 import { placeOf } from '../lib/tabs'
 import { ClockButton } from './DemoPanel'
 import { BackIcon, DownIcon } from './icons'
+import { SideDot } from './Panel'
 
 /** 사장님과 서울시의 관리 화면. 화면을 가득 쓰고, 좁은 폭에서는 왼쪽 메뉴가 위로 올라온다. */
 export function ConsoleFrame() {
   const { pathname } = useLocation()
   const { tabs, current, title, shopId, isScanning } = placeOf(pathname)
+  const { data: shops } = useShops()
+  // 사장님 화면의 그래프와 자리는 그 가게의 응원 구역 색을 따른다.
+  const side = shops?.find(({ id }) => id === shopId)?.side
+  const tone = side ? `tone-${side}` : title === '서울시' ? 'tone-all' : ''
 
   return (
-    <div className="flex min-h-dvh flex-col bg-ground text-base">
+    <div className={`flex min-h-dvh flex-col bg-desk text-base ${tone}`}>
       <header className="sticky top-0 z-10 flex min-h-14 items-center gap-2.5 border-b border-rule bg-white pr-4 pl-2 lg:pr-6 lg:pl-4">
         <Link to="/" aria-label="첫 화면으로" className="grid size-11 shrink-0 place-items-center">
           <BackIcon />
         </Link>
         <span className="truncate text-lg font-bold tracking-tight">골목 외야석</span>
         {title && (
-          <span className="shrink-0 rounded-md bg-accent-soft px-2 py-0.5 text-sm font-semibold text-accent-deep">
-            {title}
-          </span>
+          <span className="shrink-0 border-l border-black/20 pl-2.5 font-medium text-soft">{title}</span>
         )}
         <div className="ml-auto shrink-0">{!isFramed && <ClockButton />}</div>
       </header>
@@ -40,7 +43,7 @@ export function ConsoleFrame() {
                       <Link
                         to={to}
                         aria-current={to === current ? 'page' : undefined}
-                        className="flex min-h-11 items-center gap-2.5 px-3 font-medium whitespace-nowrap text-muted transition-colors hover:text-ink focus-visible:-outline-offset-3 aria-[current=page]:font-bold aria-[current=page]:text-ink max-lg:aria-[current=page]:shadow-[inset_0_-2px_var(--color-ink)] lg:rounded-lg lg:hover:bg-chalk lg:aria-[current=page]:bg-accent-soft lg:aria-[current=page]:text-accent-deep"
+                        className="flex min-h-11 items-center gap-2.5 px-3 font-medium whitespace-nowrap text-muted transition-colors hover:text-ink focus-visible:-outline-offset-3 aria-[current=page]:font-bold aria-[current=page]:text-ink max-lg:aria-[current=page]:shadow-[inset_0_-2px_var(--color-ink)] lg:rounded-lg lg:hover:bg-chalk lg:aria-[current=page]:bg-chalk"
                       >
                         <Icon className="size-5 max-lg:hidden" />
                         {label}
@@ -72,7 +75,10 @@ function ShopPicker({ shopId }: { shopId: string }) {
       <div className="relative flex items-center gap-2 rounded-xl bg-chalk px-3.5 py-2.5 transition-colors hover:bg-chalk-deep has-focus-visible:outline-2 has-focus-visible:outline-ink">
         <p className="min-w-0 flex-1">
           <span className="block text-sm text-muted">내 가게</span>
-          <span className="block truncate font-bold">{shop.name}</span>
+          <span className="flex items-center gap-2 font-bold">
+            <span className="truncate">{shop.name}</span>
+            <SideDot side={shop.side} />
+          </span>
         </p>
         <DownIcon className="size-5 shrink-0 text-muted" />
         <select

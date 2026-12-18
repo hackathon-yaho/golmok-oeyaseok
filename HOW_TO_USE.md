@@ -75,7 +75,7 @@ frontend/  팬, 사장님, 서울시 화면. 웹 하나에서 역할을 고른�
 | `ai/` | Python, pandas, scikit-learn, pyproj | `src/golmok_ai/forecast.py`, `src/golmok_ai/build.py`, `input/`(경기 기록과 인허가 정보) |
 
 - 화면의 배치: 첫 화면과 팬 화면은 폰 화면이고 PC에서는 가운데에 폰 모양으로 놓는다(`AppFrame.tsx`). 아래 메뉴는 홈, 예약, 커뮤니티 셋이고 커뮤니티에는 게시글, 오픈톡, 응원이 있다. 사장님(`/owner`)과 서울시(`/city`)는 화면을 가득 쓰는 관리 화면이고 왼쪽에 메뉴가 있다(`ConsoleFrame.tsx`). 팬 화면의 오른쪽 위에서는 앞으로의 경기를 고르고, 시연 시계는 그 창 아래에 있다. 예약 탭에 처음 들어가거나 경기를 바꾸면 인원과 응원팀을 먼저 묻는다(`PlanDialog.tsx`, `lib/selected.ts`). 사장님과 서울시 화면은 오른쪽 위 단추가 시연 시계다. 로그인을 건너뛰고 사장님 계정 하나로 들어간다. 방금 예약한 가게(없으면 자리를 내놓은 첫 가게)가 열리고, 메뉴 위의 상호를 누르면 다른 가게로 바뀐다.
-- 화면의 모양: 무채색에 잔디색 하나를 더했고 글꼴은 Pretendard 하나다(`src/index.css`). 단추와 목록 같은 부품은 `src/components/ui.tsx`와 `src/lib/button.ts`에 있다. 관리 화면의 그래프는 라이브러리 없이 `src/components/Charts.tsx`에 있다. 강조는 잔디색 하나로 하고 견주는 쪽은 회색이다.
+- 화면의 모양: 무채색에 잔디색 하나를 더했고 글꼴은 Pretendard 하나다(`src/index.css`). 단추와 목록 같은 부품은 `src/components/ui.tsx`와 `src/lib/button.ts`에 있다. 관리 화면의 그래프는 라이브러리 없이 `src/components/Charts.tsx`에 있다. 자료의 색은 뜻이 있을 때만 쓴다. 홈팀 구역은 남색, 원정팀 구역은 진홍, 구장 좌석을 넘는 관중은 주황이고 나머지는 회색이다. 사장님 화면은 그 가게의 구역 색을 따른다(`index.css`의 `.tone-home`, `.tone-away`).
 - 무엇을 만드는지: [docs/](docs/README.md)에 기획서, PRD, 기능명세서가 있다.
 - 어떻게 일하는지: [AGENTS.md](AGENTS.md)에 있다. 할 일, 요청, 결정은 모두 GitHub 이슈로 다룬다. [GitHub CLI](https://cli.github.com)를 설치해 두면 터미널에서 쓸 수 있다.
 - `data/`의 파일이 무엇인지: [data/README.md](data/README.md)에 있다.

@@ -12,8 +12,8 @@ interface Props {
 }
 
 /**
- * 앞으로 2주 잠실 경기의 예상 관중. 점선은 대체구장에 들어가는 사람 수다. 사장님과 서울시가 함께 본다.
- * 막대를 누르면 그 경기의 대진과 알맞은 자리가 아래에 나온다.
+ * 앞으로 2주 잠실 경기의 예상 관중. 대체구장의 좌석을 넘는 만큼을 주황으로 칠한다. 몇 명이 표를 못 구하는지는 쓰지 않는다. 사장님과 서울시가 함께 본다.
+ * 막대를 누르면 그 경기의 대진과 알맞은 자리가 옆에 나온다.
  */
 export function Audience({ className, wantedOf }: Props) {
   const { data } = useGames()
@@ -30,52 +30,69 @@ export function Audience({ className, wantedOf }: Props) {
   return (
     <Panel
       title="앞으로 경기 예상 관중"
-      className={className}
+      className={`@container ${className ?? ''}`}
       aside={
-        seats && (
-          <span className="flex items-center gap-2">
-            <span aria-hidden="true" className="w-5 border-t-2 border-dashed border-ink/70" />
-            구장 {formatNumber(seats)}석
-          </span>
-        )
-      }
-    >
-      <Columns
-        line={seats}
-        selected={chosen.id}
-        onSelect={setPicked}
-        columns={games.map(({ id, start_at, home, away, forecast }) => ({
-          key: id,
-          label: `${Number(start_at.slice(5, 7))}/${Number(start_at.slice(8, 10))}`,
-          value: forecast.attendance,
-          text: `${(forecast.attendance / 10_000).toFixed(1)}만`,
-          tip: (
-            <>
-              <strong className="block">{formatNumber(forecast.attendance)}명</strong>
-              {home} 대 {away}
-            </>
-          ),
-        }))}
-      />
-      <div aria-live="polite" className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl bg-ground px-4 py-3">
-        <span className="mr-auto flex items-center gap-3">
-          <TeamLogos game={chosen} />
-          <span className="leading-snug">
-            <Matchup isMarked game={chosen} className="block font-semibold whitespace-nowrap" />
-            <span className="block text-sm whitespace-nowrap text-muted">{formatDateTime(chosen.start_at)}</span>
+        <span className="flex gap-4 text-sm">
+          {seats && (
+            <span className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="w-4 border-t border-dashed border-ink" />
+              구장 {formatNumber(seats)}석
+            </span>
+          )}
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden="true" className="size-3 rounded-[3px] bg-over" />
+            좌석을 넘는 관중
           </span>
         </span>
-        <dl className="flex gap-6">
-          <div>
-            <dt className="text-sm text-muted">예상 관중</dt>
-            <dd className="text-lg font-bold">{formatNumber(chosen.forecast.attendance)}명</dd>
+      }
+    >
+      <div className="grid gap-x-8 gap-y-5 @xl:grid-cols-[1fr_13.5rem]">
+        <Columns
+          cap={seats}
+          selected={chosen.id}
+          onSelect={setPicked}
+          columns={games.map(({ id, start_at, home, away, forecast }) => ({
+            key: id,
+            label: `${Number(start_at.slice(5, 7))}/${Number(start_at.slice(8, 10))}`,
+            value: forecast.attendance,
+            text: `${(forecast.attendance / 10_000).toFixed(1)}만`,
+            tip: (
+              <>
+                <strong className="block">
+                  {home} 대 {away}
+                </strong>
+                {formatNumber(forecast.attendance)}명
+              </>
+            ),
+          }))}
+        />
+        <div aria-live="polite" className="border-rule max-@xl:border-t max-@xl:pt-4 @xl:border-l @xl:pl-8">
+          <div className="flex items-center gap-3 @xl:block">
+            <TeamLogos game={chosen} />
+            <p className="leading-snug @xl:mt-3">
+              <Matchup isMarked game={chosen} className="block font-bold whitespace-nowrap" />
+              <span className="block text-sm whitespace-nowrap text-muted">{formatDateTime(chosen.start_at)}</span>
+            </p>
           </div>
-          <div>
-            <dt className="text-sm text-muted">{wantedOf ? '우리 가게에 알맞은' : '골목에 알맞은'}</dt>
-            <dd className="text-lg font-bold">{wanted ? `${formatNumber(wanted)}자리` : '평소대로'}</dd>
-          </div>
-        </dl>
+          <dl className="mt-3 grid gap-y-2 @xl:mt-5">
+            <Row label="예상 관중" value={`${formatNumber(chosen.forecast.attendance)}명`} />
+            {seats && <Row label="구장 좌석" value={`${formatNumber(seats)}석`} />}
+            <Row
+              label={wantedOf ? '우리 가게에 알맞은' : '골목에 알맞은'}
+              value={wanted ? `${formatNumber(wanted)}자리` : '평소대로'}
+            />
+          </dl>
+        </div>
       </div>
     </Panel>
+  )
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="text-sm whitespace-nowrap text-muted">{label}</dt>
+      <dd className="font-bold whitespace-nowrap">{value}</dd>
+    </div>
   )
 }

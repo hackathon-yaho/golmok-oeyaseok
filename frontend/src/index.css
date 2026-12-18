@@ -22,6 +22,18 @@
   --color-accent-deep: #0b5f40;
   --color-accent-soft: #e7f4ed;
 
+  /*
+   * 관리 화면의 자료에만 쓰는 색. 장식으로 쓰지 않는다.
+   * 홈팀과 원정팀 구역은 재생 경기인 두산과 LG의 색에서 가져왔고, over는 구장 좌석을 넘는 관중과 아직 확인하지 않은 손님이다.
+   * 색각이 달라도 세 색이 서로 구별되는지 확인했다. over는 바탕과 대비가 옅어 값을 늘 글로 함께 쓴다.
+   */
+  --color-desk: #f2f4f6;
+  --color-home: #2a4b9c;
+  --color-home-soft: #e6ebf7;
+  --color-away: #d0325a;
+  --color-away-soft: #fbe7ed;
+  --color-over: #e08a00;
+
   /* 커뮤니티에서 옆으로 넘긴 쪽에서 밀려 들어온다. */
   --animate-from-left: from-left 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   --animate-from-right: from-right 0.22s cubic-bezier(0.16, 1, 0.3, 1);
@@ -98,6 +110,28 @@
       transform: translateY(24px);
     }
   }
+}
+
+/* 지금 보는 구역의 색. 바깥에서 .tone-home처럼 정하면 안의 그래프가 따라 바뀐다. 정하지 않으면 잔디색이다. */
+@theme inline {
+  --color-tone: var(--tone, var(--color-accent));
+  --color-tone-soft: var(--tone-soft, var(--color-accent-soft));
+}
+
+.tone-home {
+  --tone: var(--color-home);
+  --tone-soft: var(--color-home-soft);
+}
+
+.tone-away {
+  --tone: var(--color-away);
+  --tone-soft: var(--color-away-soft);
+}
+
+/* 두 구역을 함께 셀 때 */
+.tone-all {
+  --tone: #4b5563;
+  --tone-soft: #e9ecf0;
 }
 
 @layer base {
@@ -205,6 +239,12 @@
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
 }
 
+/* 관리 화면의 흰 칸. 테두리와 그림자 없이 바탕과의 차이로만 나눈다. */
+.panel {
+  border-radius: 0.75rem;
+  background: white;
+}
+
 /* 지도 위의 동그라미와 이름. 네이버 지도가 화면 밖에서 만들어 붙이므로 이름으로 꾸민다. */
 .map-pin {
   position: relative;
@@ -246,37 +286,33 @@
   background: #8a8a8a;
 }
 
-/* 서울시 화면의 예매율 */
+/* 서울시 화면의 예매율. 글자와 테두리는 응원 구역의 색이고, 다 찬 가게만 속을 채운다. */
 .map-rate {
   position: relative;
   display: block;
   width: max-content;
   transform: translate(-50%, -50%);
   cursor: pointer;
-  padding: 0 0.5rem;
-  border: 2px solid white;
-  border-radius: 9999px;
-  background: #cfe8dc;
-  color: var(--color-accent-deep);
+  padding: 0 0.4375rem;
+  border: 2px solid var(--tone);
+  border-radius: 0.375rem;
+  background: white;
+  color: var(--tone);
   font-size: 0.8125rem;
   font-weight: 700;
-  line-height: 1.5rem;
+  line-height: 1.375rem;
   white-space: nowrap;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
-}
-
-.map-rate-high {
-  background: var(--color-accent);
-  color: white;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
 }
 
 .map-rate-full {
-  background: var(--color-ink);
+  background: var(--tone);
   color: white;
 }
 
 .map-rate-on {
   outline: 3px solid var(--color-ink);
+  outline-offset: 1px;
 }
 
 .map-rate:hover .map-name,

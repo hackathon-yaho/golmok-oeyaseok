@@ -6,18 +6,18 @@ import {
   usePay,
   useToday,
 } from '../api/queries'
-import type { ReservationGuest } from '../api/types'
+import type { ReservationGuest, ReservationStatus } from '../api/types'
 import { CodeEntry } from '../components/CheckIn'
 import { Dialog } from '../components/Dialog'
 import { CameraIcon } from '../components/icons'
 import { GameTitle } from '../components/GameTitle'
+import { GuestStatus } from '../components/GuestStatus'
 import { Notice, Pending } from '../components/Notice'
-import { Panel } from '../components/Panel'
+import { Panel, Segmented } from '../components/Panel'
 import {
   Button,
   ErrorText,
   PageTitle,
-  Tag,
 } from '../components/ui'
 import { formatTime, formatWon } from '../lib/format'
 import { buttonClass } from '../lib/button'
@@ -28,10 +28,13 @@ function guestName({ number }: ReservationGuest): string {
   return `${number}번 손님`
 }
 
-/** S-10 오늘 손님 */
+type Filter = 'all' | ReservationStatus
+
+/** S-10 오늘 손님. 안 온 손님만 따로 볼 수 있다. */
 export function OwnerTodayPage() {
   const { shopId = '' } = useParams()
   const today = useToday(shopId)
+  const [filter, setFilter] = useState<Filter>('all')
   if (!today.data) return <Pending {...today} />
 
   const { game, reservations: guests } = today.data
@@ -39,21 +42,37 @@ export function OwnerTodayPage() {
     return (
       <>
         <PageTitle>손님</PageTitle>
-        <div className="card">
+        <div className="panel">
           <Notice>{game ? '예약한 손님이 없어요.' : '오늘은 경기가 없어요.'}</Notice>
         </div>
       </>
     )
   }
 
-  const waiting = guests.filter(({ status }) => status === 'reserved').length
+  const countOf = (status: ReservationStatus) => guests.filter((guest) => guest.status === status).length
+  const waiting = countOf('reserved')
+  const filters = (['reserved', 'seated', 'paid', 'no_show'] as const).filter((status) => countOf(status) > 0)
+  // 고른 상태의 손님이 모두 바뀌면 전체로 돌아간다.
+  const shown = filters.some((status) => status === filter) ? guests.filter(({ status }) => status === filter) : guests
   return (
     <>
-      <GameTitle title="손님" game={game} />
-      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[1.4fr_1fr] lg:gap-4">
-        <Panel title={`예약 ${guests.length}팀`} aside={waiting > 0 ? `${waiting}팀이 아직 안 왔어요` : '모두 확인했어요'}>
+      <GameTitle title={waiting > 0 ? `${waiting}팀이 아직 안 왔어요` : '손님이 모두 왔어요'} game={game} />
+      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[1.4fr_1fr]">
+        <Panel title={`예약 ${guests.length}팀`}>
+          <div className="relative -mx-5 -mt-1 mb-2 overflow-x-auto px-5 [scrollbar-width:none] lg:mx-0 lg:px-0">
+            <Segmented<Filter>
+              legend="손님의 상태"
+              name="guest-filter"
+              options={[
+                { value: 'all', label: '전체' },
+                ...filters.map((status) => ({ value: status, label: `${GUEST_STATUS[status]} ${countOf(status)}` })),
+              ]}
+              value={shown === guests ? 'all' : filter}
+              onChange={setFilter}
+            />
+          </div>
           <ul>
-            {guests.map((guest) => (
+            {shown.map((guest) => (
               <GuestRow key={guest.id} shopId={shopId} guest={guest} />
             ))}
           </ul>
@@ -89,7 +108,7 @@ function GuestRow({ shopId, guest }: GuestProps) {
           {isWaiting && `, ${formatTime(guest.arrive_by)}까지`}
         </p>
       </div>
-      <Tag isStrong={isWaiting}>{GUEST_STATUS[guest.status]}</Tag>
+      <GuestStatus status={guest.status} />
       <div className="col-span-2 flex items-center gap-2 empty:hidden">
         {guest.food_amount !== null && (
           <p className="text-[0.9375rem] text-muted">

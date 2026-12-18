@@ -114,7 +114,7 @@ export const DEMO_STEPS: DemoStep[] = [
     pcLabel: '서울시 담당자',
     async play(director) {
       await director.say('pc', '다음 날, 방금 쌓인 기록이 서울시 리포트로 모여요')
-      await director.tap('pc', '음식값', { selector: 'main label' })
+      await director.tap('pc', '음식값', { selector: 'main th button' })
       await director.tap('pc', '골목 흐름', { selector: 'aside a, nav a' })
       await director.say('pc', '달마다 골목에 사람이 얼마나 늘었는지도 봐요')
       await director.tap('pc', '6월')

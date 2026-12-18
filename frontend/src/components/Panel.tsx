@@ -1,19 +1,20 @@
 import type { ReactNode } from 'react'
+import type { Side } from '../api/types'
 
 interface PanelProps {
-  title: string
+  title: ReactNode
   /** 제목 오른쪽에 둘 것 */
   aside?: ReactNode
   children: ReactNode
   className?: string
 }
 
-/** 관리 화면의 흰 상자 하나. 한 상자에 이야기 하나만 담는다. */
+/** 관리 화면의 흰 칸 하나. 한 칸에 이야기 하나만 담는다. */
 export function Panel({ title, aside, children, className = '' }: PanelProps) {
   return (
-    <section className={`card min-w-0 p-5 lg:p-6 ${className}`}>
-      <div className="mb-4 flex min-h-7 items-center justify-between gap-3">
-        <h2 className="text-lg font-bold">{title}</h2>
+    <section className={`panel min-w-0 p-5 lg:p-6 ${className}`}>
+      <div className="mb-5 flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h2 className="text-[1.0625rem] font-bold">{title}</h2>
         {aside && <div className="shrink-0 text-[0.9375rem] text-muted">{aside}</div>}
       </div>
       {children}
@@ -21,26 +22,32 @@ export function Panel({ title, aside, children, className = '' }: PanelProps) {
   )
 }
 
-/** 맨 위의 숫자들. 폰에서는 둘씩, PC에서는 한 줄에 넷이다. */
-export function Tiles({ children }: { children: ReactNode }) {
-  return <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">{children}</dl>
-}
-
-interface TileProps {
+interface StatItem {
   label: string
   value: ReactNode
   /** 값이 무엇을 뜻하는지 한 줄로 */
   note?: ReactNode
-  isMain?: boolean
+  /** 비율(%)이면 값 아래에 막대로도 보인다 */
+  rate?: number
 }
 
-export function Tile({ label, value, note, isMain = false }: TileProps) {
+/** 맨 위의 숫자들. 칸을 따로 띄우지 않고 선으로만 나눈다. */
+export function Stats({ items }: { items: StatItem[] }) {
   return (
-    <div className={`card min-w-0 p-4 lg:p-5 ${isMain ? 'border-accent! bg-accent! text-white' : ''}`}>
-      <dt className={`text-[0.9375rem] ${isMain ? 'text-white/85' : 'text-soft'}`}>{label}</dt>
-      <dd className="mt-1 text-2xl leading-tight font-bold tracking-tight lg:text-3xl">{value}</dd>
-      {note && <dd className={`mt-1 text-sm ${isMain ? 'text-white/85' : 'text-muted'}`}>{note}</dd>}
-    </div>
+    <dl className="panel grid grid-cols-2 gap-px overflow-hidden bg-rule! lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
+      {items.map(({ label, value, note, rate }) => (
+        <div key={label} className="min-w-0 bg-white p-4 lg:px-6 lg:py-5">
+          <dt className="text-[0.9375rem] text-soft">{label}</dt>
+          <dd className="mt-1 text-2xl leading-tight font-bold tracking-tight lg:text-[1.875rem]">{value}</dd>
+          {rate !== undefined && (
+            <dd aria-hidden="true" className="mt-2.5 h-1.5 bg-chalk-deep">
+              <span className="block h-full bg-tone transition-[width] duration-500" style={{ width: `${rate}%` }} />
+            </dd>
+          )}
+          {note && <dd className="mt-1.5 text-sm text-muted">{note}</dd>}
+        </div>
+      ))}
+    </dl>
   )
 }
 
@@ -57,11 +64,11 @@ export function Segmented<T extends string>({ legend, name, options, value, onCh
   return (
     <fieldset>
       <legend className="sr-only">{legend}</legend>
-      <div className="inline-flex rounded-lg bg-chalk-deep p-0.5">
+      <div className="inline-flex rounded-lg bg-[#e6e9ed] p-0.5">
         {options.map((option) => (
           <label
             key={option.value}
-            className="relative flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[0.9375rem] font-medium whitespace-nowrap text-soft transition-colors hover:text-ink has-checked:bg-white has-checked:font-bold has-checked:text-ink has-checked:shadow-[0_1px_3px_rgb(0_0_0/0.12)] has-focus-visible:outline-2 has-focus-visible:outline-ink"
+            className="relative flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[0.9375rem] font-medium whitespace-nowrap text-soft transition-colors hover:text-ink has-checked:bg-white has-checked:font-bold has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-ink"
           >
             <input
               type="radio"
@@ -75,5 +82,15 @@ export function Segmented<T extends string>({ legend, name, options, value, onCh
         ))}
       </div>
     </fieldset>
+  )
+}
+
+/** 응원 구역의 색. 이름 옆에 붙인다. */
+export function SideDot({ side }: { side: Side }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`inline-block size-2.5 shrink-0 rounded-full ${side === 'home' ? 'bg-home' : 'bg-away'}`}
+    />
   )
 }

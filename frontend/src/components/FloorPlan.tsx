@@ -41,11 +41,11 @@ function tablesOf({ seats, guests = [] }: Props): Table[] {
 }
 
 const LOOKS: Record<TableState, { name: string; table: string; chair: string }> = {
-  seated: { name: '앉음', table: 'bg-accent text-white', chair: 'bg-accent' },
+  seated: { name: '앉음', table: 'bg-tone text-white', chair: 'bg-tone' },
   reserved: {
     name: '예약됨',
-    table: 'bg-accent-soft text-accent-deep ring-2 ring-accent ring-inset',
-    chair: 'bg-accent/45',
+    table: 'bg-tone-soft text-tone ring-2 ring-tone ring-inset',
+    chair: 'bg-tone/40',
   },
   open: { name: '빈자리', table: 'bg-white text-muted ring-1 ring-black/20 ring-inset', chair: 'bg-chalk-deep' },
 }
@@ -54,14 +54,14 @@ const LOOKS: Record<TableState, { name: string; table: string; chair: string }> 
 export function FloorPlan(props: Props) {
   const tables = tablesOf(props)
   if (tables.length === 0) {
-    return <p className="rounded-xl bg-ground px-4 py-10 text-center text-muted">아직 내놓은 자리가 없어요</p>
+    return <p className="rounded-lg bg-desk px-4 py-10 text-center text-muted">아직 내놓은 자리가 없어요</p>
   }
   const states = (['seated', 'reserved', 'open'] as const).filter((state) =>
     tables.some((table) => table.state === state),
   )
   return (
     <div>
-      <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-5 rounded-xl bg-ground px-4 py-6">
+      <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-5 rounded-lg bg-desk px-4 py-7">
         {tables.map(({ size, state, label, tip }, i) => (
           <li key={i} tabIndex={0} className="group relative grid justify-items-center gap-1 rounded-lg">
             <span

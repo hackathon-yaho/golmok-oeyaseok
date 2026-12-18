@@ -123,14 +123,15 @@ test('예약하면 티켓이 홈에 보이고, 사장님이 확인하면 리포�
   await moveTo(/^다음 날/)
   await router.navigate('/city')
   // 방금 넣은 음식값으로 줄 세우고, 가게를 누르면 자세히 보인다.
-  fireEvent.click(await screen.findByRole('radio', { name: '음식값' }))
-  const row = screen.getByRole('button', { name: new RegExp(SHOP.replace(/[()]/g, '.')) })
+  fireEvent.click(await screen.findByRole('button', { name: '음식값' }))
+  const row = screen.getByRole('button', { name: SHOP })
   fireEvent.click(row)
   expect(row.getAttribute('aria-pressed')).toBe('true')
-  await screen.findByText(/^다녀간 손님/)
+  within(await screen.findByRole('status')).getByText(SHOP)
   // 다른 팀의 구역으로 거르면 그 가게는 빠진다.
   fireEvent.click(screen.getAllByRole('radio', { name: /^(?!골목 전체)/ })[0])
-  expect(screen.queryByText(/^다녀간 손님/)).toBeNull()
+  expect(screen.queryByRole('status')).toBeNull()
+  expect(screen.queryByRole('button', { name: SHOP })).toBeNull()
 
   await router.navigate('/city/shops')
   await screen.findByRole('heading', { name: '가게별 기록' })
