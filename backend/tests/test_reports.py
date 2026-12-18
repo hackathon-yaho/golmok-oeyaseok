@@ -71,7 +71,7 @@ def test_재생_경기가_아니거나_없는_경기는_404(client):
 
 def test_새_시연을_다음_날로_옮긴_합계(client):
     move(client, "next_day")
-    assert numbers(client) == (376, 244, 230, 61, 67, 4701000)
+    assert numbers(client) == (358, 244, 230, 64, 67, 4701000)
 
 
 def test_새_시연의_빈_가게는_착석률이_없다(client):
@@ -81,7 +81,7 @@ def test_새_시연의_빈_가게는_착석률이_없다(client):
 
 def test_한_바퀴_돈_뒤의_숫자(client):
     round_trip(client)
-    assert numbers(client) == (394, 249, 233, 59, 68, 4763000)
+    assert numbers(client) == (376, 249, 233, 62, 68, 4763000)
     assert numbers(client, "s01") == (18, 3, 3, 17, 1, 62000)
     penalty = client.get("/api/reservations").json()["penalty"]
     # 사장님이 누르지 않았으니 오지 않아도 벌칙에 세지 않는다.

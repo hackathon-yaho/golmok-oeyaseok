@@ -26,7 +26,7 @@ def test_가게의_좌석과_구역():
 def test_미리_넣는_기록의_수():
     assert (len(STATE.reservations), people(STATE.reservations)) == (74, 244)
     offered = sum(size * count for seats in STATE.offers.values() for size, count in seats.items())
-    assert offered == 376
+    assert offered == 358
 
 
 def test_앞의_네_가게는_비어_있다():

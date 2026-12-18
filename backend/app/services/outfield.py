@@ -10,7 +10,7 @@ from app.refusal import Refusal, not_found
 from app.services.guests import forget_later, status_of
 from app.services.penalty import check_not_suspended
 from app.services.records import Reservation, ReservationStatus, new_code
-from app.services.shops import Shop
+from app.services.shops import Shop, Side
 from app.visitor import Visit
 
 # 좌석을 차지하지 않는 예약
@@ -84,7 +84,12 @@ def is_reserved(visit: Visit, game: Game) -> bool:
 
 
 def reserve(
-    visit: Visit, game: Game, shop: Shop, party_size: int, seat_size: int | None = None
+    visit: Visit,
+    game: Game,
+    shop: Shop,
+    party_size: int,
+    seat_size: int | None = None,
+    cheering: Side | None = None,
 ) -> Reservation:
     check_not_suspended(visit)
     if not is_accepting(visit, game):
@@ -108,6 +113,7 @@ def reserve(
         shop_id=shop.id,
         party_size=party_size,
         seat_size=seat_size,
+        cheering=cheering,
         device_id=visit.device_id,
         reserved_at=visit.now,
     )

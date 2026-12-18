@@ -14,6 +14,7 @@ from pydantic import BaseModel
 
 from app import rules
 from app.handoff import Game
+from app.services.shops import Side
 
 # 헷갈리는 0과 O, 1과 I는 쓰지 않는다.
 CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -36,6 +37,7 @@ class Reservation(BaseModel):
     party_size: int
     seat_size: int
     device_id: str | None = None  # 미리 넣은 기록에는 없다
+    cheering: Side | None = None  # 응원팀. 안 고른 예약과 옛 기록에는 없다
     reserved_at: datetime | None = None  # 예약한 때. 미리 넣은 기록과 옛 기록에는 없다
     food_amount: int | None = None
     seated_at: datetime | None = None

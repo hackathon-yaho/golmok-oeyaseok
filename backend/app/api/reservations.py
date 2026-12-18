@@ -10,6 +10,7 @@ from app.api.schemas import GameRefOut, ShopOut
 from app.services import guests, outfield
 from app.services.penalty import penalty_of
 from app.services.records import Reservation, ReservationStatus
+from app.services.shops import Side
 from app.visitor import Visit
 
 router = APIRouter(prefix="/reservations", tags=["reservations"])
@@ -21,6 +22,7 @@ class ReservationIn(BaseModel):
     party_size: Annotated[int, Field(ge=rules.PARTY_SIZE_MIN, le=rules.PARTY_SIZE_MAX)]
     # 아직 이 값을 보내지 않는 화면이 있어 비워 둘 수 있다. 비우면 서버가 고른다.
     seat_size: Literal[*rules.SEAT_SIZES] | None = None
+    cheering: Side | None = None
 
 
 class ReservationOut(BaseModel):
@@ -33,6 +35,7 @@ class ReservationOut(BaseModel):
     number: int
     party_size: int
     seat_size: int
+    cheering: Side | None
     arrive_by: datetime
     can_cancel: bool
 
@@ -63,6 +66,7 @@ def to_out(visit: Visit, record: Reservation) -> ReservationOut:
         number=record.number,
         party_size=record.party_size,
         seat_size=record.seat_size,
+        cheering=record.cheering,
         arrive_by=guests.arrive_by_of(visit, record),
         can_cancel=outfield.can_cancel(visit, record),
     )
@@ -88,7 +92,10 @@ def list_reservations(visitor: VisitorDep) -> MyReservationsOut:
 def reserve(body: ReservationIn, visitor: VisitorDep) -> ReservationOut:
     with visitor.write() as visit:
         game, shop = visit.find_game(body.game_id), visit.shop(body.shop_id)
-        return to_out(visit, outfield.reserve(visit, game, shop, body.party_size, body.seat_size))
+        return to_out(
+            visit,
+            outfield.reserve(visit, game, shop, body.party_size, body.seat_size, body.cheering),
+        )
 
 
 @router.post("/{reservation_id}/cancel")

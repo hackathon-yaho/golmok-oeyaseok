@@ -23,6 +23,7 @@ from app import rules
 from app.handoff import CongestionPoint
 from app.services.forecast import shop_recommended_seats
 from app.services.outfield import is_open
+from app.services.records import Reservation
 from app.services.shops import open_shops
 
 
@@ -546,3 +547,46 @@ def test_시작_직전에_예약하면_예약한_때_30분_뒤가_입장해야_�
     assert datetime.fromisoformat(board(client)["arrive_by"]) == expected  # 지금 예약하면
     mine = client.get("/api/reservations").json()["reservations"][0]
     assert datetime.fromisoformat(mine["arrive_by"]) == expected
+
+
+# ---- 응원팀과 매진 ----
+
+
+def test_보낸_응원팀이_예약과_내_예약에_나온다(client):
+    offer(client, 2, 2, 1)
+    made = reserve(client, cheering="away").json()
+    assert made["cheering"] == "away"
+    assert client.get("/api/reservations").json()["reservations"] == [made]
+    assert cancel(client, made).json()["cheering"] == "away"
+
+
+def test_응원팀을_보내지_않으면_null이다(client):
+    offer(client, 2, 2, 1)
+    assert reserve(client).json()["cheering"] is None
+
+
+def test_응원팀은_홈과_원정만_받는다(client):
+    offer(client, 2, 2, 1)
+    assert reserve(client, cheering="draw").status_code == 422
+    assert client.get("/api/reservations").json()["reservations"] == []
+
+
+def test_응원팀이_없는_옛_기록도_읽힌다():
+    old = {
+        "id": "x",
+        "code": "ABCD",
+        "number": 1,
+        "shop_id": "s01",
+        "party_size": 2,
+        "seat_size": 2,
+    }
+    assert Reservation.model_validate(old).cheering is None
+
+
+def test_처음_시연에는_매진인_가게가_정확히_세_곳이고_남은_가게는_양쪽_구역에_있다(client):
+    shops = board(client)["shops"].values()
+    total = lambda shop, key: sum(seat["count"] for seat in shop[key])  # noqa: E731
+    sold_out = [s for s in shops if total(s, "offered_seats") and not total(s, "open_seats")]
+    assert len(sold_out) == 3
+    left = {s["side"] for s in shops if total(s, "open_seats")}
+    assert left == {"home", "away"}
