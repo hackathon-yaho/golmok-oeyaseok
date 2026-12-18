@@ -7,7 +7,6 @@ from datetime import datetime
 from app import rules
 from app.handoff import Game, GameData
 from app.refusal import Refusal, not_found
-from app.services import congestion
 from app.services.guests import forget_later, status_of
 from app.services.penalty import check_not_suspended
 from app.services.records import Reservation, ReservationStatus, new_code
@@ -28,8 +27,8 @@ def is_open(game: Game, games: GameData, now: datetime) -> bool:
 
 
 def is_accepting(visit: Visit, game: Game) -> bool:
-    """자리를 내놓고 예약을 받는 때. 경기가 끝날 때까지다."""
-    return is_open(game, visit.data.games, visit.now) and visit.now <= game.end_at
+    """자리를 내놓고 새 예약을 받는 때. 경기가 시작하기 전까지다."""
+    return is_open(game, visit.data.games, visit.now) and visit.now < game.start_at
 
 
 def offered_seats(visit: Visit, shop: Shop) -> dict[int, int]:
@@ -69,12 +68,6 @@ def save_offer(visit: Visit, shop: Shop, game: Game, seats: dict[int, int]) -> N
         raise Refusal("이미 예약된 좌석보다 적게 줄일 수 없습니다.")
     if people_offered(seats) > shop.max_people:
         raise Refusal("가게에 앉을 수 있는 인원보다 많습니다.")
-    # 경기 중에 줄여 착석률을 높이지 못하게, 리포트는 가장 많이 내놓은 자리를 쓴다.
-    if visit.now >= game.start_at:
-        before = people_offered(visit.state.offers.get(shop.id, {}))
-        visit.state.most_offered[shop.id] = max(visit.state.most_offered.get(shop.id, 0), before)
-    else:
-        visit.state.most_offered.pop(shop.id, None)
     visit.state.offers[shop.id] = seats
 
 
@@ -96,8 +89,6 @@ def reserve(
     check_not_suspended(visit)
     if not is_accepting(visit, game):
         raise Refusal("이 경기는 예약을 받지 않습니다.")
-    if congestion.is_paused(visit):
-        raise Refusal("역이 붐벼 잠시 예약을 받지 않습니다.")
     if is_reserved(visit, game):
         raise Refusal("아직 입장하지 않은 예약이 있습니다.")
     seats = open_seats(visit, shop)
@@ -118,16 +109,22 @@ def reserve(
         party_size=party_size,
         seat_size=seat_size,
         device_id=visit.device_id,
+        reserved_at=visit.now,
     )
     reservations.append(record)
     return record
+
+
+def can_cancel(visit: Visit, record: Reservation) -> bool:
+    """팬이 취소할 수 있는지. 노쇼로 처리되기 전이고 경기가 끝나기 전이다."""
+    return status_of(visit, record) == ReservationStatus.RESERVED and visit.now <= visit.game.end_at
 
 
 def cancel(visit: Visit, reservation_id: str) -> Reservation:
     record = next((item for item in my_reservations(visit) if item.id == reservation_id), None)
     if record is None:
         raise not_found()
-    if status_of(visit, record) != ReservationStatus.RESERVED:
+    if not can_cancel(visit, record):
         raise Refusal("취소할 수 없는 예약입니다.")
     forget_later(visit, record)
     record.canceled_at = visit.now

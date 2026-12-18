@@ -1,7 +1,8 @@
 """예약의 기록, 그리고 지금의 상태.
 
 기록에는 일이 일어난 시각만 적고, 상태는 볼 때마다 `now`로 계산한다. 그래서 장면을 앞뒤로
-옮겨도 노쇼를 따로 처리할 것이 없다.
+옮겨도 따로 처리할 것이 없다. 노쇼는 시스템이 정하지 않는다. 사장님이 눌러 `no_show_at`이
+적힌 예약만 노쇼이고, 누르지 않은 예약은 경기가 끝난 뒤에도 예약됨이다.
 """
 
 import random
@@ -11,6 +12,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from app import rules
 from app.handoff import Game
 
 # 헷갈리는 0과 O, 1과 I는 쓰지 않는다.
@@ -34,6 +36,7 @@ class Reservation(BaseModel):
     party_size: int
     seat_size: int
     device_id: str | None = None  # 미리 넣은 기록에는 없다
+    reserved_at: datetime | None = None  # 예약한 때. 미리 넣은 기록과 옛 기록에는 없다
     food_amount: int | None = None
     seated_at: datetime | None = None
     paid_at: datetime | None = None
@@ -77,9 +80,6 @@ class DemoState(BaseModel):
     """시연 하나의 기록. 모두 재생 경기의 것이고 앞의 둘은 가게 `id`로 찾는다."""
 
     offers: dict[str, dict[int, int]] = {}  # 내놓은 좌석. 몇 인석인지 → 개수
-    most_offered: dict[
-        str, int
-    ] = {}  # 경기가 시작한 뒤 고치기 전에 가장 많이 내놓은 자리(명). 리포트가 쓴다
     reservations: list[Reservation] = []
     mails: dict[str, str] = {}  # 넣은 곳(가게 id, 서울시는 city) → 메일 주소
     mails_sent: dict[str, str] = {}  # 보낸 메일(넣은 곳, 종류, 주소) → 보낸 때마다 새로 만든 표
@@ -90,7 +90,14 @@ class DemoState(BaseModel):
     likes: dict[str, list[str]] = {}  # 글 id → 좋아요를 누른 기기들. 미리 넣은 수는 자료에 있다
 
 
-def reservation_status(record: Reservation, game: Game, now: datetime) -> ReservationStatus:
+def arrive_by(game: Game, reserved_at: datetime | None) -> datetime:
+    """입장해야 하는 때. 경기 시작과 예약한 때에 입장 유예를 더한 때 가운데 늦은 쪽이다."""
+    if reserved_at is None:
+        return game.start_at
+    return max(game.start_at, reserved_at + rules.ENTRY_GRACE)
+
+
+def reservation_status(record: Reservation, now: datetime) -> ReservationStatus:
     def is_done(at: datetime | None) -> bool:
         return at is not None and at <= now
 
@@ -103,7 +110,7 @@ def reservation_status(record: Reservation, game: Game, now: datetime) -> Reserv
         return ReservationStatus.PAID
     if is_done(record.seated_at):
         return ReservationStatus.SEATED
-    return ReservationStatus.NO_SHOW if now > game.end_at else ReservationStatus.RESERVED
+    return ReservationStatus.RESERVED
 
 
 def new_code(used: set[str], rng: random.Random) -> str:

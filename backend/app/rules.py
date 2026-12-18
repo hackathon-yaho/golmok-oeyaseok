@@ -16,6 +16,8 @@ GAME_LIST_RANGE = timedelta(weeks=2)
 # 외야석
 OUTFIELD_OPENS_FROM = time(17)  # 이 시각부터 시작하는 경기에 외야석을 연다
 ENTRY_OPENS_BEFORE = timedelta(minutes=30)
+# 예약한 때부터 입장해야 하는 때까지. 경기장에서 골목까지 걸어서 약 15분이다
+ENTRY_GRACE = timedelta(minutes=30)
 SEAT_SIZES = (2, 4, 6)
 PARTY_SIZE_MIN = 2
 PARTY_SIZE_MAX = 6
@@ -26,9 +28,6 @@ WARNING_COUNT = 1
 SUSPENSION_COUNT = 2
 SUSPENSION_PERIOD = timedelta(days=30)
 
-# 경기가 시작한 뒤 이 장소가 이 단계이면 새 예약을 멈춘다
-PAUSE_PLACE = "잠실새내역"
-PAUSE_LEVEL = "붐빔"
 # 서울시 실시간 도시데이터에서 받는 혼잡. 지난 값을 보여 주는 한도는 진짜 시계로 잰다.
 LIVE_EVERY = timedelta(minutes=5)
 LIVE_STALE_AFTER = timedelta(minutes=30)

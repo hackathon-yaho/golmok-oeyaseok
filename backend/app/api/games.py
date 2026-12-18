@@ -8,8 +8,9 @@ from app import rules
 from app.api.deps import GameDataDep, NowDep, VisitorDep
 from app.api.schemas import GameRefOut, RangeOut, SeatCountOut, ShopOut
 from app.handoff import Forecast
-from app.services import congestion, guests, outfield
+from app.services import guests, outfield
 from app.services.forecast import listed_games, recommended_seats, released_forecast
+from app.services.records import arrive_by
 
 router = APIRouter(prefix="/games", tags=["games"])
 
@@ -40,8 +41,8 @@ class ReservableShopOut(ShopOut):
 
 class ShopBoardOut(BaseModel):
     game: GameRefOut
-    is_accepting: bool
-    is_paused: bool  # 혼잡해서 예약을 멈췄다. 멈췄으면 is_accepting은 false다
+    is_accepting: bool  # 경기가 시작하기 전까지만 true다
+    arrive_by: datetime | None  # 지금 예약하면 입장해야 하는 때. 예약을 받지 않으면 null
     is_reserved: bool
     party_size: RangeOut
     shops: list[ReservableShopOut]
@@ -80,9 +81,7 @@ def read_shop_board(
 ) -> ShopBoardOut:
     visit = visitor.read()
     game = visit.find_game(game_id)
-    is_open = outfield.is_accepting(visit, game)
-    is_paused = is_open and congestion.is_paused(visit)
-    is_accepting = is_open and not is_paused
+    is_accepting = outfield.is_accepting(visit, game)
     shops = []
     for shop in visit.shops:
         # 내놓은 자리와 예약은 재생 경기의 것뿐이다.
@@ -106,7 +105,7 @@ def read_shop_board(
     return ShopBoardOut(
         game=GameRefOut.model_validate(game),
         is_accepting=is_accepting,
-        is_paused=is_paused,
+        arrive_by=arrive_by(game, visit.now) if is_accepting else None,
         is_reserved=outfield.is_reserved(visit, game),
         party_size=RangeOut(min=rules.PARTY_SIZE_MIN, max=rules.PARTY_SIZE_MAX),
         shops=shops,

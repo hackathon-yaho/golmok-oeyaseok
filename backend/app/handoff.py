@@ -209,7 +209,4 @@ def load_handoff(data_dir: Path) -> Handoff:
         len(data.shops) != rules.SHOP_COUNT
     ):
         raise ValueError(f"shops.json의 가게가 서로 다른 {rules.SHOP_COUNT}곳이 아니다")
-    in_game = data.games.replay_game.start_at + rules.IN_GAME_AFTER
-    if data.congestion_level(rules.PAUSE_PLACE, in_game) == rules.PAUSE_LEVEL:
-        raise ValueError("congestion.json: '경기 진행 중' 장면이 붐빔이라 예약을 받을 수 없다")
     return data

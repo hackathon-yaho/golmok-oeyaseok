@@ -33,6 +33,7 @@ class ReservationOut(BaseModel):
     number: int
     party_size: int
     seat_size: int
+    arrive_by: datetime
     can_cancel: bool
 
 
@@ -62,7 +63,8 @@ def to_out(visit: Visit, record: Reservation) -> ReservationOut:
         number=record.number,
         party_size=record.party_size,
         seat_size=record.seat_size,
-        can_cancel=status == ReservationStatus.RESERVED,
+        arrive_by=guests.arrive_by_of(visit, record),
+        can_cancel=outfield.can_cancel(visit, record),
     )
 
 

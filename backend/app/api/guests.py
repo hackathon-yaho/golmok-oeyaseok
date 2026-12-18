@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated, Self
 
 from fastapi import APIRouter, Response
@@ -21,6 +22,7 @@ class GuestOut(BaseModel):
     status: ReservationStatus
     party_size: int
     seat_size: int
+    arrive_by: datetime
     food_amount: int | None
     can_check_in: bool
     can_pay: bool
@@ -56,6 +58,7 @@ def guest_out(visit: Visit, record: Reservation) -> GuestOut:
         status=status,
         party_size=record.party_size,
         seat_size=record.seat_size,
+        arrive_by=guests.arrive_by_of(visit, record),
         food_amount=record.food_amount if status == ReservationStatus.PAID else None,
         can_check_in=guests.can_check_in(visit, record),
         can_pay=guests.can_pay(visit, record),

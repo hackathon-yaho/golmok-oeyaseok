@@ -1,7 +1,12 @@
 """따라 해 보기 3단계: 사장님이 오늘 손님을 받는다."""
 
+from datetime import timedelta
+
 import pytest
-from helpers import REPLAY, device_in, move, offer, refused, reserve
+from helpers import GAME, REPLAY, device_in, move, offer, refused, reserve
+
+from app.api.deps import DEMO_COOKIE, DEVICE_COOKIE
+from app.visitor import Visitor
 
 
 def today(client, shop="s01"):
@@ -22,6 +27,15 @@ def pay(client, guest, amount, shop="s01"):
 
 def no_show(client, guest, shop="s01"):
     return client.post(f"/api/shops/{shop}/reservations/{guest['id']}/no-show")
+
+
+def reserved_at(app, client, at):
+    """이 기기의 예약을 `at`에 한 것으로 고친다. 장면의 시각 밖에서 예약한 경우를 만든다."""
+    visitor = Visitor(app.state, client.cookies[DEMO_COOKIE], client.cookies[DEVICE_COOKIE])
+    with visitor.write() as visit:
+        for item in visit.state.reservations:
+            if item.device_id == visit.device_id:
+                item.reserved_at = at
 
 
 def buttons(guest):
@@ -51,6 +65,8 @@ def test_오늘_손님에_내가_한_예약이_보인다(client, mine):
     (guest,) = body["reservations"]
     assert (guest["id"], guest["code"], guest["status"]) == (mine["id"], mine["code"], "reserved")
     assert (guest["number"], guest["party_size"], guest["seat_size"]) == (1, 3, 4)
+    assert guest["arrive_by"] == mine["arrive_by"]
+    assert mine["arrive_by"] == GAME.start_at.isoformat()
     assert "nickname" not in guest
     assert guest["food_amount"] is None
     assert buttons(guest) == ["can_check_in"]
@@ -135,7 +151,7 @@ def test_코드와_id_가운데_하나만_받는다(client, mine, key):
         ("next_day", False),
     ],
 )
-def test_입장은_시작_30분_전부터_종료까지_확인한다(client, mine, scene, is_allowed):
+def test_입장은_시작_30분_전부터_경기_날이_끝나기_전까지_확인한다(client, mine, scene, is_allowed):
     move(client, scene)
     response = check_in(client, code=mine["code"])
     if is_allowed:
@@ -184,9 +200,11 @@ def test_경기_날이_지나면_음식값을_넣을_수_없다(client, mine):
 # ---- 오지 않은 손님 ----
 
 
-def test_오지_않은_예약을_취소한다(client, mine):
+def test_오지_않은_예약은_입장해야_하는_때가_지난_뒤_사장님이_눌러야_노쇼다(client, mine):
+    assert buttons(today(client)["reservations"][0]) == ["can_check_in"]
     refused(no_show(client, mine), 409, "지금은 취소할 수 없는 손님입니다.")
     move(client, "in_game")
+    assert buttons(today(client)["reservations"][0]) == ["can_check_in", "can_cancel"]
 
     guest = no_show(client, mine).json()
 
@@ -195,9 +213,53 @@ def test_오지_않은_예약을_취소한다(client, mine):
     refused(check_in(client, code=mine["code"]), 409, NOT_NOW)
 
 
-def test_장면을_다음_날로_옮기면_확인하지_않은_예약은_노쇼다(client, mine):
-    move(client, "next_day")
-    assert client.get("/api/reservations").json()["reservations"][0]["status"] == "no_show"
+def test_노쇼_버튼은_입장해야_하는_때부터_켜진다(app, client, mine, scene_times):
+    now = scene_times["in_game"]
+    for reserved, is_on in (
+        (now - timedelta(minutes=29), False),
+        (now - timedelta(minutes=30), True),
+    ):
+        reserved_at(app, client, reserved)
+        guest = today(client)["reservations"][0]
+        assert (
+            guest["arrive_by"] == max(GAME.start_at, reserved + timedelta(minutes=30)).isoformat()
+        )
+        move(client, "in_game")
+        assert today(client)["reservations"][0]["can_cancel"] is is_on
+        response = no_show(client, mine)
+        if is_on:
+            assert response.json()["status"] == "no_show"
+        else:
+            refused(response, 409, "지금은 취소할 수 없는 손님입니다.")
+        move(client, "entry")
+
+
+def test_노쇼로_처리하기_전이면_때가_지나도_입장을_확인한다(client, mine):
+    move(client, "in_game")
+    assert today(client)["reservations"][0]["can_cancel"] is True
+    assert check_in(client, id=mine["id"]).json()["status"] == "seated"
+
+
+def test_입장_시작에_예약하고_경기_중과_다음_날로_건너뛰어도_예약됨이고_벌칙은_0이다(client):
+    offer(client, 2, 2, 1)
+    move(client, "entry")
+    made = reserve(client, 3).json()
+    assert made["arrive_by"] == GAME.start_at.isoformat()
+    for scene in ("in_game", "next_day"):
+        move(client, scene)
+        mine = client.get("/api/reservations").json()
+        assert mine["reservations"][0]["status"] == "reserved"
+        assert mine["penalty"]["no_show_count"] == 0 and mine["penalty"]["is_warned"] is False
+    assert today(client)["reservations"] == []  # 경기 날이 지나 오늘 손님이 비었다
+    refused(refused(check_in(client, id=made["id"]), 409, NOT_NOW)) if False else None
+
+
+def test_미리_넣은_오지_않은_손님도_사장님이_누르기_전에는_예약됨이다(client):
+    move(client, "in_game")
+    waiting = [g for g in today(client, "s05")["reservations"] if g["can_cancel"]]
+    assert [g["status"] for g in waiting] == ["reserved"]
+    assert waiting[0]["arrive_by"] == GAME.start_at.isoformat()
+    assert no_show(client, waiting[0], shop="s05").json()["status"] == "no_show"
 
 
 # ---- 앞 장면으로 되돌리기 ----

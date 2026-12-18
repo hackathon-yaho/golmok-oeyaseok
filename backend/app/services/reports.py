@@ -26,9 +26,7 @@ def is_out(visit: Visit) -> bool:
 
 def shop_numbers(visit: Visit, shop: Shop) -> ReportNumbers:
     state = visit.state
-    # 경기 중에 줄여도 가장 많이 내놓은 자리로 센다.
-    offered = max(state.most_offered.get(shop.id, 0), people_offered(state.offers.get(shop.id, {})))
-    result = ReportNumbers(offered=offered)
+    result = ReportNumbers(offered=people_offered(state.offers.get(shop.id, {})))
     for item in state.reservations:
         status = guests.status_of(visit, item)
         if item.shop_id != shop.id or status == ReservationStatus.CANCELED:

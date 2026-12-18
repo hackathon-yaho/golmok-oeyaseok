@@ -36,9 +36,10 @@ def test_data의_자료로_다섯_장면이_돈다(tmp_path):
             assert client.get(f"/api/games/{game}/shops").status_code == 200, scene
             shops = client.get("/api/shops").json()
             assert len(shops) == 20
-            if scene == "in_game":
-                shop = shops[0]["id"]
-                assert offer(client, 1, 0, 0, shop=shop, game=game).status_code == 200
-                assert reserve(client, shop=shop, game=game).status_code == 200
+            if scene in ("entry", "in_game"):
+                # 자리 내놓기와 예약은 경기가 시작하기 전까지만 받는다.
+                shop, code = shops[0]["id"], 200 if scene == "entry" else 409
+                assert offer(client, 1, 0, 0, shop=shop, game=game).status_code == code
+                assert reserve(client, shop=shop, game=game).status_code == code
         reports = client.get("/api/reports").json()
         assert client.get(f"/api/reports/{reports[0]['id']}").status_code == 200

@@ -1,11 +1,12 @@
 """오늘 손님: 입장 확인, 결제, 오지 않은 손님."""
 
 import re
+from datetime import datetime
 
 from app import rules
 from app.handoff import Game
 from app.refusal import Refusal, not_found
-from app.services.records import Reservation, ReservationStatus, reservation_status
+from app.services.records import Reservation, ReservationStatus, arrive_by, reservation_status
 from app.services.shops import Shop
 from app.visitor import Visit
 
@@ -17,7 +18,7 @@ def wrong_code() -> Refusal:
 
 
 def status_of(visit: Visit, record: Reservation) -> ReservationStatus:
-    return reservation_status(record, visit.game, visit.now)
+    return reservation_status(record, visit.now)
 
 
 def is_game_day(visit: Visit) -> bool:
@@ -32,9 +33,15 @@ def today_game(visit: Visit) -> Game | None:
     return next((g for g in visit.data.games.games if g.start_at.date() == today), None)
 
 
+def arrive_by_of(visit: Visit, record: Reservation) -> datetime:
+    return arrive_by(visit.game, record.reserved_at)
+
+
 def can_check_in(visit: Visit, record: Reservation) -> bool:
+    """노쇼로 처리하기 전이면 때가 지나도 확인한다. 경기 날이 지나면 오늘 손님이 비므로 못 한다."""
     return (
-        status_of(visit, record) == ReservationStatus.RESERVED
+        is_game_day(visit)
+        and status_of(visit, record) == ReservationStatus.RESERVED
         and visit.now >= visit.game.start_at - rules.ENTRY_OPENS_BEFORE
     )
 
@@ -54,8 +61,9 @@ def can_pay(visit: Visit, record: Reservation) -> bool:
 
 
 def can_cancel(visit: Visit, record: Reservation) -> bool:
-    return (
-        status_of(visit, record) == ReservationStatus.RESERVED and visit.now >= visit.game.start_at
+    """사장님의 노쇼 버튼. 입장해야 하는 때가 되어야 켜진다."""
+    return status_of(visit, record) == ReservationStatus.RESERVED and visit.now >= arrive_by_of(
+        visit, record
     )
 
 

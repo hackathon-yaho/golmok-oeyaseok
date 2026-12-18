@@ -23,7 +23,7 @@ def numbers(client, shop=None):
 
 
 def round_trip(client):
-    """s01에 내놓고, 3명이 예약하고, 입장 확인과 결제 뒤, 경기 중 s05를 2명 예약해 오지 않는다."""
+    """s01에 내놓고, 3명이 예약하고, 입장 확인과 결제 뒤, s05를 2명 예약해 오지 않는다."""
     offer(client, 2, 2, 1)
     reserve(client, 3)
     move(client, "entry")
@@ -33,8 +33,8 @@ def round_trip(client):
         f"/api/shops/s01/reservations/{guest['id']}/payment", json={"food_amount": 62000}
     )
     assert pay.is_success
-    move(client, "in_game")
     assert reserve(client, 2, shop="s05").is_success
+    move(client, "in_game")
     move(client, "next_day")
 
 
@@ -84,9 +84,10 @@ def test_한_바퀴_돈_뒤의_숫자(client):
     assert numbers(client) == (394, 249, 233, 59, 68, 4763000)
     assert numbers(client, "s01") == (18, 3, 3, 17, 1, 62000)
     penalty = client.get("/api/reservations").json()["penalty"]
+    # 사장님이 누르지 않았으니 오지 않아도 벌칙에 세지 않는다.
     assert (penalty["no_show_count"], penalty["is_warned"], penalty["suspended_until"]) == (
-        1,
-        True,
+        0,
+        False,
         None,
     )
 
@@ -106,47 +107,44 @@ def test_취소한_예약은_빠지고_오지_않은_예약은_예약에만_있�
     assert numbers(client, "s01")[1:3] == (2, 0)  # 예약 2명, 오지 않았으니 착석 0
 
 
-def test_경기_중에_줄여도_가장_많이_내놓은_자리로_센다(client):
+NO_OFFER = "지금은 자리를 내놓을 수 없는 경기입니다."
+
+
+def test_시작_전에_고친_마지막_값으로_센다(client):
     offer(client, 2, 2, 1)
-    move(client, "in_game")
     assert offer(client, 1, 0, 0).is_success
-    assert offer(client, 0, 0, 1).is_success  # 두 번 줄여도 18
+    assert offer(client, 0, 0, 1).is_success
     move(client, "next_day")
-    assert numbers(client, "s01")[0] == 18
+    assert numbers(client, "s01")[0] == 6
 
 
-def test_경기_중에_늘리면_늘어난_값으로_세고_착석률을_낸다(app, client):
-    offer(client, 1, 2, 0)  # 시작할 때 10자리
-    move(client, "in_game")
+def test_시작_전에_늘리면_늘어난_값으로_세고_착석률을_낸다(app, client):
+    offer(client, 1, 2, 0)  # 10자리
+    made = [reserve(device_in(app, client), party).json() for party in (2, 4, 4)]
+    move(client, "entry")
     assert offer(client, 2, 4, 0).is_success  # 20자리
-    for party in (4, 4, 4, 3):
-        made = reserve(device_in(app, client), party).json()
-        check_in = client.post("/api/shops/s01/reservations/check-in", json={"id": made["id"]})
+    move(client, "in_game")
+    for item in made:
+        check_in = client.post("/api/shops/s01/reservations/check-in", json={"id": item["id"]})
         assert check_in.is_success
     move(client, "next_day")
-    assert numbers(client, "s01")[:4] == (20, 15, 15, 75)
+    assert numbers(client, "s01")[:4] == (20, 10, 10, 50)
 
 
-def test_경기_중에_늘렸다_줄여도_늘렸던_값으로_센다(client):
+def test_경기가_시작하면_자리를_고칠_수_없어_시작_때의_값으로_센다(client):
     offer(client, 0, 2, 0)
     move(client, "in_game")
-    assert offer(client, 0, 4, 0).is_success
-    assert offer(client, 0, 2, 0).is_success
+    refused(offer(client, 0, 4, 0), 409, NO_OFFER)
+    refused(offer(client, 2, 0, 0, shop="s02"), 409, NO_OFFER)
     move(client, "next_day")
-    assert numbers(client, "s01")[0] == 16
-
-
-def test_경기_중에_처음_내놓은_가게도_그_값으로_센다(client):
-    move(client, "in_game")
-    assert offer(client, 2, 0, 0).is_success
-    move(client, "next_day")
-    assert numbers(client, "s01")[0] == 4
+    assert numbers(client, "s01")[0] == 8
+    assert numbers(client, "s02")[0] == 0
 
 
 def test_일주일_전으로_돌아가_새로_내놓으면_그_값이_된다(client):
     offer(client, 2, 2, 1)
     move(client, "in_game")
-    assert offer(client, 1, 0, 0).is_success
+    refused(offer(client, 1, 0, 0), 409, NO_OFFER)
     move(client, "week_before")
     assert offer(client, 0, 1, 0).is_success
     move(client, "in_game")

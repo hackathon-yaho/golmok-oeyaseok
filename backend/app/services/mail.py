@@ -340,7 +340,7 @@ def forecast_parts(
         summary,
         *([[forecast.sentence]] if forecast.sentence else []),
         facts,
-        ["자리는 경기가 끝날 때까지 내놓거나 고칠 수 있어요."],
+        ["자리는 경기가 시작하기 전까지 내놓거나 고칠 수 있어요."],
     ]
 
 

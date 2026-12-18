@@ -251,7 +251,7 @@ def test_예보의_숫자는_예보_API와_같다(client, gmail, scene):
             f"{forecast['recommended_seats']:,}자리",
             f"{forecast['shop_recommended_seats']}자리",
             f"{shop_name(client, 's05')} 사장님, 안녕하세요.",
-            "자리는 경기가 끝날 때까지 내놓거나 고칠 수 있어요.",
+            "자리는 경기가 시작하기 전까지 내놓거나 고칠 수 있어요.",
         ):
             assert value in text
     in_order(
@@ -261,7 +261,7 @@ def test_예보의_숫자는_예보_API와_같다(client, gmail, scene):
         f"우리 가게에 알맞은 자리: {forecast['shop_recommended_seats']}자리",
         f"골목 전체에 필요한 자리: {forecast['recommended_seats']:,}자리",
         f"예상 관중: {forecast['attendance']:,}명",
-        "자리는 경기가 끝날 때까지",
+        "자리는 경기가 시작하기 전까지",
         "골목 외야석 드림",
     )
 
@@ -289,7 +289,7 @@ def test_넘침이_아니면_표_여유를_말하고_예상_관중만_보인다(
         assert "표를 못 구할" not in text and "골목 전체에 필요한 자리" not in text
         assert "우리 가게에 알맞은 자리" not in text
         assert "예상 관중" in text
-        assert "자리는 경기가 끝날 때까지 내놓거나 고칠 수 있어요." in text
+        assert "자리는 경기가 시작하기 전까지 내놓거나 고칠 수 있어요." in text
 
 
 def test_예보_문장은_있으면_넣고_없으면_뺀다(app, client, gmail):

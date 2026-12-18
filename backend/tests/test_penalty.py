@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from helpers import GAME, device_in, move, offer, refused, reserve
+from helpers import device_in, move, offer, refused, reserve
 
 from app import rules
 from app.api.deps import DEMO_COOKIE, DEVICE_COOKIE
@@ -25,6 +25,25 @@ def mark_no_show(client, guest, shop="s01"):
     assert response.status_code == 200
 
 
+def add_no_shows(app, client, *times):
+    """사장님이 이미 누른 노쇼 기록을 직접 넣는다(한 기기는 입장 전 예약을 하나만 둔다)."""
+    visitor = Visitor(app.state, client.cookies[DEMO_COOKIE], client.cookies[DEVICE_COOKIE])
+    with visitor.write() as visit:
+        for number, at in enumerate(times, start=100):
+            visit.state.reservations.append(
+                Reservation(
+                    id=f"x{number}",
+                    code=f"ZZ{number}",
+                    number=number,
+                    shop_id="s01",
+                    party_size=2,
+                    seat_size=2,
+                    device_id=visit.device_id,
+                    no_show_at=at,
+                )
+            )
+
+
 def reserved_in_game(client):
     """일주일 전에 s01을 예약하고 경기 진행 중으로 간다."""
     offer(client, 2, 2, 1)
@@ -43,12 +62,15 @@ def test_처음에는_0회이고_경고도_정지도_없다(client):
     }
 
 
-def test_노쇼_1회는_경고_2회는_정지하고_경기_중에도_403이다(client, scene_times):
+def test_노쇼_1회는_경고한다(client):
     mark_no_show(client, reserved_in_game(client))
     body = penalty_of(client)
     assert (body["no_show_count"], body["is_warned"], body["suspended_until"]) == (1, True, None)
 
-    mark_no_show(client, reserve(client, 2).json())  # 노쇼가 된 뒤에는 또 예약할 수 있다
+
+def test_노쇼_2회는_정지하고_경기_중에도_403이다(app, client, scene_times):
+    mark_no_show(client, reserved_in_game(client))
+    add_no_shows(app, client, scene_times["in_game"])
     body = penalty_of(client)
     assert (body["no_show_count"], body["is_warned"]) == (2, True)
     until = until_of(client)
@@ -57,17 +79,22 @@ def test_노쇼_1회는_경고_2회는_정지하고_경기_중에도_403이다(c
     refused(reserve(client, 2), 403, SUSPENDED)
 
 
-def test_확인_없이_다음_날로_가면_종료_시각의_노쇼로_세고_정지한다(client):
-    mark_no_show(client, reserved_in_game(client))
-    assert reserve(client, 2).status_code == 200
+def test_사장님이_누르지_않으면_다음_날에도_세지_않고_정지하지_않는다(client):
+    reserved_in_game(client)
     move(client, "next_day")
-    assert penalty_of(client)["no_show_count"] == 2
-    assert until_of(client) == GAME.end_at + rules.SUSPENSION_PERIOD
+    assert penalty_of(client) == {
+        "no_show_count": 0,
+        "is_warned": False,
+        "suspended_until": None,
+        "suspension_count": 2,
+        "suspension_days": 30,
+    }
+    assert client.get("/api/reservations").json()["reservations"][0]["status"] == "reserved"
 
 
-def test_정지된_채로_일주일_전으로_돌아가면_0회이고_예약이_된다(client):
+def test_정지된_채로_일주일_전으로_돌아가면_0회이고_예약이_된다(app, client, scene_times):
     mark_no_show(client, reserved_in_game(client))
-    reserve(client, 2)
+    add_no_shows(app, client, scene_times["in_game"])
     move(client, "next_day")
     assert penalty_of(client)["suspended_until"] is not None
     move(client, "week_before")
@@ -77,7 +104,7 @@ def test_정지된_채로_일주일_전으로_돌아가면_0회이고_예약이_
         assert client.post(f"/api/reservations/{item['id']}/cancel").status_code == 200
     assert reserve(client, 2).status_code == 200
     move(client, "next_day")
-    assert penalty_of(client)["no_show_count"] == 1
+    assert penalty_of(client)["no_show_count"] == 0  # 새 예약은 사장님이 누르지 않았다
 
 
 def test_정지된_기기의_예약은_다른_거절보다_먼저_403이다(client, app):
@@ -131,9 +158,9 @@ def test_다른_기기의_노쇼와_미리_넣은_기록은_세지_않는다(cli
     assert penalty_of(client)["no_show_count"] == 0  # 미리 넣은 기록의 노쇼도 세지 않는다
 
 
-def test_초기화하면_0회이고_다시_예약할_수_있다(client):
+def test_초기화하면_0회이고_다시_예약할_수_있다(app, client, scene_times):
     mark_no_show(client, reserved_in_game(client))
-    reserve(client, 2)
+    add_no_shows(app, client, scene_times["in_game"])
     move(client, "next_day")
     assert penalty_of(client)["no_show_count"] == 2
     assert client.post("/api/demo/reset").status_code == 200

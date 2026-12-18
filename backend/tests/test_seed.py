@@ -59,7 +59,7 @@ def test_번호는_가게마다_1번부터_차례로_받는다():
 
 def test_장면마다_보이는_기록이_다르다(scene_times):
     def count(now):
-        return Counter(reservation_status(record, GAME, now).value for record in STATE.reservations)
+        return Counter(reservation_status(record, now).value for record in STATE.reservations)
 
     assert count(scene_times["day_before"]) == {"reserved": 74}
     assert count(scene_times["entry"]) == {"reserved": 58, "seated": 16}
@@ -67,4 +67,7 @@ def test_장면마다_보이는_기록이_다르다(scene_times):
     reserved = count(scene_times["in_game"])
     assert reserved["paid"] > 0 and reserved["seated"] > 0 and reserved["reserved"] == 7
 
-    assert count(scene_times["next_day"]) == {"paid": 67, "no_show": 7}
+    assert count(scene_times["next_day"]) == {
+        "paid": 67,
+        "reserved": 7,
+    }  # 오지 않은 손님도 사장님이 누르기 전에는 예약됨

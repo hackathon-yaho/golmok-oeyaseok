@@ -1,6 +1,7 @@
 """노쇼 벌칙: 예약의 노쇼를 세어 경고하고 정지한다.
 
 수는 따로 저장하지 않고 볼 때마다 `visit.now`로 센다. 앞 장면으로 돌아가면 그때의 수로 보인다.
+사장님이 노쇼로 처리한 예약만 센다.
 정지가 끝난 뒤 0부터 다시 세는 규칙은 시연의 시계가 8일을 넘지 않아 만들지 않았다.
 """
 
@@ -21,17 +22,14 @@ class Penalty:
 
 
 def no_show_times(visit: Visit) -> list[datetime]:
-    """이 기기의 노쇼가 생긴 시각. 이른 것이 앞에 온다. 팬이 취소한 예약은 없다."""
-    now, game = visit.now, visit.game
-    times = []
-    for item in visit.state.reservations:
-        if item.device_id != visit.device_id:
-            continue
-        if reservation_status(item, game, now) == ReservationStatus.NO_SHOW:
-            times.append(
-                item.no_show_at if item.no_show_at and item.no_show_at <= now else game.end_at
-            )
-    return sorted(times)
+    """이 기기의 노쇼를 사장님이 누른 시각. 이른 것이 앞에 온다. 팬이 취소한 예약은 없다."""
+    return sorted(
+        item.no_show_at
+        for item in visit.state.reservations
+        if item.device_id == visit.device_id
+        and item.no_show_at
+        and reservation_status(item, visit.now) == ReservationStatus.NO_SHOW
+    )
 
 
 def penalty_of(visit: Visit) -> Penalty:

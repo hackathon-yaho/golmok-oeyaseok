@@ -1,6 +1,5 @@
 """경기 날의 혼잡. 시연 자료에서 읽는다."""
 
-from app import rules
 from app.visitor import Visit
 
 # 혼잡을 보이는 순서
@@ -13,11 +12,3 @@ def game_day_congestion(visit: Visit) -> list[tuple[str, str]]:
         return []
     levels = ((place, visit.data.congestion_level(place, visit.now)) for place in PLACES)
     return [(place, level) for place, level in levels if level is not None]
-
-
-def is_paused(visit: Visit) -> bool:
-    """경기가 시작한 뒤 역이 붐벼 새 예약을 멈췄는지."""
-    return (
-        visit.now >= visit.game.start_at
-        and visit.data.congestion_level(rules.PAUSE_PLACE, visit.now) == rules.PAUSE_LEVEL
-    )

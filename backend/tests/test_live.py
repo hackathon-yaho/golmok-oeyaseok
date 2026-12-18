@@ -369,3 +369,13 @@ def test_자료의_경기가_재생_경기와_다르면_점수와_반응이_비�
     assert chat(client) == {"is_open": True, "messages": []}
     assert say(client, "그래도 쓸 수 있다").status_code == 200
     assert [m["text"] for m in chat(client)["messages"]] == ["그래도 쓸 수 있다"]
+
+
+def test_사장님이_노쇼로_처리한_기기는_팬이다(client):
+    offer(client, 2, 2, 1)
+    made = reserve(client, 3).json()
+    move(client, "in_game")
+    assert say(client).json()["name"] == "1번"  # 누르기 전에는 번호표 그대로다
+    no_show = client.post(f"/api/shops/s01/reservations/{made['id']}/no-show")
+    assert no_show.status_code == 200
+    assert say(client).json()["name"] == "팬"
