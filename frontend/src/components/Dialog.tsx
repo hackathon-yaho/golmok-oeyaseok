@@ -7,20 +7,25 @@ interface Props {
   children: ReactNode
 }
 
-/** 폰에서는 아래에서 올라오는 판, PC에서는 가운데 창이다. 그리는 동안 열려 있다. */
+/** 폰에서는 아래에서 올라오는 창, PC에서는 가운데 창이다. 그리는 동안 열려 있다. */
 export function Dialog({ title, onClose, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
   useEffect(() => {
     const dialog = ref.current
-    if (dialog && !dialog.open) dialog.showModal()
+    if (dialog && !dialog.open) {
+      dialog.showModal()
+      // 닫기 단추가 아니라 창에 초점을 둔다. 단추에 테두리가 생기지 않고 제목부터 읽힌다.
+      dialog.focus()
+    }
     return () => dialog?.close()
   }, [])
 
   return (
     <dialog
       ref={ref}
+      tabIndex={-1}
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault()
@@ -29,23 +34,23 @@ export function Dialog({ title, onClose, children }: Props) {
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
-      className="mx-auto mt-auto mb-0 max-h-[88dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-white text-ink open:animate-rise sm:my-auto sm:max-w-sm sm:rounded-2xl"
+      className="mx-auto mt-auto mb-2.5 max-h-[88dvh] w-[calc(100%-1.25rem)] max-w-[23.125rem] overflow-y-auto rounded-3xl bg-white text-[1.0625rem] whitespace-normal text-ink outline-0 open:animate-rise md:my-auto"
     >
-      <div className="safe-bottom">
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-white px-5 pt-4 pb-2">
-          <h2 id={titleId} className="text-xl font-bold">
+      <div className="px-6 pt-5 pb-5">
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <h2 id={titleId} className="text-xl leading-snug font-bold">
             {title}
           </h2>
           <button
             type="button"
             aria-label="닫기"
             onClick={onClose}
-            className="-mr-2 grid size-11 place-items-center rounded-lg text-muted hover:text-ink"
+            className="-mr-3 grid size-11 shrink-0 place-items-center text-muted hover:text-ink"
           >
             <CloseIcon />
           </button>
         </div>
-        <div className="px-5 pb-6">{children}</div>
+        {children}
       </div>
     </dialog>
   )

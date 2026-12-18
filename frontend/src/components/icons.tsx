@@ -7,7 +7,7 @@ function icon(children: ReactNode) {
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.8"
+        strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
@@ -68,30 +68,11 @@ export const FlowIcon = icon(
   </>,
 )
 
-export const ArrowIcon = icon(<path d="M5 12h14M13 6l6 6-6 6" />)
-export const CheckIcon = icon(<path d="M5 12.5l4.5 4.5L19 7" />)
 export const CloseIcon = icon(<path d="M6 6l12 12M18 6L6 18" />)
-export const PinIcon = icon(
-  <>
-    <path d="M12 21c4.5-5 7-8.3 7-11.5a7 7 0 1 0-14 0C5 12.7 7.5 16 12 21z" />
-    <circle cx="12" cy="9.5" r="2.3" />
-  </>,
-)
 export const CameraIcon = icon(
   <path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8h3v3H8zM13 8h3v3h-3zM8 13h3v3H8zM13 13h1.5M16 16v-1.5" />,
 )
 export const HomeIcon = icon(<path d="M4 11l8-7 8 7v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.5a.5.5 0 0 1-.5-.5z" />)
-export const StoreIcon = icon(
-  <>
-    <path d="M4.5 4h15L21 9.500H3z" />
-    <path d="M5 9.500V20h14V9.500M9.5 20v-5.500h5V20" />
-  </>,
-)
-export const ClockIcon = icon(
-  <>
-    <circle cx="12" cy="12" r="8.5" />
-    <path d="M12 7v5.300l3.5 2" />
-  </>,
-)
 export const BackIcon = icon(<path d="M15 5l-7 7 7 7" />)
+export const DownIcon = icon(<path d="M6 9l6 6 6-6" />)
 export const ChevronIcon = icon(<path d="M9 5l7 7-7 7" />)

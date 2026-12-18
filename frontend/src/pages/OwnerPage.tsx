@@ -1,9 +1,9 @@
 import { Link } from 'react-router'
 import { useShops } from '../api/queries'
 import type { Side } from '../api/types'
-import { SideFlag } from '../components/Matchup'
+import { ChevronIcon } from '../components/icons'
 import { Pending } from '../components/Notice'
-import { PageTitle } from '../components/ui'
+import { Band, PageTitle, SectionTitle } from '../components/ui'
 
 const SIDES: { side: Side; label: string }[] = [
   { side: 'home', label: '홈팀 구역' },
@@ -18,32 +18,30 @@ export function OwnerPage() {
   return (
     <>
       <PageTitle>어느 가게 사장님인가요?</PageTitle>
-      <div className="grid gap-8 md:grid-cols-2">
-        {SIDES.map(({ side, label }) => (
-          <section key={side}>
-            <h2>
-              <SideFlag side={side} className="text-lg">
-                {label}
-              </SideFlag>
-            </h2>
-            <ul className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-3">
-              {shops.data
-                .filter((shop) => shop.side === side)
-                .map((shop) => (
-                  <li key={shop.id}>
-                    <Link
-                      to={`/owner/${shop.id}`}
-                      className="flex h-full min-h-14 flex-col justify-center rounded-xl border border-rule bg-white px-4 py-2.5 transition-colors hover:border-grass"
-                    >
-                      <span className="text-lg leading-tight font-bold">{shop.name}</span>
-                      <span className="text-sm text-muted">{shop.category}</span>
-                    </Link>
-                  </li>
-                ))}
-            </ul>
-          </section>
-        ))}
-      </div>
+      {SIDES.map(({ side, label }, i) => (
+        <section key={side}>
+          {i > 0 && <Band />}
+          <SectionTitle>{label}</SectionTitle>
+          <ul className="mt-1">
+            {shops.data
+              .filter((shop) => shop.side === side)
+              .map((shop) => (
+                <li key={shop.id} className="border-rule not-first:border-t">
+                  <Link
+                    to={`/owner/${shop.id}`}
+                    className="-mx-6 flex min-h-17 items-center gap-3 px-6 py-3 transition-colors hover:bg-side"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold">{shop.name}</span>
+                      <span className="block text-[0.9375rem] text-muted">{shop.category}</span>
+                    </span>
+                    <ChevronIcon className="-mr-1 size-5 shrink-0 text-faint" />
+                  </Link>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))}
     </>
   )
 }

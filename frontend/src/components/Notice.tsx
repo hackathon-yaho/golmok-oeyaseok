@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Button } from './ui'
 
 export function Notice({ children }: { children: ReactNode }) {
-  return <div className="px-4 py-10 md:py-14 text-center text-muted">{children}</div>
+  return <div className="py-12 text-center text-muted">{children}</div>
 }
 
 interface QueryState {
@@ -16,7 +16,7 @@ export function Pending({ error, refetch }: QueryState) {
   return (
     <Notice>
       <p role="alert">{error.message}</p>
-      <Button tone="outline" className="mt-4" onClick={() => void refetch()}>
+      <Button tone="sub" className="mt-4" onClick={() => void refetch()}>
         다시 시도
       </Button>
     </Notice>

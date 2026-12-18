@@ -68,7 +68,7 @@ export function TourBar() {
   return (
     <section
       aria-label="따라 해 보기"
-      className="flex items-center gap-1 bg-line py-1 pr-1.5 pl-4 text-sm text-ink"
+      className="flex items-center gap-1 border-t border-rule bg-chalk py-1 pr-2 pl-6 text-sm"
     >
       <p className="min-w-0 flex-1 truncate" role={error ? 'alert' : undefined}>
         <strong className="mr-1.5 tabular-nums">
@@ -84,7 +84,7 @@ export function TourBar() {
           stop()
           void navigate('/')
         }}
-        className="min-h-11 shrink-0 px-2.5 font-bold underline underline-offset-4 disabled:opacity-50"
+        className="relative h-8 shrink-0 rounded-full bg-ink px-3.5 font-bold text-white after:absolute after:-inset-y-1.5 after:inset-x-0 disabled:bg-muted"
       >
         {isLast ? '마치기' : '다음 단계'}
       </button>
@@ -92,7 +92,7 @@ export function TourBar() {
         type="button"
         aria-label="따라 해 보기 그만두기"
         onClick={stop}
-        className="grid size-10 shrink-0 place-items-center"
+        className="grid size-11 shrink-0 place-items-center"
       >
         <CloseIcon className="size-4" />
       </button>

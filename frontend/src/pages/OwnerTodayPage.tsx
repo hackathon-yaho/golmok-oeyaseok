@@ -14,11 +14,11 @@ import { CameraIcon } from '../components/icons'
 import { Matchup } from '../components/Matchup'
 import { Notice, Pending } from '../components/Notice'
 import {
+  Band,
   Button,
   Choice,
   ErrorText,
   PageTitle,
-  Panel,
   SectionTitle,
   Stepper,
   Tag,
@@ -29,14 +29,14 @@ const QrReader = lazy(() => import('../components/QrReader'))
 
 type AnyGuest = ReservationGuest | AssignmentGuest
 
-const STATUS: Record<AnyGuest['status'], { label: string; tone: 'plain' | 'good' | 'line' }> = {
-  reserved: { label: '예약됨', tone: 'line' },
-  assigned: { label: '오는 중', tone: 'line' },
-  seated: { label: '앉음', tone: 'good' },
-  paid: { label: '결제함', tone: 'good' },
-  canceled: { label: '취소함', tone: 'plain' },
-  no_show: { label: '오지 않음', tone: 'plain' },
-  released: { label: '자리 풀림', tone: 'plain' },
+const STATUS: Record<AnyGuest['status'], string> = {
+  reserved: '예약됨',
+  assigned: '오는 중',
+  seated: '앉음',
+  paid: '결제함',
+  canceled: '취소함',
+  no_show: '오지 않음',
+  released: '자리 풀림',
 }
 
 function guestName(guest: AnyGuest): string {
@@ -55,7 +55,7 @@ export function OwnerTodayPage() {
     return (
       <>
         <PageTitle>오늘 손님</PageTitle>
-        <Notice>오늘은 경기가 없습니다.</Notice>
+        <Notice>오늘은 경기가 없어요.</Notice>
       </>
     )
   }
@@ -65,44 +65,39 @@ export function OwnerTodayPage() {
     <>
       <PageTitle
         aside={
-          <p className="text-muted">
-            {formatDateTime(game.start_at)} <Matchup game={game} />
+          <p>
+            <Matchup game={game} />, {formatDateTime(game.start_at)}
           </p>
         }
       >
         오늘 손님
       </PageTitle>
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <div>
-          <Choice
-            legend="손님 목록"
-            name="guest-kind"
-            options={[
-              { value: 'reservations', label: `예약 손님 ${reservations.length}` },
-              { value: 'assignments', label: `바로 온 손님 ${assignments.length}` },
-            ]}
-            value={kind}
-            onChange={setKind}
-          />
-          <Panel className="mt-3">
-            {guests.length === 0 ? (
-              <Notice>
-                {kind === 'reservations' ? '오늘 예약이 없습니다.' : '아직 바로 온 손님이 없습니다.'}
-              </Notice>
-            ) : (
-              <ul>
-                {guests.map((guest) => (
-                  <GuestRow key={guest.id} shopId={shopId} kind={kind} guest={guest} />
-                ))}
-              </ul>
-            )}
-          </Panel>
-        </div>
-        <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2 xl:grid-cols-1">
-          <CodeEntry key={kind} shopId={shopId} kind={kind} />
-          <Vacancy shopId={shopId} gameId={game.id} today={today.data} />
-        </div>
-      </div>
+      <Choice
+        isTab
+        legend="손님 목록"
+        name="guest-kind"
+        options={[
+          { value: 'reservations', label: `예약 손님 ${reservations.length}` },
+          { value: 'assignments', label: `바로 온 손님 ${assignments.length}` },
+        ]}
+        value={kind}
+        onChange={setKind}
+      />
+      {guests.length === 0 ? (
+        <Notice>
+          {kind === 'reservations' ? '오늘 예약이 없어요.' : '아직 바로 온 손님이 없어요.'}
+        </Notice>
+      ) : (
+        <ul>
+          {guests.map((guest) => (
+            <GuestRow key={guest.id} shopId={shopId} kind={kind} guest={guest} />
+          ))}
+        </ul>
+      )}
+      <Band />
+      <CodeEntry key={kind} shopId={shopId} kind={kind} />
+      <Band />
+      <Vacancy shopId={shopId} gameId={game.id} today={today.data} />
     </>
   )
 }
@@ -116,39 +111,40 @@ interface GuestProps<G extends AnyGuest = AnyGuest> {
 function GuestRow({ shopId, kind, guest }: GuestProps) {
   const checkIn = useCheckIn(shopId, kind)
   const [dialog, setDialog] = useState<'pay' | 'cancel'>()
-  const { label, tone } = STATUS[guest.status]
+  const isWaiting = guest.status === 'reserved' || guest.status === 'assigned'
 
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 border-rule px-4 py-3 not-first:border-t sm:px-5 md:grid-cols-[minmax(0,1fr)_auto_16rem] md:py-3">
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 border-rule py-3.5 not-first:border-t">
       <div>
-        <p className="truncate text-[1.0625rem] font-bold">{guestName(guest)}</p>
-        <p className="text-sm text-muted">
+        <p className="truncate font-semibold">{guestName(guest)}</p>
+        <p className="text-[0.9375rem] text-muted">
           {guest.party_size}명{'nickname' in guest && `, ${guest.seat_size}인석, ${guest.code}`}
         </p>
       </div>
-      <Tag tone={tone}>{label}</Tag>
-      <div className="col-span-2 flex items-center gap-2 empty:hidden md:col-span-1 md:justify-end md:empty:flex">
+      <Tag isStrong={isWaiting}>{STATUS[guest.status]}</Tag>
+      <div className="col-span-2 flex items-center gap-2 empty:hidden">
         {guest.food_amount !== null && (
-          <p>
-            <span className="text-muted">결제액</span> <strong>{formatWon(guest.food_amount)}</strong>
+          <p className="text-[0.9375rem] text-muted">
+            음식값 <strong className="text-ink">{formatWon(guest.food_amount)}</strong>
           </p>
         )}
         {guest.can_check_in && (
           <Button
+            tone="small"
             disabled={checkIn.isPending}
             onClick={() => checkIn.mutate({ id: guest.id })}
-            className="flex-1 md:flex-none"
+            className="flex-1"
           >
             {kind === 'reservations' ? '입장 확인' : '도착 확인'}
           </Button>
         )}
         {guest.can_pay && (
-          <Button onClick={() => setDialog('pay')} className="flex-1 md:flex-none">
+          <Button tone="small" onClick={() => setDialog('pay')} className="flex-1">
             음식값 넣기
           </Button>
         )}
         {guest.can_cancel && (
-          <Button tone="outline" onClick={() => setDialog('cancel')}>
+          <Button tone="small" onClick={() => setDialog('cancel')}>
             오지 않음
           </Button>
         )}
@@ -187,10 +183,10 @@ function PayDialog({ shopId, kind, guest, onClose }: GuestProps & { onClose: () 
   return (
     <Dialog title={`${guestName(guest)} 음식값`} onClose={onClose}>
       <form onSubmit={submit}>
-        <label htmlFor={amountId} className="text-muted">
+        <label htmlFor={amountId} className="text-[0.9375rem] text-soft">
           {guest.party_size}명이 먹은 금액을 넣어 주세요.
         </label>
-        <div className="mt-2 flex items-center gap-2">
+        <div className="mt-3 flex items-center gap-2">
           <input
             id={amountId}
             required
@@ -201,7 +197,7 @@ function PayDialog({ shopId, kind, guest, onClose }: GuestProps & { onClose: () 
             autoComplete="off"
             value={amount}
             onChange={(event) => setAmount(event.target.value.replace(/\D/g, ''))}
-            className="min-h-14 w-full min-w-0 flex-1 rounded-lg border border-rule px-4 text-right text-2xl font-bold tabular-nums"
+            className="field flex-1 text-right text-2xl font-bold"
           />
           <span className="text-lg font-semibold">원</span>
         </div>
@@ -218,17 +214,16 @@ function CancelDialog({ shopId, kind, guest, onClose }: GuestProps & { onClose: 
   const cancel = useCancelGuest(shopId, kind)
   return (
     <Dialog title="오지 않은 손님인가요?" onClose={onClose}>
-      <p className="text-muted">
-        {guestName(guest)} {guest.party_size}명의 자리를 비웁니다. 비운 자리는 빈자리에 더해져 다른
-        손님이 앉을 수 있습니다.
+      <p className="text-[0.9375rem] text-soft">
+        {guestName(guest)} {guest.party_size}명의 자리를 비워요. 비운 자리는 빈자리에 더해져 다른
+        손님이 앉을 수 있어요.
       </p>
       <ErrorText error={cancel.error} />
       <div className="mt-5 grid grid-cols-2 gap-2">
-        <Button tone="outline" onClick={onClose}>
+        <Button tone="sub" onClick={onClose}>
           더 기다리기
         </Button>
         <Button
-          tone="danger"
           disabled={cancel.isPending}
           onClick={() => cancel.mutate(guest.id, { onSuccess: onClose })}
         >
@@ -252,8 +247,8 @@ function CodeEntry({ shopId, kind }: { shopId: string; kind: GuestKind }) {
   }
 
   return (
-    <Panel className="p-4 md:p-5">
-      <label htmlFor={codeId} className="text-lg font-bold">
+    <section>
+      <label htmlFor={codeId} className="text-[0.9375rem] font-semibold text-soft">
         {isReservation ? '예약 코드로 확인' : '배정 코드로 확인'}
       </label>
       <form
@@ -270,21 +265,21 @@ function CodeEntry({ shopId, kind }: { shopId: string; kind: GuestKind }) {
           autoCapitalize="characters"
           value={code}
           onChange={(event) => setCode(event.target.value)}
-          className="min-h-12 w-full min-w-0 flex-1 rounded-lg border border-rule px-4 text-lg font-bold uppercase"
+          className="field flex-1 text-xl font-bold tracking-[0.08em] uppercase"
         />
-        <Button type="submit" tone="outline" disabled={checkIn.isPending}>
+        <Button type="submit" tone="sub" disabled={checkIn.isPending} className="shrink-0">
           확인
         </Button>
       </form>
       {isReservation && camera !== 'open' && (
-        <Button tone="outline" onClick={() => setCamera('open')} className="mt-2 w-full">
+        <Button onClick={() => setCamera('open')} className="mt-2 w-full">
           <CameraIcon className="size-5" />
           QR 읽기
         </Button>
       )}
       {camera === 'open' && (
         <div className="mt-3">
-          <div className="overflow-hidden rounded-lg">
+          <div className="overflow-hidden rounded-xl">
             <Suspense fallback={<Notice>카메라를 여는 중</Notice>}>
               <QrReader
                 onRead={(value) => {
@@ -295,23 +290,23 @@ function CodeEntry({ shopId, kind }: { shopId: string; kind: GuestKind }) {
               />
             </Suspense>
           </div>
-          <Button tone="outline" onClick={() => setCamera('closed')} className="mt-2 w-full">
+          <Button tone="sub" onClick={() => setCamera('closed')} className="mt-2 w-full">
             카메라 닫기
           </Button>
         </div>
       )}
       {camera === 'failed' && (
-        <p role="alert" className="mt-2 text-sm text-muted">
-          카메라를 쓸 수 없습니다. 코드를 넣거나 목록에서 확인해 주세요.
+        <p role="alert" className="mt-2.5 text-[0.9375rem] text-soft">
+          카메라를 쓸 수 없어요. 코드를 넣거나 목록에서 확인해 주세요.
         </p>
       )}
       {checkIn.data && (
-        <p role="status" className="mt-2 text-sm font-medium text-grass-dark">
-          {guestName(checkIn.data)} {checkIn.data.party_size}명을 확인했습니다.
+        <p role="status" className="mt-2.5 font-semibold">
+          {guestName(checkIn.data)} {checkIn.data.party_size}명을 확인했어요.
         </p>
       )}
       <ErrorText error={checkIn.error} />
-    </Panel>
+    </section>
   )
 }
 
@@ -328,12 +323,12 @@ function Vacancy({ shopId, gameId, today }: VacancyProps) {
   const isChanged = draft !== undefined && draft !== today.vacancy
 
   return (
-    <Panel className="p-4 md:p-5">
+    <section>
       <SectionTitle>지금 빈자리</SectionTitle>
       <p className="mt-1 text-[0.9375rem] text-muted">
-        예약된 자리를 빼고 더 앉을 수 있는 인원입니다.
+        예약된 자리는 빼고 더 앉을 수 있는 인원이에요.
       </p>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-3 flex items-center justify-between gap-3">
         <Stepper
           label="빈자리"
           unit="명"
@@ -342,7 +337,7 @@ function Vacancy({ shopId, gameId, today }: VacancyProps) {
           onChange={setDraft}
         />
         <Button
-          tone={isChanged ? 'primary' : 'outline'}
+          tone={isChanged ? 'primary' : 'sub'}
           disabled={!isChanged || save.isPending}
           onClick={() => save.mutate(value, { onSuccess: () => setDraft(undefined) })}
         >
@@ -350,6 +345,6 @@ function Vacancy({ shopId, gameId, today }: VacancyProps) {
         </Button>
       </div>
       <ErrorText error={save.error} />
-    </Panel>
+    </section>
   )
 }

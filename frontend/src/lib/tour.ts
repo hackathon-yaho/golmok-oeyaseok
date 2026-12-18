@@ -17,7 +17,7 @@ export const TOUR: TourStep[] = [
   {
     role: '사장님',
     scene: 'week_before',
-    title: '넘칠 인원을 보고 자리를 내놓습니다',
+    title: '넘칠 인원을 보고 자리를 내놓아요',
     word: '내놓기',
     short: '예보 보고 자리 내놓기',
     path: '/owner',
@@ -25,7 +25,7 @@ export const TOUR: TourStep[] = [
   {
     role: '팬',
     scene: 'week_before',
-    title: '응원하는 팀의 구역에서 가게를 골라 예약합니다',
+    title: '응원하는 팀의 구역에서 가게를 골라 예약해요',
     word: '예약',
     short: '가게 골라 예약하기',
     path: '/fan',
@@ -33,7 +33,7 @@ export const TOUR: TourStep[] = [
   {
     role: '사장님',
     scene: 'entry',
-    title: '예약한 손님의 입장을 확인하고 음식값을 넣습니다',
+    title: '예약한 손님의 입장을 확인하고 음식값을 넣어요',
     word: '입장',
     short: '입장 확인, 음식값 넣기',
     path: '/owner',
@@ -41,7 +41,7 @@ export const TOUR: TourStep[] = [
   {
     role: '관중',
     scene: 'eighth_inning',
-    title: '일행 수를 넣고 바로 앉을 가게를 받습니다',
+    title: '일행 수를 넣고 바로 앉을 가게를 받아요',
     word: '바로 앉기',
     short: '바로 앉을 가게 받기',
     path: '/fan/walk-in',
@@ -49,7 +49,7 @@ export const TOUR: TourStep[] = [
   {
     role: '서울시',
     scene: 'next_day',
-    title: '가게마다 쌓인 착석과 결제를 리포트로 봅니다',
+    title: '가게마다 쌓인 착석과 결제를 리포트로 봐요',
     word: '리포트',
     short: '경기 리포트 보기',
     path: '/city',

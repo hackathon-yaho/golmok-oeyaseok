@@ -17,19 +17,19 @@ export function ResetDialog({ title, keepLabel, onKeep, onReset, onClose }: Prop
   const reset = useResetDemo()
   return (
     <Dialog title={title} onClose={onClose}>
-      <p className="text-muted">
-        지금까지 만든 예약과 기록, 넣은 메일 주소를 지우고 일주일 전으로 돌아갑니다.
+      <p className="text-[0.9375rem] text-soft">
+        예약과 내놓은 자리, 메일 주소가 모두 지워지고 일주일 전으로 돌아가요.
       </p>
       <ErrorText error={reset.error} />
-      <div className="mt-5 grid grid-cols-2 gap-2">
-        <Button tone="outline" onClick={onKeep}>
-          {keepLabel}
-        </Button>
+      <div className="mt-5 grid gap-2">
         <Button
           disabled={reset.isPending}
           onClick={() => reset.mutate(undefined, { onSuccess: onReset })}
         >
           처음으로 되돌리기
+        </Button>
+        <Button tone="sub" onClick={onKeep}>
+          {keepLabel}
         </Button>
       </div>
     </Dialog>

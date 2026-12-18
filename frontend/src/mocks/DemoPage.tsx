@@ -8,7 +8,7 @@ import { demoSteps, type DemoStep } from './script'
 const PHONE = { width: 375, height: 740 }
 const PC_WIDTH = 1180
 const GAP = 24
-const IDLE = '재생을 누르면 예약부터 리포트까지 보여 줍니다. 두 화면을 직접 눌러도 서로 바로 바뀝니다.'
+const IDLE = '재생을 누르면 예약부터 리포트까지 보여 줘요. 두 화면을 직접 눌러도 서로 바로 바뀌어요.'
 
 /**
  * 팬의 폰과 사장님 PC를 나란히 놓고 흐름을 보는 화면. `npm run dev:mock`에서만 열린다.
@@ -105,9 +105,9 @@ function Theater({ steps }: { steps: DemoStep[] }) {
   )
 
   return (
-    <div className="on-fence flex h-dvh flex-col bg-fence-deep text-white">
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b-4 border-line px-4 py-2.5 lg:px-6">
-        <p className="font-sign text-xl lg:text-2xl">골목 외야석</p>
+    <div className="flex h-dvh flex-col bg-chalk-deep">
+      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-rule bg-white px-4 py-2.5 lg:px-6">
+        <p className="text-xl font-bold tracking-tight">골목 외야석</p>
         <ol className="order-last grid w-full auto-cols-fr grid-flow-col gap-1 lg:order-none lg:w-auto lg:flex-1">
           {steps.map(({ when, title }, i) => (
             <li key={title}>
@@ -115,7 +115,7 @@ function Theater({ steps }: { steps: DemoStep[] }) {
                 type="button"
                 aria-current={i === index ? 'step' : undefined}
                 onClick={() => void jump(i)}
-                className="min-h-11 w-full rounded-md bg-white/8 px-2 py-1 text-left leading-tight transition-colors hover:bg-white/15 aria-[current=step]:bg-line aria-[current=step]:text-ink"
+                className="min-h-11 w-full rounded-lg px-3 py-1 text-left leading-tight transition-colors not-aria-[current=step]:hover:bg-chalk aria-[current=step]:bg-ink aria-[current=step]:text-white"
               >
                 <span className="block text-xs opacity-75 max-lg:hidden">{when}</span>
                 <span className="text-[0.8125rem] font-semibold lg:text-[0.9375rem]">{title}</span>
@@ -125,11 +125,11 @@ function Theater({ steps }: { steps: DemoStep[] }) {
         </ol>
         <div className="ml-auto flex gap-2">
           {playing !== 'idle' && (
-            <Button tone="onFence" onClick={togglePause} className="min-h-11 px-4">
+            <Button tone="sub" onClick={togglePause}>
               {playing === 'paused' ? '이어서' : '잠깐 멈춤'}
             </Button>
           )}
-          <Button tone="accent" onClick={() => void play()} className="min-h-11 px-4">
+          <Button onClick={() => void play()}>
             {playing === 'idle' ? '재생' : '처음부터'}
           </Button>
         </div>
@@ -230,10 +230,10 @@ function Device({ ref, name, src, label, width, height, scale, isHidden, isDimme
       aria-label={label}
       className={`transition-opacity duration-300 ${isHidden ? 'hidden' : ''} ${isDimmed ? 'opacity-55' : ''}`}
     >
-      <h2 className="h-8 truncate text-center font-semibold text-white/90">{label}</h2>
+      <h2 className="h-8 truncate text-center font-semibold text-soft">{label}</h2>
       {/* hidden이면 안쪽 화면을 내릴 때 이 틀까지 함께 밀려 아래가 빈다. */}
       <div
-        className={`overflow-clip bg-chalk ring-4 transition-shadow ${isDimmed ? 'ring-white/15' : 'ring-line'} ${className}`}
+        className={`overflow-clip ${className}`}
         style={{ width: width * scale, height }}
       >
         <iframe
@@ -257,7 +257,7 @@ function FingerMark({ x, y, isPressed }: Finger) {
       style={{ transform: `translate(${x}px, ${y}px)` }}
     >
       <div
-        className={`-mt-5 -ml-5 size-10 rounded-full border-4 border-stitch bg-stitch/25 transition-transform duration-150 ${isPressed ? 'scale-60 bg-stitch/60' : ''}`}
+        className={`-mt-5 -ml-5 size-10 rounded-full border-4 border-ink bg-ink/20 transition-transform duration-150 ${isPressed ? 'scale-60 bg-ink/60' : ''}`}
       />
     </div>
   )

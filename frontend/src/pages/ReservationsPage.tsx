@@ -1,23 +1,22 @@
 import { QRCodeSVG } from 'qrcode.react'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { useCancelReservation, useReservations } from '../api/queries'
 import type { Reservation, ReservationStatus } from '../api/types'
 import { Dialog } from '../components/Dialog'
-import { PinIcon, TicketIcon } from '../components/icons'
-import { Matchup } from '../components/Matchup'
+import { Matchup, TeamLogos } from '../components/Matchup'
 import { Pending } from '../components/Notice'
 import { PenaltyNotice } from '../components/PenaltyNotice'
-import { Button, ErrorText, Panel, Tag } from '../components/ui'
+import { Button, Empty, ErrorText, Stat, Tag } from '../components/ui'
 import { buttonClass } from '../lib/button'
 import { formatDateTime, teamOf } from '../lib/format'
 
-const STATUS: Record<ReservationStatus, { label: string; tone: 'good' | 'plain' | 'line' }> = {
-  reserved: { label: '예약됨', tone: 'line' },
-  seated: { label: '입장함', tone: 'good' },
-  paid: { label: '결제함', tone: 'good' },
-  canceled: { label: '취소함', tone: 'plain' },
-  no_show: { label: '오지 않음', tone: 'plain' },
+const STATUS: Record<ReservationStatus, string> = {
+  reserved: '예약됨',
+  seated: '입장함',
+  paid: '결제함',
+  canceled: '취소함',
+  no_show: '오지 않음',
 }
 
 /** S-05 내 예약 */
@@ -34,22 +33,21 @@ export function ReservationsPage() {
     <>
       <PenaltyNotice />
       {state?.isNew && reservations.at(-1)?.status === 'reserved' && (
-        <p role="status" className="mb-3 font-semibold text-grass-dark">
-          예약했습니다.
+        <p role="status" className="mb-5 rounded-xl bg-ink px-4 py-3 font-semibold text-white">
+          예약했어요
         </p>
       )}
       {reservations.length === 0 ? (
-        <Panel className="px-5 py-9 md:py-12 text-center">
-          <TicketIcon className="mx-auto mb-3 size-10 text-muted/60" />
-          <p className="text-muted">아직 예약이 없습니다.</p>
-          <Link to="/fan" className={buttonClass('primary', 'mt-4')}>
+        <Empty title="아직 예약이 없어요">
+          <p>매진된 경기를 골라 자리를 잡아 보세요</p>
+          <Link to="/fan" className={buttonClass('primary', 'mt-6 w-full')}>
             자리 예약하기
           </Link>
-        </Panel>
+        </Empty>
       ) : (
-        <ul className="grid gap-5">
+        <ul>
           {reservations.toReversed().map((reservation) => (
-            <li key={reservation.id}>
+            <li key={reservation.id} className="border-rule py-5 first:pt-1 not-first:border-t">
               {reservation.status === 'reserved' ? (
                 <Ticket reservation={reservation} onCancel={() => setCancelingId(reservation.id)} />
               ) : (
@@ -66,52 +64,51 @@ export function ReservationsPage() {
   )
 }
 
-/** 입장권. 아래쪽 조각에 QR과 예약 코드가 있다. */
+/** 입장권. 가게에 보여 줄 QR과 코드를 맨 위에 크게 둔다. */
 function Ticket({ reservation, onCancel }: { reservation: Reservation; onCancel: () => void }) {
   const { game, shop } = reservation
   return (
-    <article className="overflow-hidden rounded-2xl border border-fence">
-      <div className="bg-fence p-4 md:p-5 text-white">
-        <div className="flex items-start justify-between gap-3 text-white/85">
-          <div>
-            <p>{formatDateTime(game.start_at)}</p>
-            <Matchup game={game} />
-          </div>
-          <Tag tone={STATUS.reserved.tone}>{STATUS.reserved.label}</Tag>
+    <article>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-xl leading-snug font-bold">{shop.name}</h2>
+        <Tag isStrong>{STATUS.reserved}</Tag>
+      </div>
+      <p className="mt-0.5 text-soft">가게에 들어갈 때 이 QR을 보여 주세요</p>
+      <div className="my-5 flex items-center gap-5">
+        <QRCodeSVG
+          value={reservation.qr_value}
+          size={168}
+          fgColor="#1a1a1a"
+          title="입장 QR"
+          className="shrink-0"
+        />
+        <div className="min-w-0">
+          <p className="text-lg leading-snug font-bold">
+            {reservation.nickname} {reservation.party_size}명
+          </p>
+          <p className="mt-2 text-sm text-muted">예약 코드</p>
+          <p className="text-xl font-bold tracking-[0.08em]">{reservation.code}</p>
         </div>
-        <h2 className="mt-2 font-sign text-3xl leading-tight">{shop.name}</h2>
-        <p className="mt-1 flex items-center gap-1 text-white/85">
-          <PinIcon className="size-4 shrink-0" />
-          {shop.address}
-        </p>
-        <dl className="mt-3 grid grid-cols-3 gap-x-4">
-          <Fact label="구역">{teamOf(game, shop.side)}</Fact>
-          <Fact label="일행">{reservation.party_size}명</Fact>
-          <Fact label="좌석">{reservation.seat_size}인석</Fact>
-        </dl>
       </div>
-      <div className="flex flex-col items-center border-t-3 border-dashed border-line bg-white p-4 md:p-5 text-center">
-        <p className="mb-1 font-semibold">가게에서 이 QR을 보여 주세요</p>
-        <QRCodeSVG value={reservation.qr_value} size={164} marginSize={2} title="입장 QR" />
-        <p className="mt-1 text-sm text-muted">예약 코드</p>
-        <p className="font-sign text-3xl tracking-wide">{reservation.code}</p>
-        <p className="mt-1 text-sm text-muted">{reservation.nickname} 님</p>
-        {reservation.can_cancel && (
-          <Button tone="outline" onClick={onCancel} className="mt-3 w-full">
-            예약 취소
-          </Button>
-        )}
-      </div>
+      <dl>
+        <Stat label="경기">
+          <Matchup game={game} />
+        </Stat>
+        <Stat label="시작">{formatDateTime(game.start_at)}</Stat>
+        <Stat label="위치">{shop.address}</Stat>
+        <Stat label="구역">{teamOf(game, shop.side)}</Stat>
+        <Stat label="자리">{reservation.seat_size}인석</Stat>
+      </dl>
+      {reservation.can_cancel && (
+        <button
+          type="button"
+          onClick={onCancel}
+          className="mt-3 min-h-11 w-full text-[0.9375rem] font-medium text-soft underline decoration-faint underline-offset-4 hover:text-ink"
+        >
+          예약 취소
+        </button>
+      )}
     </article>
-  )
-}
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div>
-      <dt className="text-sm text-white/75">{label}</dt>
-      <dd className="text-lg font-bold">{children}</dd>
-    </div>
   )
 }
 
@@ -119,18 +116,19 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 function PastReservation({ reservation }: { reservation: Reservation }) {
   const { game, shop, status } = reservation
   return (
-    <Panel className="p-4 md:p-5">
-      <div className="flex items-start justify-between gap-3">
-        <h2 className="text-lg font-bold">{shop.name}</h2>
-        <Tag tone={STATUS[status].tone}>{STATUS[status].label}</Tag>
+    <article className="flex items-center gap-3">
+      <TeamLogos game={game} />
+      <div className="min-w-0 flex-1">
+        <h2 className="font-semibold">{shop.name}</h2>
+        <p className="text-[0.9375rem] text-muted">
+          <Matchup game={game} />, {formatDateTime(game.start_at)}
+        </p>
+        <p className="text-[0.9375rem] text-muted">
+          {reservation.party_size}명, {reservation.seat_size}인석, {reservation.code}
+        </p>
       </div>
-      <p className="mt-1 text-muted">
-        {formatDateTime(game.start_at)} <Matchup game={game} />
-      </p>
-      <p className="mt-1 text-muted">
-        {reservation.party_size}명, {reservation.seat_size}인석, 예약 코드 {reservation.code}
-      </p>
-    </Panel>
+      <Tag>{STATUS[status]}</Tag>
+    </article>
   )
 }
 
@@ -138,16 +136,15 @@ function CancelDialog({ reservation, onClose }: { reservation: Reservation; onCl
   const cancel = useCancelReservation()
   return (
     <Dialog title="예약을 취소할까요?" onClose={onClose}>
-      <p className="text-muted">
-        {reservation.shop.name}의 {reservation.party_size}명 자리를 비웁니다.
+      <p className="text-[0.9375rem] text-soft">
+        {reservation.shop.name}의 {reservation.party_size}명 자리를 다른 손님이 예약할 수 있게 돼요.
       </p>
       <ErrorText error={cancel.error} />
       <div className="mt-5 grid grid-cols-2 gap-2">
-        <Button tone="outline" onClick={onClose}>
+        <Button tone="sub" onClick={onClose}>
           그대로 두기
         </Button>
         <Button
-          tone="danger"
           disabled={cancel.isPending}
           onClick={() => cancel.mutate(reservation.id, { onSuccess: onClose })}
         >

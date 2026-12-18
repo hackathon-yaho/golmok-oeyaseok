@@ -4,7 +4,7 @@ import { useShopReports } from '../api/queries'
 import { MailBox } from '../components/MailBox'
 import { Pending } from '../components/Notice'
 import { GamePicker, ReportSummary } from '../components/Report'
-import { PageTitle, Panel } from '../components/ui'
+import { Band, Empty, PageTitle } from '../components/ui'
 
 /** S-11 내 가게 리포트 */
 export function OwnerReportPage() {
@@ -18,26 +18,22 @@ export function OwnerReportPage() {
   return (
     <>
       <PageTitle>내 가게 리포트</PageTitle>
-      <div className="grid grid-cols-1 gap-6">
-        {report ? (
-          <>
-            <GamePicker
-              games={reports.data.map(({ game }) => game)}
-              value={report.game.id}
-              onChange={setGameId}
-            />
+      {report ? (
+        <>
+          <GamePicker
+            games={reports.data.map(({ game }) => game)}
+            value={report.game.id}
+            onChange={setGameId}
+          />
+          <div className="mt-6">
             <ReportSummary numbers={report.numbers} />
-          </>
-        ) : (
-          <Panel className="px-5 py-9 md:py-12 text-center text-muted">
-            아직 나온 리포트가 없습니다. 경기 다음 날부터 볼 수 있습니다.
-          </Panel>
-        )}
-        <MailBox
-          shopId={shopId}
-          description="새 예보가 나올 때와 경기 다음 날 리포트가 나올 때 보냅니다."
-        />
-      </div>
+          </div>
+        </>
+      ) : (
+        <Empty title="리포트는 경기 다음 날 나와요">여기서 손님과 음식값을 볼 수 있어요</Empty>
+      )}
+      <Band />
+      <MailBox shopId={shopId} description="새 예보와 경기 다음 날 리포트를 보내 드려요." />
     </>
   )
 }

@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Forecast, GameRef } from '../api/types'
 import { formatDateTime, formatNumber } from '../lib/format'
-import { CrowdDots } from './CrowdDots'
-import { Matchup } from './Matchup'
-import { Panel, Tag } from './ui'
+import { Matchup, TeamLogos } from './Matchup'
 
 interface Props {
   game: GameRef
@@ -14,30 +12,35 @@ interface Props {
 /** 외야석이 열린 경기. 팬과 사장님 화면이 함께 쓴다. */
 export function ReplayBoard({ game, forecast, children }: Props) {
   return (
-    <Panel className="p-5 md:p-6">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-muted">{formatDateTime(game.start_at)}</p>
-        <Tag tone="good">외야석 열림</Tag>
+    <section>
+      <div className="flex items-center gap-3">
+        <TeamLogos game={game} />
+        <div>
+          <h2 className="text-lg leading-snug font-bold">
+            <Matchup game={game} />
+          </h2>
+          <p className="text-[0.9375rem] text-muted">{formatDateTime(game.start_at)}</p>
+        </div>
       </div>
-      <h2 className="mt-0.5 text-2xl font-bold">
-        <Matchup game={game} />
-      </h2>
-      {forecast?.is_overflow && (
-        <>
-          <p className="mt-4">
-            <strong className="text-lg text-grass-dark">{formatNumber(forecast.overflow)}명</strong>이
-            표를 못 구할 것으로 보입니다
-          </p>
-          <div className="mt-3">
-            <CrowdDots forecast={forecast} />
-          </div>
-          <p className="mt-2 flex justify-between text-sm text-muted">
-            <span>예상 관중 {formatNumber(forecast.attendance)}명</span>
-            <span>점 하나에 100명</span>
-          </p>
-        </>
-      )}
-      <div className="mt-5">{children}</div>
-    </Panel>
+      {forecast?.is_overflow && <Overflow forecast={forecast} />}
+      <div className="mt-6">{children}</div>
+    </section>
+  )
+}
+
+/** 구장에 들어가는 사람과 넘치는 사람을 길이로 견준다. */
+function Overflow({ forecast }: { forecast: Forecast }) {
+  const inside = forecast.attendance - forecast.overflow
+  return (
+    <div className="mt-5">
+      <div aria-hidden="true" className="flex h-16 gap-[3px]">
+        <span className="rounded bg-chalk-deep" style={{ flex: inside }} />
+        <span className="rounded bg-ink" style={{ flex: forecast.overflow }} />
+      </div>
+      <p className="mt-2.5 flex justify-between text-[0.9375rem] text-muted">
+        <span>구장에 {formatNumber(inside)}명</span>
+        <strong className="text-ink">못 들어가는 {formatNumber(forecast.overflow)}명</strong>
+      </p>
+    </div>
   )
 }

@@ -4,17 +4,40 @@ import { formatDateTime } from '../lib/format'
 import { SCENES } from '../lib/scenes'
 import { useTour } from '../lib/tour'
 import { Dialog } from './Dialog'
-import { ClockIcon } from './icons'
-import { Matchup } from './Matchup'
+import { DownIcon } from './icons'
 import { ResetDialog } from './ResetDialog'
-import { ErrorText } from './ui'
+import { Button, ErrorText, Stat } from './ui'
 
-/**
- * S-02 시연 띠. 장면을 옮기면 시계가 그 시각으로 바뀐다.
- * PC에서는 화면 옆의 빈 자리에 늘 펼쳐 두고, 폰에서는 위쪽 단추(ClockButton)로 연다.
- * 글자색은 놓인 바탕을 따른다.
- */
-export function DemoPanel({ title, onMoved }: { title?: string; onMoved?: () => void }) {
+/** S-02 시연 띠. 지금 장면과 시각을 늘 보이고, 누르면 장면을 옮기는 창이 열린다. */
+export function ClockStrip() {
+  const { data: demo } = useDemo()
+  const [isOpen, setIsOpen] = useState(false)
+  if (!demo) return null
+  return (
+    <section aria-label="시연 시계" className="on-ink bg-ink px-5 text-[0.8125rem] text-white">
+      <button
+        type="button"
+        aria-label="시간 옮기기"
+        onClick={() => setIsOpen(true)}
+        className="flex min-h-10 items-center gap-2 whitespace-nowrap"
+      >
+        <b>{SCENES.find(({ id }) => id === demo.scene)?.label}</b>
+        <time dateTime={demo.now} className="text-[#c9c9c9]">
+          {formatDateTime(demo.now)}
+        </time>
+        <DownIcon className="-ml-1 size-[1.125rem]" />
+      </button>
+      {isOpen && (
+        <Dialog title="언제로 가 볼까요?" onClose={() => setIsOpen(false)}>
+          <Scenes onMoved={() => setIsOpen(false)} />
+        </Dialog>
+      )}
+    </section>
+  )
+}
+
+/** 장면을 옮기면 시계가 그 시각으로 바뀐다. */
+function Scenes({ onMoved }: { onMoved: () => void }) {
   const { data: demo } = useDemo()
   const moveScene = useMoveScene()
   const tour = useTour()
@@ -23,10 +46,8 @@ export function DemoPanel({ title, onMoved }: { title?: string; onMoved?: () => 
   const isBusy = moveScene.isPending || tour.isMoving
 
   return (
-    <section aria-label="시연 시계">
-      {title && <h2 className="text-lg font-bold">{title}</h2>}
-      <p className="text-sm opacity-75">경기 앞뒤로 시간을 옮겨 볼 수 있습니다.</p>
-      <div role="group" aria-label="장면" className="mt-3 grid gap-0.5">
+    <>
+      <div role="group" aria-label="장면" className="-mx-3 grid">
         {SCENES.map(({ id, label, hint }) => (
           <button
             key={id}
@@ -34,31 +55,17 @@ export function DemoPanel({ title, onMoved }: { title?: string; onMoved?: () => 
             aria-pressed={demo.scene === id}
             disabled={isBusy}
             onClick={() => moveScene.mutate(id, { onSuccess: onMoved })}
-            className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 text-left transition-colors hover:bg-current/8 aria-pressed:bg-line aria-pressed:text-ink"
+            className="flex min-h-12 items-center justify-between gap-3 rounded-lg px-3 text-left text-base font-medium hover:bg-chalk aria-pressed:bg-chalk aria-pressed:font-bold"
           >
-            <span className="font-semibold">{label}</span>{' '}
-            <span className="text-sm opacity-70">{hint}</span>
+            {label} <span className="text-sm font-normal text-muted">{hint}</span>
           </button>
         ))}
       </div>
       <ErrorText error={moveScene.error} />
-      <div className="mt-3 border-t border-current/15 pt-3 text-sm">
-        <p className="flex flex-wrap justify-between gap-x-3">
-          <time dateTime={demo.now} className="font-semibold">
-            {formatDateTime(demo.now)}
-          </time>
-          <Matchup game={demo.replay_game} className="opacity-75" />
-        </p>
-        <LiveCongestion />
-        <button
-          type="button"
-          disabled={isBusy}
-          onClick={() => setIsResetting(true)}
-          className="min-h-11 underline underline-offset-4 opacity-75 hover:opacity-100"
-        >
-          초기화
-        </button>
-      </div>
+      <LiveCongestion />
+      <Button tone="sub" disabled={isBusy} onClick={() => setIsResetting(true)} className="mt-4 w-full">
+        초기화
+      </Button>
       {isResetting && (
         <ResetDialog
           title="처음으로 되돌릴까요?"
@@ -67,46 +74,26 @@ export function DemoPanel({ title, onMoved }: { title?: string; onMoved?: () => 
           onReset={() => {
             tour.stop()
             setIsResetting(false)
-            onMoved?.()
+            onMoved()
           }}
           onClose={() => setIsResetting(false)}
         />
       )}
-    </section>
+    </>
   )
 }
 
 /** 실시간 도시데이터의 현재 값. 받지 못하면 이 칸만 비운다. */
 function LiveCongestion() {
   const { data } = useCongestion()
-  return data?.live.map(({ place, level }) => (
-    <p key={place} className="mt-1 flex justify-between gap-3">
-      <span className="opacity-75">지금 {place}</span>
-      <span className="font-semibold">{level}</span>
-    </p>
-  ))
-}
-
-/** 폰에서 시연 시계를 여는 단추. 지금 장면만 작게 보인다. */
-export function ClockButton() {
-  const { data: demo } = useDemo()
-  const [isOpen, setIsOpen] = useState(false)
+  if (!data?.live.length) return null
   return (
-    <>
-      <button
-        type="button"
-        aria-label="시간 옮기기"
-        onClick={() => setIsOpen(true)}
-        className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-chalk px-3.5 text-sm font-semibold lg:hidden"
-      >
-        <ClockIcon className="size-4" />
-        {SCENES.find(({ id }) => id === demo?.scene)?.label}
-      </button>
-      {isOpen && (
-        <Dialog title="시간 옮기기" onClose={() => setIsOpen(false)}>
-          <DemoPanel onMoved={() => setIsOpen(false)} />
-        </Dialog>
-      )}
-    </>
+    <dl className="mt-2">
+      {data.live.map(({ place, level }) => (
+        <Stat key={place} label={`지금 ${place}`}>
+          {level}
+        </Stat>
+      ))}
+    </dl>
   )
 }

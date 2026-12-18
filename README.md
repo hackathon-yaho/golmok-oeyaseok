@@ -69,7 +69,8 @@ frontend/  팬, 사장님, 서울시 화면. 웹 하나에서 역할을 고른�
 | `backend/` | Python, FastAPI, SQLModel, SQLite | `app/main.py`, `app/rules.py`, `app/api/` |
 | `ai/` | Python, pandas, scikit-learn | `src/golmok_ai/forecast.py`, `src/golmok_ai/build.py` |
 
-- 화면의 배치: 첫 화면과 팬(`/`, `/fan`)은 폰 화면이고 아래 메뉴는 홈, 예약, 티켓, 바로 앉기다. PC에서는 가운데에 폰 모양으로 놓는다(`AppFrame.tsx`). 사장님(`/owner`)과 서울시(`/city`)는 PC에서 왼쪽 메뉴가 있는 관리 화면이다(`ConsoleFrame.tsx`). 시연 시계는 PC에서는 옆에, 폰에서는 오른쪽 위 단추에 있다.
+- 화면의 배치: 첫 화면, 팬(`/fan`), 사장님(`/owner`)은 폰 화면이고 PC에서는 가운데에 폰 모양으로 놓는다(`AppFrame.tsx`). 팬은 아래 메뉴가 홈, 예약, 티켓, 바로 앉기이고, 사장님은 위쪽 탭이 예보, 자리 내놓기, 오늘 손님, 리포트다. 서울시(`/city`)만 PC에서 왼쪽 메뉴가 있는 관리 화면이다(`ConsoleFrame.tsx`). 시연 시계는 늘 맨 위 먹색 띠에 있고, 누르면 장면을 옮기는 창이 열린다.
+- 화면의 모양: 색은 먹색과 무채색뿐이고 글꼴은 Pretendard 하나다(`src/index.css`). 단추와 목록 같은 부품은 `src/components/ui.tsx`와 `src/lib/button.ts`에 있다.
 - 무엇을 만드는지: [docs/](docs/README.md)에 기획서, PRD, 기능명세서가 있다.
 - 어떻게 일하는지: [AGENTS.md](AGENTS.md)에 있다. 할 일, 요청, 결정은 모두 GitHub 이슈로 다룬다. [GitHub CLI](https://cli.github.com)를 설치해 두면 터미널에서 쓸 수 있다.
 - `data/games.json`이 무엇인지: [data/README.md](data/README.md)에 있다.
@@ -93,7 +94,7 @@ npm --prefix frontend run dev:mock    # http://localhost:5174/demo
 
 | 주소 | 무엇을 보나 |
 | --- | --- |
-| `/demo` | 팬의 폰과 사장님 PC를 나란히 놓는다. **재생**을 누르면 자리 내놓기, 예약, 입장과 결제, 바로 앉을 자리, 리포트를 1분 40초쯤 동안 스스로 눌러 보여 준다. 두 화면을 직접 눌러도 서로 바로 바뀐다 |
+| `/demo` | 팬 화면과 사장님 화면을 나란히 놓는다. **재생**을 누르면 자리 내놓기, 예약, 입장과 결제, 바로 앉을 자리, 리포트를 1분 40초쯤 동안 스스로 눌러 보여 준다. 두 화면을 직접 눌러도 서로 바로 바뀐다 |
 | `/` | 서비스 화면 그대로. 모든 화면을 눌러 볼 수 있다 |
 
 브라우저 안의 가짜 서버(`frontend/src/mocks/`)가 대신 답한다. 가게, 팀 대진, 기록은 지어낸 임시 자료다(`samples.ts`). 같은 공유기의 폰에서 보려면 명령 끝에 `-- --host`를 붙이고 터미널에 나온 주소를 연다.
@@ -124,7 +125,7 @@ npm --prefix frontend run dev:mock    # http://localhost:5174/demo
 | 권장 좌석 수의 끝수 | 버린다 | `backend/app/services/forecast.py` |
 | 예약, 배정, 리포트, 메일 API의 형식 | 화면이 먼저 쓴 초안. backend가 정하면 맞춘다 | `frontend/src/api/types.ts`, `queries.ts` |
 | 가짜 서버와 데모 화면 | 화면 확인용. 서버에 API가 모자라면 배포본에서도 이것으로 움직인다. 규칙과 금액을 흉내 내고 가게와 대진은 지어냈다. 서버에 API가 모두 생기면 지운다 | `frontend/src/mocks/`, `frontend/src/main.tsx` |
-| 팀 로고와 팀별 색 | 없음. 팀 이름만 보이고 홈은 초록, 원정은 파랑으로 가른다 | `frontend/src/components/Matchup.tsx` |
+| 팀 로고 | 공개된 구단 로고 그림을 팀 이름으로 잇는다. 모르는 이름이면 첫 글자를 보인다. 팀별 색은 쓰지 않는다 | `frontend/src/components/Matchup.tsx`, `frontend/public/logo/` |
 | 닉네임 길이 | 20자까지 | `frontend/src/pages/ShopsPage.tsx` |
 | 방문자 구분 | 브라우저를 닫으면 사라지는 쿠키 | `backend/app/api/deps.py` |
 | 점검 화면 `/check` | 제출하기 전에 지운다 | `frontend/src/pages/CheckPage.tsx` |

@@ -20,6 +20,13 @@ function open(path: string) {
 const tap = async (name: string | RegExp) =>
   fireEvent.click(await screen.findByRole('button', { name }))
 
+/** 위쪽 띠를 열어 장면을 옮긴다. */
+async function moveTo(scene: RegExp) {
+  await tap('시간 옮기기')
+  await tap(scene)
+  await waitFor(() => expect(screen.queryByRole('group', { name: '장면' })).toBeNull())
+}
+
 beforeEach(() => {
   sessionStorage.clear()
   vi.stubGlobal('fetch', vi.fn())
@@ -60,7 +67,7 @@ test('따라 해 보기 다섯 단계가 이어진다', async () => {
   fireEvent.click((await screen.findAllByRole('link', { name: '자리 내놓기' }))[0])
   await tap('6인석 늘리기')
   await tap('자리 내놓기')
-  await screen.findByText(/자리를 내놓았습니다/)
+  await screen.findByText(/자리를 내놓았어요/)
 
   await tap('다음 단계')
   await reserve('외야치킨', '야호팬')
@@ -107,7 +114,7 @@ test('이미 예약한 경기는 다시 예약할 수 없고, 취소하면 다�
   await reserve('외야치킨', '야호팬')
 
   await router.navigate('/fan/games/2026-04-03')
-  await screen.findByText('이 경기는 이미 예약했습니다.')
+  await screen.findByText('이 경기는 이미 예약했어요.')
   expect(screen.getByRole('button', { name: /외야치킨/ })).toHaveProperty('disabled', true)
 
   fireEvent.click(screen.getByRole('link', { name: '내 예약 보기' }))
@@ -118,33 +125,34 @@ test('이미 예약한 경기는 다시 예약할 수 없고, 취소하면 다�
   await waitFor(() =>
     expect(screen.getByRole('button', { name: /외야치킨/ })).toHaveProperty('disabled', false),
   )
-  expect(screen.queryByText('이 경기는 이미 예약했습니다.')).toBeNull()
+  expect(screen.queryByText('이 경기는 이미 예약했어요.')).toBeNull()
 })
 
 test('한 번 오지 않으면 경고를, 두 번이면 정지와 풀리는 날을 보인다', async () => {
   const router = open('/fan')
   await reserve('외야치킨', '야호팬')
-  await tap(/^다음 날/)
-  await screen.findByText('자리를 잡고 오지 않은 적이 1번 있습니다')
+  await moveTo(/^다음 날/)
+  await screen.findByText('자리를 잡고 오지 않은 적이 1번 있어요')
   await screen.findByText(/2번이 되면 30일 동안/)
 
   await router.navigate('/fan/walk-in')
-  await tap(/^8회/)
+  await moveTo(/^8회/)
   fireEvent.click(await screen.findByRole('radio', { name: '2명' }))
   await tap('가게 한 곳 받기')
   await screen.findByText('가게에 보여 줄 코드')
-  await tap(/^다음 날/)
-  await screen.findByText(/5월 3일.*까지 자리를 잡을 수 없습니다/)
-  await tap(/^8회/)
+  await moveTo(/^다음 날/)
+  await screen.findByText(/5월 3일.*까지 자리를 잡을 수 없어요/)
+  await moveTo(/^8회/)
   await screen.findByText('주변 혼잡')
   await waitFor(() =>
     expect(screen.queryByRole('button', { name: '가게 한 곳 받기' })).toBeNull(),
   )
 
   // 초기화하면 노쇼와 정지가 지워진다.
+  await tap('시간 옮기기')
   await tap('초기화')
   await tap('처음으로 되돌리기')
-  await waitFor(() => expect(screen.queryByText(/까지 자리를 잡을 수 없습니다/)).toBeNull())
+  await waitFor(() => expect(screen.queryByText(/까지 자리를 잡을 수 없어요/)).toBeNull())
 })
 
 test('이미 해 본 사람이 처음부터 다시 하려 하면 되돌릴지 묻는다', async () => {
@@ -157,7 +165,7 @@ test('이미 해 본 사람이 처음부터 다시 하려 하면 되돌릴지 �
   await tap('처음으로 되돌리기')
   await screen.findByText('어느 가게 사장님인가요?')
   await router.navigate('/fan/reservations')
-  await screen.findByText(/아직 예약이 없습니다/)
+  await screen.findByText(/아직 예약이 없어요/)
 })
 
 test('혼잡으로 멈추면 까닭을 보이고 자리를 받지 않는다', async () => {
@@ -169,7 +177,7 @@ test('혼잡으로 멈추면 까닭을 보이고 자리를 받지 않는다', as
   })
   open('/fan/walk-in')
 
-  await screen.findByText('지금은 잠시 멈췄습니다')
+  await screen.findByText('역이 붐벼서 잠시 멈췄어요')
   expect(screen.queryByRole('button', { name: '가게 한 곳 받기' })).toBeNull()
 })
 
@@ -185,5 +193,5 @@ test.each([
 
   await screen.findByRole('button', { name: '다시 시도' })
   expect(screen.getByText(/불러오지 못했습니다/)).toBeTruthy()
-  expect(screen.getByRole('button', { name: /^8회/ })).toBeTruthy()
+  expect(screen.getByRole('button', { name: '시간 옮기기' })).toBeTruthy()
 })

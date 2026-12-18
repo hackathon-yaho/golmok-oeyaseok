@@ -13,14 +13,16 @@ import {
 export interface Tab {
   to: string
   label: string
+  /** 화면 맨 위의 제목 */
+  title?: string
   Icon: ComponentType<{ className?: string }>
 }
 
 const APP: Tab[] = [
   { to: '/', label: '홈', Icon: HomeIcon },
-  { to: '/fan', label: '예약', Icon: CalendarIcon },
-  { to: '/fan/reservations', label: '티켓', Icon: TicketIcon },
-  { to: '/fan/walk-in', label: '바로 앉기', Icon: SeatIcon },
+  { to: '/fan', label: '예약', title: '매진된 경기를\n골목 가게에서 같이 봐요', Icon: CalendarIcon },
+  { to: '/fan/reservations', label: '티켓', title: '내 예약', Icon: TicketIcon },
+  { to: '/fan/walk-in', label: '바로 앉기', title: '바로 앉을 자리', Icon: SeatIcon },
 ]
 
 const CITY: Tab[] = [
@@ -42,7 +44,7 @@ interface Place {
   tabs: Tab[]
   /** 지금 켜진 탭의 주소 */
   current: string
-  /** 폰 화면 맨 위에 쓰는 제목. 첫 화면은 서비스 이름을 쓴다. */
+  /** 팬 화면 맨 위에 쓰는 제목. 첫 화면은 스스로 쓴다. */
   title?: string
   back?: string
   shopId?: string
@@ -53,7 +55,12 @@ export function placeOf(pathname: string): Place {
   const [, role, second] = pathname.split('/')
   if (role === 'city') return { tabs: CITY, current: pathname }
   if (role === 'owner') {
-    return { tabs: second ? ownerTabs(second) : [], current: pathname, shopId: second }
+    return {
+      tabs: second ? ownerTabs(second) : [],
+      current: pathname,
+      back: second ? undefined : '/',
+      shopId: second,
+    }
   }
   if (role === 'fan' && second === 'games') {
     return { tabs: APP, current: '/fan', title: '가게 고르기', back: '/fan' }
@@ -61,6 +68,6 @@ export function placeOf(pathname: string): Place {
   return {
     tabs: APP,
     current: pathname,
-    title: pathname === '/' ? undefined : APP.find(({ to }) => to === pathname)?.label,
+    title: APP.find(({ to }) => to === pathname)?.title,
   }
 }

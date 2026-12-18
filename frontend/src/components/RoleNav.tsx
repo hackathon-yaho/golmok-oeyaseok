@@ -1,11 +1,10 @@
 import { Link, useLocation } from 'react-router'
 import { placeOf } from '../lib/tabs'
 
-/** 화면 아래에 붙는 메뉴. 관리 화면은 PC 폭에서 왼쪽 메뉴(ConsoleFrame)가 대신한다. */
+/** 팬 화면 아래에 붙는 메뉴 */
 export function RoleNav() {
   const { pathname } = useLocation()
   const { tabs, current } = placeOf(pathname)
-  if (tabs.length === 0) return null
 
   return (
     <nav aria-label="화면" className="safe-bottom border-t border-rule bg-white">
@@ -15,9 +14,33 @@ export function RoleNav() {
             <Link
               to={to}
               aria-current={to === current ? 'page' : undefined}
-              className="flex min-h-15 flex-col items-center justify-center gap-0.5 text-[0.8125rem] font-medium text-muted hover:text-ink focus-visible:-outline-offset-3 aria-[current=page]:font-bold aria-[current=page]:text-grass-dark"
+              className="flex min-h-15 flex-col items-center justify-center gap-0.5 text-[0.8125rem] font-medium text-muted hover:text-ink focus-visible:-outline-offset-3 aria-[current=page]:font-bold aria-[current=page]:text-ink"
             >
               <Icon className="size-6" />
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
+/** 사장님 화면 위의 탭 */
+export function OwnerTabs() {
+  const { pathname } = useLocation()
+  const { tabs, current } = placeOf(pathname)
+
+  return (
+    <nav aria-label="화면" className="border-b border-rule px-6">
+      <ul className="flex gap-6">
+        {tabs.map(({ to, label }) => (
+          <li key={to}>
+            <Link
+              to={to}
+              aria-current={to === current ? 'page' : undefined}
+              className="flex min-h-11 items-center text-base font-medium whitespace-nowrap text-muted hover:text-ink aria-[current=page]:font-bold aria-[current=page]:text-ink aria-[current=page]:shadow-[inset_0_-2px_var(--color-ink)]"
+            >
               {label}
             </Link>
           </li>

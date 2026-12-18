@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useDemo, useFetchReservations, useGames, useReservations } from '../api/queries'
 import { ChevronIcon, TicketIcon } from '../components/icons'
-import { Matchup } from '../components/Matchup'
+import { Matchup, TeamLogos } from '../components/Matchup'
 import { ResetDialog } from '../components/ResetDialog'
-import { ErrorText } from '../components/ui'
+import { Band, ErrorText, SectionTitle } from '../components/ui'
 import { buttonClass } from '../lib/button'
 import { formatDateTime, formatNumber } from '../lib/format'
 import { TOUR, useTour } from '../lib/tour'
@@ -18,19 +18,15 @@ const ROLES = [
 /** S-01 첫 화면. 할 일은 예약 하나이고, 나머지는 작게 둔다. 스크롤 없이 한 화면에 들어온다. */
 export function HomePage() {
   return (
-    <div className="grid gap-7">
-      <div className="grid gap-3">
-        <p className="mb-1 text-2xl leading-snug font-bold">
-          표를 못 구한 밤,
-          <br />
-          골목 가게에서 함께 봅니다
-        </p>
-        <NextGame />
-        <MyTicket />
-      </div>
+    <>
+      <h1 className="pt-4 text-[2rem] leading-tight font-bold tracking-[-0.03em]">골목 외야석</h1>
+      <p className="mt-1.5 text-soft">야구장 표가 없는 날, 잠실 골목 가게에서 같이 봐요</p>
+      <NextGame />
+      <MyTicket />
+      <Band />
       <TourSteps />
       <Roles />
-    </div>
+    </>
   )
 }
 
@@ -43,20 +39,25 @@ function NextGame() {
   const game = games.find(({ is_replay }) => is_replay)
   if (!game) {
     return (
-      <Link to="/fan" className={buttonClass('primary', 'w-full')}>
+      <Link to="/fan" className={buttonClass('primary', 'mt-6 w-full')}>
         다음 경기 보기
       </Link>
     )
   }
   const isPlaying = demo?.scene === 'eighth_inning'
   return (
-    <section className="rounded-2xl bg-chalk p-5">
-      <p className="text-sm text-muted">{formatDateTime(game.start_at)}</p>
-      <Matchup game={game} className="block text-2xl font-bold" />
+    <section className="mt-6">
+      <div className="flex items-center gap-3">
+        <TeamLogos game={game} />
+        <div>
+          <Matchup game={game} className="block text-lg leading-snug font-bold" />
+          <p className="text-[0.9375rem] text-muted">{formatDateTime(game.start_at)}</p>
+        </div>
+      </div>
       {game.forecast?.is_overflow && (
-        <p className="mt-1 text-muted">
-          <strong className="text-grass-dark">{formatNumber(game.forecast.overflow)}명</strong>이
-          표를 못 구할 것으로 보입니다
+        <p className="mt-3 text-soft">
+          <strong className="text-ink">{formatNumber(game.forecast.overflow)}명</strong>쯤 표를 못
+          구해요
         </p>
       )}
       <Link
@@ -77,9 +78,9 @@ function MyTicket() {
   return (
     <Link
       to="/fan/reservations"
-      className="flex min-h-14 items-center gap-3 rounded-2xl bg-fence-soft px-5 transition-colors hover:bg-[#d7e6de]"
+      className="mt-2 flex min-h-14 items-center gap-3 rounded-xl bg-chalk px-4 transition-colors hover:bg-chalk-deep"
     >
-      <TicketIcon className="size-6 shrink-0 text-grass-dark" />
+      <TicketIcon className="size-6 shrink-0" />
       <span className="min-w-0 flex-1 truncate font-semibold">{ticket.shop.name} 입장 QR</span>
       <ChevronIcon className="size-5 shrink-0 text-muted" />
     </Link>
@@ -105,7 +106,7 @@ function TourSteps() {
 
   return (
     <section>
-      <h2 className="font-bold">따라 해 보기</h2>
+      <SectionTitle>따라 해 보기</SectionTitle>
       <ol className="relative mt-3 grid grid-cols-5">
         {/* 순서를 잇는 선. 첫 동그라미와 끝 동그라미의 가운데까지만 긋는다. */}
         <li aria-hidden="true" className="absolute top-5 right-[10%] left-[10%] h-px bg-rule" />
@@ -118,7 +119,7 @@ function TourSteps() {
               onClick={() => void go(i)}
               className="group flex w-full flex-col items-center gap-1.5 text-[0.8125rem] font-medium whitespace-nowrap disabled:opacity-60"
             >
-              <span className="grid size-10 place-items-center rounded-full border border-rule bg-white text-base font-bold text-grass-dark transition-colors group-hover:border-grass group-hover:bg-fence-soft">
+              <span className="grid size-10 place-items-center rounded-full bg-chalk-deep text-base font-bold transition-colors group-hover:bg-ink group-hover:text-white">
                 {i + 1}
               </span>
               {word}
@@ -142,14 +143,14 @@ function TourSteps() {
 
 function Roles() {
   return (
-    <nav aria-label="역할">
-      <h2 className="font-bold">역할 고르기</h2>
+    <nav aria-label="역할" className="mt-7">
+      <SectionTitle>역할 고르기</SectionTitle>
       <ul className="mt-3 grid grid-cols-3 gap-2">
         {ROLES.map(({ to, name }) => (
           <li key={to}>
             <Link
               to={to}
-              className="grid min-h-12 place-items-center rounded-xl border border-rule font-semibold transition-colors hover:border-grass"
+              className="grid min-h-13 place-items-center rounded-xl bg-chalk font-semibold transition-colors hover:bg-chalk-deep"
             >
               {name}
             </Link>

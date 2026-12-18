@@ -4,7 +4,7 @@ import type { Game } from '../api/types'
 import { GameRow } from '../components/GameRow'
 import { Notice, Pending } from '../components/Notice'
 import { ReplayBoard } from '../components/ReplayBoard'
-import { SectionTitle, Tag } from '../components/ui'
+import { Band, SectionTitle, Tag } from '../components/ui'
 import { buttonClass } from '../lib/button'
 import { formatNumber } from '../lib/format'
 
@@ -18,22 +18,21 @@ export function FanPage() {
 
   return (
     <>
-      {games.data.length === 0 && <Notice>앞으로 2주 안에 경기가 없습니다.</Notice>}
-      <div className="grid grid-cols-1 gap-7">
-        {replay && <OpenGame game={replay} />}
-        {others.length > 0 && (
-          <section>
-            <SectionTitle>다른 경기</SectionTitle>
-              <ul className="mt-1">
-                {others.map((game) => (
-                  <GameRow key={game.id} game={game}>
-                    <ForecastTag forecast={game.forecast} />
-                  </GameRow>
-                ))}
-              </ul>
-          </section>
-        )}
-      </div>
+      {games.data.length === 0 && <Notice>앞으로 2주 안에 경기가 없어요.</Notice>}
+      {replay && <OpenGame game={replay} />}
+      {replay && others.length > 0 && <Band />}
+      {others.length > 0 && (
+        <section>
+          <SectionTitle>다른 경기</SectionTitle>
+          <ul className="mt-1">
+            {others.map((game) => (
+              <GameRow key={game.id} game={game}>
+                <ForecastTag forecast={game.forecast} />
+              </GameRow>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   )
 }
@@ -56,10 +55,10 @@ function OpenGame({ game }: { game: Game }) {
 }
 
 function ForecastTag({ forecast }: Pick<Game, 'forecast'>) {
-  if (!forecast) return <span className="text-sm text-muted">예보 전</span>
+  if (!forecast) return <Tag>예보 전</Tag>
   return forecast.is_overflow ? (
-    <Tag tone="alert">{formatNumber(forecast.overflow)}명 넘침</Tag>
+    <Tag isStrong>{formatNumber(forecast.overflow)}명 넘쳐요</Tag>
   ) : (
-    <Tag>좌석 여유</Tag>
+    <Tag>표 여유</Tag>
   )
 }

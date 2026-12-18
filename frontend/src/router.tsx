@@ -42,11 +42,6 @@ export const routes: RouteObject[] = [
           { path: '/fan/games/:gameId', element: <ShopsPage /> },
           { path: '/fan/reservations', element: <ReservationsPage /> },
           { path: '/fan/walk-in', element: <WalkInPage /> },
-        ],
-      },
-      {
-        element: <ConsoleFrame />,
-        children: [
           { path: '/owner', element: <OwnerPage /> },
           {
             path: '/owner/:shopId',
@@ -58,6 +53,11 @@ export const routes: RouteObject[] = [
               { path: 'report', element: <OwnerReportPage /> },
             ],
           },
+        ],
+      },
+      {
+        element: <ConsoleFrame />,
+        children: [
           { path: '/city', element: <CityPage /> },
           { path: '/city/flow', element: <FlowPage /> },
           {
@@ -65,7 +65,7 @@ export const routes: RouteObject[] = [
             lazy: async () => ({ Component: (await import('./pages/CheckPage')).CheckPage }),
             hydrateFallbackElement: <Notice>불러오는 중</Notice>,
           },
-          { path: '*', element: <Notice>없는 화면입니다.</Notice> },
+          { path: '*', element: <Notice>없는 화면이에요.</Notice> },
         ],
       },
     ],

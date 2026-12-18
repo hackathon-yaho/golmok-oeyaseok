@@ -1,17 +1,16 @@
 import type { ReactNode } from 'react'
 import type { GameRef } from '../api/types'
-import { formatDate, formatTime } from '../lib/format'
-import { Matchup } from './Matchup'
+import { formatDateTime } from '../lib/format'
+import { Matchup, TeamLogos } from './Matchup'
 
-/** 외야석을 열지 않는 경기 한 줄. 예보만 보인다. */
+/** 경기 한 줄. 오른쪽에 예보나 할 일을 둔다. */
 export function GameRow({ game, children }: { game: GameRef; children: ReactNode }) {
   return (
-    <li className="flex flex-wrap items-center gap-x-5 gap-y-1 border-rule py-3 not-first:border-t">
+    <li className="flex min-h-17 items-center gap-3 border-rule py-3 not-first:border-t">
+      <TeamLogos game={game} />
       <div className="min-w-0 flex-1">
-        <p className="text-sm text-muted">
-          {formatDate(game.start_at)} {formatTime(game.start_at)}
-        </p>
-        <Matchup game={game} className="text-[1.0625rem] font-semibold" />
+        <Matchup game={game} className="block font-semibold" />
+        <p className="text-[0.9375rem] text-muted">{formatDateTime(game.start_at)}</p>
       </div>
       {children}
     </li>

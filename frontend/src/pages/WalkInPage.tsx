@@ -1,22 +1,21 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useAssign, useCongestion, useReservations, useWalkIn } from '../api/queries'
 import type { Assignment, WalkIn } from '../api/types'
-import { PinIcon } from '../components/icons'
 import { Pending } from '../components/Notice'
 import { PenaltyNotice } from '../components/PenaltyNotice'
-import { Button, Choice, ErrorText, Panel, SectionTitle, Tag } from '../components/ui'
+import { Band, Button, Choice, Empty, ErrorText, SectionTitle, Stat, Tag } from '../components/ui'
 import { formatTime, peopleOptions } from '../lib/format'
 import { scrollToTop } from '../lib/scroll'
 
 const CLOSED: Record<Exclude<WalkIn['status'], 'open'>, { title: string; detail: string }> = {
   before: {
-    title: '경기가 시작하면 열립니다',
-    detail: '경기 중에 빈자리가 있는 가게를 바로 잡아 드립니다.',
+    title: '경기가 시작하면 찾을 수 있어요',
+    detail: '경기 중에 빈자리가 있는 가게 한 곳을 바로 잡아 드려요.',
   },
-  after: { title: '오늘은 끝났습니다', detail: '경기가 끝나면 자리를 더 받지 않습니다.' },
+  after: { title: '오늘은 끝났어요', detail: '경기가 끝나면 자리를 더 받지 않아요.' },
   paused: {
-    title: '지금은 잠시 멈췄습니다',
-    detail: '잠실새내역이 붐벼 새 자리를 받지 않습니다.',
+    title: '역이 붐벼서 잠시 멈췄어요',
+    detail: '잠실새내역이 한산해지면 다시 찾을 수 있어요.',
   },
 }
 
@@ -37,21 +36,17 @@ export function WalkInPage() {
   return (
     <>
       <PenaltyNotice onlySuspension />
-      <div className="grid grid-cols-1 gap-5">
-        {assignments.toReversed().map((assignment) => (
-          <AssignedShop key={assignment.id} assignment={assignment} />
-        ))}
-        {status !== 'open' && (
-          <Panel className="p-4 md:p-6">
-            <p className="text-lg font-bold">{CLOSED[status].title}</p>
-            <p className="mt-1 text-muted">{CLOSED[status].detail}</p>
-          </Panel>
-        )}
-        {status === 'open' && game && !mine?.penalty.suspended_until && (
-          <AssignForm gameId={game.id} range={walkIn.data.party_size} />
-        )}
-        <GameDayCongestion />
-      </div>
+      {assignments.toReversed().map((assignment) => (
+        <Fragment key={assignment.id}>
+          <AssignedShop assignment={assignment} />
+          <Band />
+        </Fragment>
+      ))}
+      {status !== 'open' && <Empty title={CLOSED[status].title}>{CLOSED[status].detail}</Empty>}
+      {status === 'open' && game && !mine?.penalty.suspended_until && (
+        <AssignForm gameId={game.id} range={walkIn.data.party_size} />
+      )}
+      <GameDayCongestion />
     </>
   )
 }
@@ -74,9 +69,9 @@ function AssignForm({ gameId, range }: { gameId: string; range: WalkIn['party_si
   }
 
   return (
-    <Panel className="p-4 md:p-6">
+    <section>
       <Choice
-        legend="몇 명이 앉을까요?"
+        legend="지금 몇 명이에요?"
         name="walk-in-size"
         options={peopleOptions(range)}
         value={partySize}
@@ -90,43 +85,30 @@ function AssignForm({ gameId, range }: { gameId: string; range: WalkIn['party_si
         가게 한 곳 받기
       </Button>
       <ErrorText error={assign.error} />
-      <p className="mt-3 text-[0.9375rem] text-muted">
-        빈자리가 넉넉한 가게 한 곳을 골라 드립니다.
-      </p>
-    </Panel>
+      <p className="mt-3 text-[0.9375rem] text-muted">빈자리가 넉넉한 가게 한 곳을 골라 드려요.</p>
+    </section>
   )
 }
 
 function AssignedShop({ assignment }: { assignment: Assignment }) {
   const isWaiting = assignment.status === 'assigned'
-  const faint = isWaiting ? 'text-white/85' : 'text-muted'
   return (
-    <article
-      className={`rounded-2xl p-5 ${isWaiting ? 'bg-fence text-white' : 'border border-rule bg-white'}`}
-    >
-      <div className="flex items-center justify-between gap-3">
-        <p className={faint}>{assignment.party_size}명 자리</p>
-        <Tag tone={isWaiting ? 'line' : assignment.status === 'released' ? 'plain' : 'good'}>
-          {STATUS[assignment.status]}
-        </Tag>
+    <article>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-xl leading-snug font-bold">{assignment.shop.name}</h2>
+        <Tag isStrong={isWaiting}>{STATUS[assignment.status]}</Tag>
       </div>
-      <h2 className="mt-2 font-sign text-3xl leading-tight">{assignment.shop.name}</h2>
-      <p className={`mt-1 flex items-center gap-1 ${faint}`}>
-        <PinIcon className="size-4 shrink-0" />
-        {assignment.shop.address}
-      </p>
+      <p className="mt-0.5 text-soft">{assignment.shop.address}</p>
       {isWaiting && (
-        <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-3 border-t-3 border-line pt-3">
-          <div>
-            <dt className="text-sm text-white/75">가게에 보여 줄 코드</dt>
-            <dd className="font-sign text-3xl tracking-wide text-line">{assignment.code}</dd>
-          </div>
-          <div>
-            <dt className="text-sm text-white/75">자리를 잡아 두는 시각</dt>
-            <dd className="font-sign text-3xl">{formatTime(assignment.hold_until)}까지</dd>
-          </div>
-        </dl>
+        <div className="mt-5">
+          <p className="text-[4rem] leading-none font-bold tracking-[0.02em]">{assignment.code}</p>
+          <p className="mt-2 text-[0.9375rem] text-soft">가게에 보여 줄 코드</p>
+        </div>
       )}
+      <dl className="mt-4">
+        <Stat label="인원">{assignment.party_size}명</Stat>
+        {isWaiting && <Stat label="잡아 둔 시간">{formatTime(assignment.hold_until)}까지</Stat>}
+      </dl>
     </article>
   )
 }
@@ -136,19 +118,16 @@ function GameDayCongestion() {
   const { data } = useCongestion()
   if (!data?.game_day.length) return null
   return (
-    <Panel className="p-4 md:p-5">
+    <>
+      <Band />
       <SectionTitle>주변 혼잡</SectionTitle>
       <dl className="mt-2">
         {data.game_day.map(({ place, level }) => (
-          <div
-            key={place}
-            className="flex items-center justify-between gap-3 border-rule py-3 not-first:border-t last:pb-0"
-          >
-            <dt>{place}</dt>
-            <dd className="text-lg font-bold">{level}</dd>
-          </div>
+          <Stat key={place} label={place}>
+            {level}
+          </Stat>
         ))}
       </dl>
-    </Panel>
+    </>
   )
 }
