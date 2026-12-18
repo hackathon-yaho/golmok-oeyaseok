@@ -93,7 +93,7 @@ function GuestRow({ shopId, guest }: GuestProps) {
         <p className="truncate font-semibold">{guestName(guest)}</p>
         <p className="text-[0.9375rem] text-muted">
           {guest.seat_size}인석, {guest.code}
-          {isWaiting && guest.arrive_by && `, ${formatTime(guest.arrive_by)}까지`}
+          {isWaiting && `, ${formatTime(guest.arrive_by)}까지`}
         </p>
       </div>
       <Tag isStrong={isWaiting}>{STATUS[guest.status]}</Tag>

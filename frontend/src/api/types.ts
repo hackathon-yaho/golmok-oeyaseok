@@ -83,8 +83,8 @@ export interface ShopBoard {
   is_reserved: boolean
   party_size: Range
   shops: ReservableShop[]
-  /** 지금 예약하면 언제까지 입장해야 하는지. 서버에 생기기 전에는 화면이 같은 규칙으로 센다 */
-  arrive_by?: string
+  /** 지금 예약하면 언제까지 입장해야 하는지. 예약을 받지 않으면 null */
+  arrive_by: string | null
 }
 
 export interface ReservationInput {
@@ -113,7 +113,7 @@ export interface Reservation {
   /** 번호표. 가게마다, 경기마다 1번부터다(R-RSV-03) */
   number: number
   /** 입장해야 하는 때. 지나면 사장님이 노쇼로 처리할 수 있다(R-RSV-09) */
-  arrive_by?: string
+  arrive_by: string
   /** 예약할 때 고른 응원팀. 없으면 이 브라우저에 둔 것을 쓴다 */
   cheering?: Side
 }
@@ -171,7 +171,7 @@ export interface ReservationGuest extends Guest {
   seat_size: number
   /** 번호표. 사장님은 이 번호로 손님을 부른다 */
   number: number
-  arrive_by?: string
+  arrive_by: string
 }
 
 /** A-10 오늘 손님 */

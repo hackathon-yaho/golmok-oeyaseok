@@ -13,7 +13,6 @@ import { readTeam, saveTeam } from '../lib/fan'
 import { formatDate, formatDateTime, formatNumber } from '../lib/format'
 import { isStarted, openCount, registeredShops, seatOptions } from '../lib/seats'
 import { useSelectedId } from '../lib/selected'
-import { arriveIfReserved } from '../lib/ticket'
 
 /** 예약 탭. 고른 경기가 시작하기 전에는 자리를, 시작한 뒤에는 어느 팀 팬이 어디 있는지 본다. */
 export function FanPage() {
@@ -81,15 +80,17 @@ function TicketOffice({ board, now }: { board: ShopBoard; now: string }) {
           {blocked ? (
             <p className="mt-4 rounded-xl bg-chalk px-4 py-3.5 text-center font-semibold">{blocked}</p>
           ) : (
-            <ReserveForm
-              board={board}
-              shop={shop}
-              arriveBy={board.arrive_by ?? arriveIfReserved(game, now)}
-              onDone={() => {
-                close()
-                setIsDone(true)
-              }}
-            />
+            board.arrive_by && (
+              <ReserveForm
+                board={board}
+                shop={shop}
+                arriveBy={board.arrive_by}
+                onDone={() => {
+                  close()
+                  setIsDone(true)
+                }}
+              />
+            )
           )}
         </>
       )}

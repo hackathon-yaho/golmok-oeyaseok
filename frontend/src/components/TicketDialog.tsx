@@ -4,7 +4,7 @@ import { useCancelReservation, useDemo } from '../api/queries'
 import type { Reservation } from '../api/types'
 import { useTeam } from '../lib/fan'
 import { formatDate, formatDateTime, formatTime, formatUntil } from '../lib/format'
-import { arriveBy, isLate } from '../lib/ticket'
+import { isLate } from '../lib/ticket'
 import { Dialog } from './Dialog'
 import { Matchup, TeamLogo } from './Matchup'
 import { Button, ErrorText } from './ui'
@@ -23,7 +23,7 @@ export function TicketDialog({ ticket, toast, onClose }: Props) {
   const [isCanceling, setIsCanceling] = useState(false)
   const { game, shop, number, seat_size, code } = ticket
   const isSeated = ticket.status !== 'reserved'
-  const until = arriveBy(ticket)
+  const until = ticket.arrive_by
   const myTeam = useTeam()
   const cheering = ticket.cheering
     ? game[ticket.cheering]

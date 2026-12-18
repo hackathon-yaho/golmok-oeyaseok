@@ -279,12 +279,13 @@ function openSeat(shopId: string, size: number): number {
 function shopBoard(gameId: string) {
   const game = gameData.games.find(({ id }) => id === gameId)
   if (!game) throw new Failure(404, '없는 경기예요.')
+  const isAccepting = gameId === replay.id && sceneTime() < start
   return {
     game: gameRef(game),
-    is_accepting: gameId === replay.id && sceneTime() < start,
+    is_accepting: isAccepting,
     is_reserved: gameId === replay.id && isReserved(),
     party_size: { min: 2, max: 6 },
-    arrive_by: seoulIso(arriveBy({ bookedAt: sceneTime() })),
+    arrive_by: isAccepting ? seoulIso(arriveBy({ bookedAt: sceneTime() })) : null,
     shops: SHOPS.map(({ shop }) => ({
       ...shop,
       offered_seats: SEAT_SIZES.map((size, i) => ({
@@ -328,7 +329,7 @@ function toReservationGuest(record: ReservationRecord): ReservationGuest {
     food_amount: record.foodAmount,
     can_check_in: isWaiting && sceneTime() >= start - 30 * MINUTE && sceneTime() <= end,
     can_pay: record.status === 'seated' || record.status === 'paid',
-    can_cancel: isWaiting && sceneTime() > arriveBy(record),
+    can_cancel: isWaiting && sceneTime() >= arriveBy(record),
   }
 }
 
