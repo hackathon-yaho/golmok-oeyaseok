@@ -1,10 +1,13 @@
 """시연 가게, 혼잡 단계, 달별 골목 흐름. 형식은 backend/app/handoff.py와 같아야 한다."""
 
+import json
+from collections import Counter
+
 import pandas as pd
 import pytest
 
 from golmok_ai import population, shops
-from golmok_ai.build import LICENCES
+from golmok_ai.build import DATA_DIR, LICENCES
 
 
 @pytest.fixture(scope="module")
@@ -55,7 +58,7 @@ def test_혼잡_단계는_백분위_경계_이하면_앞_단계다(value, level)
     assert population.level_of(value, [10, 20, 30]) == level
 
 
-def test_재생_경기_날의_혼잡은_두_장소의_시간별_단계다():
+def test_경기_날마다_두_장소의_시간별_혼잡_단계를_만든다():
     zones = ("잠실새내", "경기장", *population.CONTROLS)
     start = pd.Timestamp("2026-04-01")
     days = _series(
@@ -63,14 +66,33 @@ def test_재생_경기_날의_혼잡은_두_장소의_시간별_단계다():
          for i in range(100)}
     )  # fmt: skip
     top, bottom = "2026-07-09", "2026-04-01"  # 값이 100인 날, 1인 날
-    points = population.congestion(days, top)
+    points = population.congestion(days, [top])
 
     assert len(points) == 2 * 14
     assert {p["place"] for p in points} == {"잠실새내역", "잠실종합운동장"}
     assert {p["level"] for p in points} == {"붐빔"}
     assert points[0]["at"] == f"{top}T10:00:00+09:00"
     assert points[-1]["at"] == f"{top}T23:00:00+09:00"
-    assert {p["level"] for p in population.congestion(days, bottom)} == {"여유"}
+
+    # 여러 날을 주면 날짜 순으로 잇고, 경계는 날마다 같아 한 날만 줄 때와 단계가 같다.
+    both = population.congestion(days, [top, bottom, top])
+    assert len(both) == 2 * 2 * 14
+    assert [p["at"][:10] for p in both] == [bottom] * 28 + [top] * 28
+    assert both[28:] == points
+    assert {p["level"] for p in both[:28]} == {"여유"}
+
+
+def test_넘긴_혼잡은_2026년_잠실_경기_날마다_두_장소_14시간이_있다():
+    """재생 경기 날만이 아니라 화면에 보이는 다른 경기 날에도 쓴다."""
+    games = json.loads((DATA_DIR / "games.json").read_text(encoding="utf-8"))
+    points = json.loads((DATA_DIR / "congestion.json").read_text(encoding="utf-8"))
+    if games["source"] != "real":
+        pytest.skip("샘플 경기 자료에는 혼잡을 경기 날마다 만들지 않는다")
+    per_day = Counter(p["at"][:10] for p in points)
+    game_days = {game["start_at"][:10] for game in games["games"]}
+    assert set(per_day) == game_days
+    assert set(per_day.values()) == {2 * len(population.HOURS)}
+    assert games["replay_game_id"][:10] in per_day
 
 
 def test_달별_골목_흐름은_비교_상권의_변화를_뺀다():

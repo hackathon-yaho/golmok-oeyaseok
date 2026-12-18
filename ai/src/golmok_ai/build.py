@@ -160,10 +160,12 @@ def main() -> None:
 
     if args.population:
         days = population.load_days(args.population)
-        write_json(args.data_dir / "congestion.json", population.congestion(days, REPLAY_GAME))
+        game_days = season_games["date"]
+        write_json(args.data_dir / "congestion.json", population.congestion(days, game_days))
         flow = population.street_flow(days, season_games)
         write_json(args.data_dir / "street_flow.json", flow)
-        print(f"congestion.json, street_flow.json: 달 {len(flow)}개")
+        print(f"congestion.json: 경기 날 {game_days.nunique()}일")
+        print(f"street_flow.json: 달 {len(flow)}개")
 
 
 if __name__ == "__main__":

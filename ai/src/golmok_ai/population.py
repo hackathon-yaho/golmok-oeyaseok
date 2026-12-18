@@ -1,6 +1,6 @@
 """서울 생활인구(250m, OA-22784)로 만드는 두 파일.
 
-1. `congestion.json`: 재생 경기 날 장소별·시간별 혼잡 단계(R-DATA-03).
+1. `congestion.json`: 2026년 잠실 경기 날마다 장소별·시간별 혼잡 단계(R-DATA-03).
 2. `street_flow.json`: 달별 골목 흐름(R-RPT-05).
 
 입력은 생활인구 원본에서 구역별·시간별로 합한 집계 파일이다.
@@ -14,6 +14,7 @@
 
 import datetime as dt
 import json
+from collections.abc import Iterable
 from pathlib import Path
 from statistics import mean, median
 
@@ -64,16 +65,21 @@ def level_of(value: float, cuts: list[float]) -> str:
     return LEVELS[-1]
 
 
-def congestion(days: dict, day: str) -> list[dict]:
-    """그날 장소별·시간별 단계. 시각마다 그 시각부터 다음 시각까지의 단계다."""
+def congestion(days: dict, game_days: Iterable[str]) -> list[dict]:
+    """경기 날마다 장소별·시간별 단계. 시각마다 그 시각부터 다음 시각까지의 단계다.
+
+    재생 경기 날뿐 아니라 화면에 보이는 다른 경기 날에도 쓰게 경기 날을 모두 받는다.
+    단계를 가르는 경계는 집계 전체에서 장소마다 한 번 정하므로 날마다 같다.
+    """
+    cuts = {zone: level_cuts(days, zone) for zone in PLACES.values()}
     points = []
-    for place, zone in PLACES.items():
-        cuts = level_cuts(days, zone)
-        for h in HOURS:
-            value = days[day][zone][h]
-            if value > 0:
-                at = f"{day}T{h:02d}:00:00+09:00"
-                points.append({"place": place, "at": at, "level": level_of(value, cuts)})
+    for day in sorted(set(game_days)):
+        for place, zone in PLACES.items():
+            for h in HOURS:
+                value = days[day][zone][h]
+                if value > 0:
+                    at = f"{day}T{h:02d}:00:00+09:00"
+                    points.append({"place": place, "at": at, "level": level_of(value, cuts[zone])})
     return points
 
 
