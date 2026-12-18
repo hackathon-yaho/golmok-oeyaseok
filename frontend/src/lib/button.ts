@@ -10,5 +10,5 @@ export type ButtonTone = keyof typeof TONES
 
 /** 버튼 모양. 링크를 버튼처럼 보일 때도 쓴다. */
 export function buttonClass(tone: ButtonTone = 'primary', className = ''): string {
-  return `inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 text-center font-semibold transition-colors disabled:opacity-45 ${TONES[tone]} ${className}`
+  return `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-center font-semibold transition-colors disabled:opacity-45 ${TONES[tone]} ${className}`
 }

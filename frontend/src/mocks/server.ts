@@ -35,8 +35,8 @@ const replay = gameData.games.find((game) => game.id === gameData.replay_game_id
 const start = Date.parse(replay.start_at)
 const end = Date.parse(replay.end_at)
 
-const SHOPS = SAMPLE_SHOPS.map(({ name, address, ...sample }, i) => {
-  const shop: Shop = { id: `shop-${i + 1}`, name, address, side: i % 2 === 0 ? 'home' : 'away' }
+const SHOPS = SAMPLE_SHOPS.map(({ name, category, address, ...sample }, i) => {
+  const shop: Shop = { id: `shop-${i + 1}`, name, category, address, side: i % 2 === 0 ? 'home' : 'away' }
   return { ...sample, shop, offer: [...sample.seats] as number[] }
 })
 const MAX_SEATS_TOTAL = SHOPS.reduce((sum, { maxSeats }) => sum + maxSeats, 0)

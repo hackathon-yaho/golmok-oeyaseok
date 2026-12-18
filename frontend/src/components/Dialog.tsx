@@ -29,11 +29,11 @@ export function Dialog({ title, onClose, children }: Props) {
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
-      className="mx-auto mt-auto mb-0 max-h-[88dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-white text-ink open:animate-rise sm:my-auto sm:max-w-md sm:rounded-2xl"
+      className="mx-auto mt-auto mb-0 max-h-[88dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-white text-ink open:animate-rise sm:my-auto sm:max-w-sm sm:rounded-2xl"
     >
       <div className="safe-bottom">
         <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-white px-5 pt-4 pb-2">
-          <h2 id={titleId} className="font-sign text-xl md:text-2xl">
+          <h2 id={titleId} className="text-xl font-bold">
             {title}
           </h2>
           <button

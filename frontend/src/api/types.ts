@@ -53,6 +53,8 @@ export interface Range {
 export interface Shop {
   id: string
   name: string
+  /** 업종. 인허가 정보의 업태 그대로다 */
+  category: string
   address: string
   side: Side
 }

@@ -55,7 +55,7 @@ async function reserve(shopName: string, nickname: string) {
 test('따라 해 보기 다섯 단계가 이어진다', async () => {
   const router = open('/')
 
-  await tap('따라 해 보기')
+  await tap('처음부터 하기')
   fireEvent.click(await screen.findByRole('link', { name: /외야치킨/ }))
   fireEvent.click((await screen.findAllByRole('link', { name: '자리 내놓기' }))[0])
   await tap('6인석 늘리기')
@@ -152,7 +152,7 @@ test('이미 해 본 사람이 처음부터 다시 하려 하면 되돌릴지 �
   await reserve('외야치킨', '야호팬')
   await router.navigate('/')
 
-  await tap('따라 해 보기')
+  await tap('처음부터 하기')
   await screen.findByText('처음부터 다시 해 볼까요?')
   await tap('처음으로 되돌리기')
   await screen.findByText('어느 가게 사장님인가요?')

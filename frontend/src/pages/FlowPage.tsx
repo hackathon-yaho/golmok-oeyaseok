@@ -64,7 +64,7 @@ function MeasurePanel({ measure: { label, unit, comparisons } }: { measure: Meas
           className="mt-5 border-rule not-first-of-type:border-t not-first-of-type:pt-5"
         >
           <p className="mb-3 flex flex-wrap items-baseline gap-x-2">
-            <strong className="font-sign text-3xl md:text-4xl font-normal">
+            <strong className="text-2xl font-bold">
               {signed.format(comparison.difference)}%
             </strong>
             <span className="text-muted">

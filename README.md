@@ -4,7 +4,7 @@
 
 2026 서울 야간경제 활성화 해커톤 본선 프로젝트 · 팀 서울야호
 
-화면은 모두 있고, 서버에는 시연 시계와 경기 목록까지 있다. 예약, 배정, 리포트, 메일은 서버에 API가 생기면 그 화면에서 바로 이어진다. 그 전에는 `불러오지 못했습니다`가 보인다.
+화면은 모두 있고, 서버에는 시연 시계와 경기 목록까지 있다. 서버에 화면이 쓰는 API가 하나라도 없으면 **화면이 지어낸 임시 자료로 움직인다**. API가 모두 생기면 저절로 서버를 쓴다(`frontend/src/api/ready.ts`).
 
 ## 켜는 법
 
@@ -69,7 +69,7 @@ frontend/  팬, 사장님, 서울시 화면. 웹 하나에서 역할을 고른�
 | `backend/` | Python, FastAPI, SQLModel, SQLite | `app/main.py`, `app/rules.py`, `app/api/` |
 | `ai/` | Python, pandas, scikit-learn | `src/golmok_ai/forecast.py`, `src/golmok_ai/build.py` |
 
-- 화면의 배치: 첫 화면은 소개, 팬(`/fan`)은 폰에 맞춘 한 줄 배치, 사장님(`/owner`)과 서울시(`/city`)는 PC에서 왼쪽 메뉴가 있는 관리 화면이다. 틀은 `frontend/src/components/Layout.tsx`에 있다.
+- 화면의 배치: 첫 화면과 팬(`/`, `/fan`)은 폰 화면이고 아래 메뉴는 홈, 예약, 티켓, 바로 앉기다. PC에서는 가운데에 폰 모양으로 놓는다(`AppFrame.tsx`). 사장님(`/owner`)과 서울시(`/city`)는 PC에서 왼쪽 메뉴가 있는 관리 화면이다(`ConsoleFrame.tsx`). 시연 시계는 PC에서는 옆에, 폰에서는 오른쪽 위 단추에 있다.
 - 무엇을 만드는지: [docs/](docs/README.md)에 기획서, PRD, 기능명세서가 있다.
 - 어떻게 일하는지: [AGENTS.md](AGENTS.md)에 있다. 할 일, 요청, 결정은 모두 GitHub 이슈로 다룬다. [GitHub CLI](https://cli.github.com)를 설치해 두면 터미널에서 쓸 수 있다.
 - `data/games.json`이 무엇인지: [data/README.md](data/README.md)에 있다.
@@ -78,8 +78,8 @@ frontend/  팬, 사장님, 서울시 화면. 웹 하나에서 역할을 고른�
 
 ### 틀이 이어졌는지 보는 법
 
-1. 첫 화면에서 **팬**을 고르면 앞으로 2주의 경기가 보인다. 재생 경기는 초록 전광판으로 크게 보인다.
-2. 위쪽 띠에서 **전날**, **8회**를 누르면 시계와 경기 목록이 함께 바뀐다.
+1. 첫 화면에서 **팬**을 고르면 앞으로 2주의 경기가 보인다. 재생 경기가 맨 위에 크게 보인다.
+2. 시연 시계에서 **전날**, **8회**를 누르면 시계와 경기 목록이 함께 바뀐다.
 3. 시크릿 창으로 열면 시계가 따로 움직인다. 방문자마다 시연이 따로다.
 4. `/check`에서 데이터베이스 연결, 자료가 샘플인지 실제인지, QR 표시와 읽기를 본다. 카메라는 `localhost`나 HTTPS 주소에서만 켜진다.
 
@@ -96,7 +96,7 @@ npm --prefix frontend run dev:mock    # http://localhost:5174/demo
 | `/demo` | 팬의 폰과 사장님 PC를 나란히 놓는다. **재생**을 누르면 자리 내놓기, 예약, 입장과 결제, 바로 앉을 자리, 리포트를 1분 40초쯤 동안 스스로 눌러 보여 준다. 두 화면을 직접 눌러도 서로 바로 바뀐다 |
 | `/` | 서비스 화면 그대로. 모든 화면을 눌러 볼 수 있다 |
 
-브라우저 안의 가짜 서버(`frontend/src/mocks/`)가 대신 답한다. 가게, 팀 대진, 기록은 지어낸 임시 자료이고(`samples.ts`) 배포본에는 들어가지 않는다. 같은 공유기의 폰에서 보려면 명령 끝에 `-- --host`를 붙이고 터미널에 나온 주소를 연다.
+브라우저 안의 가짜 서버(`frontend/src/mocks/`)가 대신 답한다. 가게, 팀 대진, 기록은 지어낸 임시 자료다(`samples.ts`). 같은 공유기의 폰에서 보려면 명령 끝에 `-- --host`를 붙이고 터미널에 나온 주소를 연다.
 
 ## 그 밖의 명령
 
@@ -123,7 +123,7 @@ npm --prefix frontend run dev:mock    # http://localhost:5174/demo
 | 전날 예보, 8회, 다음 날 리포트의 시각 | 임시값 셋 | `backend/app/rules.py` |
 | 권장 좌석 수의 끝수 | 버린다 | `backend/app/services/forecast.py` |
 | 예약, 배정, 리포트, 메일 API의 형식 | 화면이 먼저 쓴 초안. backend가 정하면 맞춘다 | `frontend/src/api/types.ts`, `queries.ts` |
-| 가짜 서버와 데모 화면 | 화면 확인용. 규칙과 금액을 흉내 내고 가게와 대진은 지어냈다. 서버에 API가 모두 생기면 지운다 | `frontend/src/mocks/` |
+| 가짜 서버와 데모 화면 | 화면 확인용. 서버에 API가 모자라면 배포본에서도 이것으로 움직인다. 규칙과 금액을 흉내 내고 가게와 대진은 지어냈다. 서버에 API가 모두 생기면 지운다 | `frontend/src/mocks/`, `frontend/src/main.tsx` |
 | 팀 로고와 팀별 색 | 없음. 팀 이름만 보이고 홈은 초록, 원정은 파랑으로 가른다 | `frontend/src/components/Matchup.tsx` |
 | 닉네임 길이 | 20자까지 | `frontend/src/pages/ShopsPage.tsx` |
 | 방문자 구분 | 브라우저를 닫으면 사라지는 쿠키 | `backend/app/api/deps.py` |

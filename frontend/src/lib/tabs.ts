@@ -4,6 +4,7 @@ import {
   FlowIcon,
   ForecastIcon,
   GuestsIcon,
+  HomeIcon,
   ReportIcon,
   SeatIcon,
   TicketIcon,
@@ -15,10 +16,11 @@ export interface Tab {
   Icon: ComponentType<{ className?: string }>
 }
 
-const FAN: Tab[] = [
-  { to: '/fan', label: '경기', Icon: CalendarIcon },
-  { to: '/fan/reservations', label: '내 예약', Icon: TicketIcon },
-  { to: '/fan/walk-in', label: '바로 앉을 자리', Icon: SeatIcon },
+const APP: Tab[] = [
+  { to: '/', label: '홈', Icon: HomeIcon },
+  { to: '/fan', label: '예약', Icon: CalendarIcon },
+  { to: '/fan/reservations', label: '티켓', Icon: TicketIcon },
+  { to: '/fan/walk-in', label: '바로 앉기', Icon: SeatIcon },
 ]
 
 const CITY: Tab[] = [
@@ -38,16 +40,27 @@ function ownerTabs(shopId: string): Tab[] {
 
 interface Place {
   tabs: Tab[]
-  /** 사장님과 서울시의 관리 화면인지. 팬 화면과 배치가 다르다. */
-  isConsole: boolean
+  /** 지금 켜진 탭의 주소 */
+  current: string
+  /** 폰 화면 맨 위에 쓰는 제목. 첫 화면은 서비스 이름을 쓴다. */
+  title?: string
+  back?: string
   shopId?: string
 }
 
-/** 지금 주소가 어느 역할의 화면인지와 그 안의 탭 */
+/** 지금 주소가 어느 역할의 화면인지, 그 안의 탭과 제목 */
 export function placeOf(pathname: string): Place {
-  const [, role, shopId] = pathname.split('/')
-  if (role === 'fan') return { tabs: FAN, isConsole: false }
-  if (role === 'city') return { tabs: CITY, isConsole: true }
-  if (role === 'owner') return { tabs: shopId ? ownerTabs(shopId) : [], isConsole: true, shopId }
-  return { tabs: [], isConsole: false }
+  const [, role, second] = pathname.split('/')
+  if (role === 'city') return { tabs: CITY, current: pathname }
+  if (role === 'owner') {
+    return { tabs: second ? ownerTabs(second) : [], current: pathname, shopId: second }
+  }
+  if (role === 'fan' && second === 'games') {
+    return { tabs: APP, current: '/fan', title: '가게 고르기', back: '/fan' }
+  }
+  return {
+    tabs: APP,
+    current: pathname,
+    title: pathname === '/' ? undefined : APP.find(({ to }) => to === pathname)?.label,
+  }
 }

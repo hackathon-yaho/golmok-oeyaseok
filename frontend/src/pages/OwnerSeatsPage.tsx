@@ -44,7 +44,7 @@ function OfferForm({ shopId, offer }: { shopId: string; offer: Offer }) {
       <Panel>
         <div className="border-b border-rule p-4 md:p-5">
           <p className="text-muted">{formatDateTime(offer.game.start_at)}</p>
-          <h2 className="font-sign text-2xl md:text-3xl">
+          <h2 className="text-2xl font-bold">
             <Matchup game={offer.game} />
           </h2>
         </div>
@@ -75,7 +75,7 @@ function OfferForm({ shopId, offer }: { shopId: string; offer: Offer }) {
       <Panel className="p-4 md:p-5">
         <SectionTitle>내놓는 자리</SectionTitle>
         <p className="mt-1">
-          <strong className="font-sign text-4xl md:text-5xl font-normal">{formatNumber(capacity)}</strong>
+          <strong className="text-3xl font-bold">{formatNumber(capacity)}</strong>
           <span className="ml-1 text-lg font-semibold">명이 앉을 수 있습니다</span>
         </p>
         <dl className="mt-4 grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 text-sm">

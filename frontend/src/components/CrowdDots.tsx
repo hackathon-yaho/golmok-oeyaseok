@@ -31,13 +31,13 @@ export function CrowdDots({ forecast, onFence = false }: Props) {
 
   return (
     <svg viewBox={`0 -4 ${width} ${height + 8}`} aria-hidden="true" className="block w-full">
-      <g className={onFence ? 'fill-white/30' : 'fill-fence/30'}>{dots(inside, 0)}</g>
+      <g className={onFence ? 'fill-white/25' : 'fill-ink/15'}>{dots(inside, 0)}</g>
       <path
         d={`M${lineX} -4v${height + 8}`}
         className={onFence ? 'stroke-white' : 'stroke-ink'}
         strokeWidth="1.6"
       />
-      <g className={onFence ? 'fill-line' : 'fill-stitch'}>
+      <g className={onFence ? 'fill-line' : 'fill-grass'}>
         {dots(outside, insideColumns * PITCH + 6)}
       </g>
     </svg>

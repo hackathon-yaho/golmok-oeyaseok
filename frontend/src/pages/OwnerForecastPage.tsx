@@ -28,7 +28,7 @@ export function OwnerForecastPage() {
           {others.length > 0 && (
             <section>
               <SectionTitle>다른 경기</SectionTitle>
-              <Panel className="mt-3">
+              <Panel className="mt-3 px-5 py-1">
                 <ul>
                   {others.map((game) => (
                     <GameRow key={game.id} game={game}>
@@ -52,21 +52,21 @@ export function OwnerForecastPage() {
 function OpenForecast({ game, shopId }: { game: OwnerForecast; shopId: string }) {
   const { forecast } = game
   return (
-    <ReplayBoard game={game} forecast={forecast} caption="표를 못 구할 것으로 보입니다">
+    <ReplayBoard game={game} forecast={forecast}>
       {forecast.sentence && <p className="mb-5 leading-relaxed">{forecast.sentence}</p>}
-      <dl className="grid grid-cols-2 gap-4 border-t-3 border-line pt-3 md:border-t-4 md:pt-4">
+      <dl className="grid grid-cols-2 gap-4 border-t border-rule pt-4">
         <div>
-          <dt className="text-sm text-white/85">우리 가게 권장 좌석</dt>
-          <dd className="font-sign text-3xl md:text-4xl">{formatNumber(forecast.shop_recommended_seats)}석</dd>
+          <dt className="text-sm text-muted">우리 가게 권장 좌석</dt>
+          <dd className="text-2xl font-bold">{formatNumber(forecast.shop_recommended_seats)}석</dd>
         </div>
         <div>
-          <dt className="text-sm text-white/85">골목 전체 권장 좌석</dt>
-          <dd className="font-sign text-3xl text-white/85 md:text-4xl">
+          <dt className="text-sm text-muted">골목 전체 권장 좌석</dt>
+          <dd className="text-2xl font-bold text-muted">
             {formatNumber(forecast.recommended_seats)}석
           </dd>
         </div>
       </dl>
-      <Link to={`/owner/${shopId}/seats`} className={buttonClass('accent', 'mt-4 w-full')}>
+      <Link to={`/owner/${shopId}/seats`} className={buttonClass('primary', 'mt-5 w-full')}>
         자리 내놓기
       </Link>
     </ReplayBoard>

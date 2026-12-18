@@ -11,8 +11,8 @@ export function Button({ tone, className, type = 'button', ...props }: ButtonPro
 
 export function PageTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
-    <div className="mb-3.5 flex flex-wrap items-end md:mb-5 justify-between gap-x-4 gap-y-2">
-      <h1 className="font-sign text-[1.625rem] leading-tight md:text-[2.5rem]">{children}</h1>
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-1 md:mb-6">
+      <h1 className="text-2xl font-bold md:text-3xl">{children}</h1>
       {aside}
     </div>
   )
@@ -24,7 +24,7 @@ export function SectionTitle({ children }: { children: ReactNode }) {
 
 export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-xl border border-rule bg-white ${className}`}>{children}</section>
+    <section className={`rounded-2xl border border-rule bg-white ${className}`}>{children}</section>
   )
 }
 
@@ -81,7 +81,7 @@ export function Choice<T extends string | number>({
         {options.map((option) => (
           <label
             key={option.value}
-            className={`flex min-h-12 cursor-pointer items-center justify-center rounded-lg border border-rule bg-white px-1 font-semibold whitespace-nowrap transition-colors hover:border-ink/40 has-checked:border-fence has-checked:bg-fence has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-grass ${isWrapping ? 'min-w-14 px-4' : ''}`}
+            className={`flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-transparent bg-chalk px-1 font-semibold whitespace-nowrap transition-colors hover:border-ink/30 has-checked:border-fence has-checked:bg-fence has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-grass ${isWrapping ? 'min-w-14 px-4' : ''}`}
           >
             <input
               type="radio"

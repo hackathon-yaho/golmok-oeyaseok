@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { useFetchReservations, useMoveScene } from '../api/queries'
 import { TOUR, TourContext, useTour } from '../lib/tour'
-import { ArrowIcon, CloseIcon } from './icons'
+import { scrollToTop } from '../lib/scroll'
+import { CloseIcon } from './icons'
 
 const STORAGE_KEY = 'golmok-tour'
 
@@ -38,7 +39,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
     const path = step.scene === 'entry' ? await checkInPath(step.path) : step.path
     keep(next)
     await navigate(path)
-    window.scrollTo(0, 0)
+    scrollToTop()
   }
 
   return (
@@ -56,55 +57,45 @@ export function TourProvider({ children }: { children: ReactNode }) {
   )
 }
 
-/** 따라 해 보는 동안 지금 할 일과 다음 단계를 보인다. 폰에서는 손이 닿는 아래쪽에 붙는다. */
+/** 따라 해 보는 동안 지금 할 일과 다음 단계를 아래 메뉴 바로 위에 보인다. */
 export function TourBar() {
   const { index, isMoving, error, go, stop } = useTour()
   const navigate = useNavigate()
   if (index === null) return null
 
-  const step = TOUR[index]
+  const { role, short } = TOUR[index]
   const isLast = index === TOUR.length - 1
   return (
     <section
       aria-label="따라 해 보기"
-      className="border-t border-ink/10 bg-line text-ink md:border-t-0"
+      className="flex items-center gap-1 bg-line py-1 pr-1.5 pl-4 text-sm text-ink"
     >
-      <div className="mx-auto flex max-w-[84rem] items-center gap-2 py-1.5 pr-2 pl-4 md:px-6">
-        <p className="min-w-0 flex-1 text-sm leading-snug">
-          <strong className="block tabular-nums md:mr-2 md:inline">
-            {index + 1}/{TOUR.length} {step.role}
-          </strong>
-          {error ? (
-            <span role="alert">{error.message}</span>
-          ) : (
-            <>
-              <span className="md:hidden">{step.short}</span>
-              <span className="max-md:hidden">{step.title}</span>
-            </>
-          )}
-        </p>
-        <button
-          type="button"
-          disabled={isMoving}
-          onClick={() => {
-            if (!isLast) return void go(index + 1)
-            stop()
-            void navigate('/')
-          }}
-          className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg bg-ink px-4 text-sm font-semibold text-white disabled:opacity-50"
-        >
-          {isLast ? '마치기' : '다음 단계'}
-          {!isLast && <ArrowIcon className="size-4" />}
-        </button>
-        <button
-          type="button"
-          aria-label="따라 해 보기 그만두기"
-          onClick={stop}
-          className="grid size-11 shrink-0 place-items-center rounded-lg"
-        >
-          <CloseIcon className="size-5" />
-        </button>
-      </div>
+      <p className="min-w-0 flex-1 truncate" role={error ? 'alert' : undefined}>
+        <strong className="mr-1.5 tabular-nums">
+          {index + 1}/{TOUR.length} {role}
+        </strong>
+        {error?.message ?? short}
+      </p>
+      <button
+        type="button"
+        disabled={isMoving}
+        onClick={() => {
+          if (!isLast) return void go(index + 1)
+          stop()
+          void navigate('/')
+        }}
+        className="min-h-11 shrink-0 px-2.5 font-bold underline underline-offset-4 disabled:opacity-50"
+      >
+        {isLast ? '마치기' : '다음 단계'}
+      </button>
+      <button
+        type="button"
+        aria-label="따라 해 보기 그만두기"
+        onClick={stop}
+        className="grid size-10 shrink-0 place-items-center"
+      >
+        <CloseIcon className="size-4" />
+      </button>
     </section>
   )
 }

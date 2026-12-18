@@ -38,12 +38,10 @@
 
 @layer base {
   html {
-    scroll-padding-top: 8rem;
+    scroll-padding-top: 5rem;
 
-    /* 폰에서는 글씨, 여백, 버튼을 함께 조금 줄인다. 모두 rem이라 따라 줄어든다. */
-    @media (width < 48rem) {
-      font-size: 15px;
-    }
+    /* 글씨, 여백, 버튼이 모두 rem이라 함께 조금 작아진다. */
+    font-size: 15px;
   }
 
   /* 넣는 칸의 글씨가 16px보다 작으면 아이폰이 화면을 확대한다. */
@@ -96,15 +94,6 @@
   /* 초록 바탕 위에서는 초점 테두리를 홈런 라인 색으로 바꾼다. */
   & :focus-visible {
     outline-color: var(--color-line);
-  }
-}
-
-@utility tab-space {
-  /* 폰에서 아래에 붙는 탭과 따라 해 보기 띠가 내용을 가리지 않게 비운다. */
-  padding-bottom: calc(9rem + env(safe-area-inset-bottom));
-
-  @media (width >= 48rem) {
-    padding-bottom: 4rem;
   }
 }
 

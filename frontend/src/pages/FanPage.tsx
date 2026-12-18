@@ -4,7 +4,7 @@ import type { Game } from '../api/types'
 import { GameRow } from '../components/GameRow'
 import { Notice, Pending } from '../components/Notice'
 import { ReplayBoard } from '../components/ReplayBoard'
-import { PageTitle, Panel, SectionTitle, Tag } from '../components/ui'
+import { SectionTitle, Tag } from '../components/ui'
 import { buttonClass } from '../lib/button'
 import { formatNumber } from '../lib/format'
 
@@ -18,22 +18,19 @@ export function FanPage() {
 
   return (
     <>
-      <PageTitle>어느 경기를 볼까요?</PageTitle>
       {games.data.length === 0 && <Notice>앞으로 2주 안에 경기가 없습니다.</Notice>}
       <div className="grid grid-cols-1 gap-7">
         {replay && <OpenGame game={replay} />}
         {others.length > 0 && (
           <section>
             <SectionTitle>다른 경기</SectionTitle>
-            <Panel className="mt-3">
-              <ul>
+              <ul className="mt-1">
                 {others.map((game) => (
                   <GameRow key={game.id} game={game}>
                     <ForecastTag forecast={game.forecast} />
                   </GameRow>
                 ))}
               </ul>
-            </Panel>
           </section>
         )}
       </div>
@@ -47,10 +44,10 @@ function OpenGame({ game }: { game: Game }) {
   const isPlaying = demo?.scene === 'eighth_inning'
 
   return (
-    <ReplayBoard game={game} forecast={game.forecast} caption="표를 못 구할 것으로 보입니다">
+    <ReplayBoard game={game} forecast={game.forecast}>
       <Link
         to={isPlaying ? '/fan/walk-in' : `/fan/games/${game.id}`}
-        className={buttonClass('accent', 'w-full md:min-h-14 md:text-lg')}
+        className={buttonClass('primary', 'w-full')}
       >
         {isPlaying ? '바로 앉을 자리 받기' : '골목 자리 예약하기'}
       </Link>

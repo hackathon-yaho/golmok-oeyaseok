@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import { FanPage } from '../pages/FanPage'
 import type { Scene } from '../api/types'
+import { AppFrame } from './AppFrame'
 import { Layout } from './Layout'
 
 const NOW: Partial<Record<Scene, string>> = {
@@ -29,7 +30,10 @@ function stubServer() {
 
 function renderFanPage() {
   const router = createMemoryRouter([
-    { element: <Layout />, children: [{ path: '/', element: <FanPage /> }] },
+    {
+      element: <Layout />,
+      children: [{ element: <AppFrame />, children: [{ path: '/', element: <FanPage /> }] }],
+    },
   ])
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(

@@ -3,11 +3,11 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { useReservations, useReserve, useShopBoard } from '../api/queries'
 import type { ReservableShop, ShopBoard, Side } from '../api/types'
 import { Dialog } from '../components/Dialog'
-import { PinIcon } from '../components/icons'
+import { ChevronIcon } from '../components/icons'
 import { Matchup, SideFlag } from '../components/Matchup'
 import { Pending } from '../components/Notice'
 import { PenaltyNotice } from '../components/PenaltyNotice'
-import { Button, Choice, ErrorText, PageTitle, Panel } from '../components/ui'
+import { Button, Choice, ErrorText, Panel } from '../components/ui'
 import { buttonClass } from '../lib/button'
 import { formatDateTime, peopleOptions, teamOf } from '../lib/format'
 
@@ -32,10 +32,9 @@ export function ShopsPage() {
 
   return (
     <>
-      <p className="font-medium text-muted">{formatDateTime(board.game.start_at)}</p>
-      <PageTitle>
-        <Matchup game={board.game} />
-      </PageTitle>
+      <p className="mb-5 text-muted">
+        {formatDateTime(board.game.start_at)} <Matchup game={board.game} />
+      </p>
 
       <PenaltyNotice />
       {board.is_reserved && (
@@ -65,12 +64,12 @@ export function ShopsPage() {
         onChange={setSide}
         className="mt-5"
       />
-      <ul className="mt-3.5 grid gap-2">
+      <ul className="mt-2">
         {board.shops
           .filter((item) => item.side === side)
           .map((item) => (
-            <li key={item.id}>
-              <ShopCard
+            <li key={item.id} className="border-rule not-first:border-t">
+              <ShopRow
                 shop={item}
                 partySize={partySize}
                 isBlocked={isBlocked}
@@ -92,7 +91,7 @@ export function ShopsPage() {
   )
 }
 
-interface ShopCardProps {
+interface ShopRowProps {
   shop: ReservableShop
   partySize: number
   /** 이미 예약했거나 정지되어 어느 가게도 고를 수 없을 때 */
@@ -100,33 +99,32 @@ interface ShopCardProps {
   onPick: () => void
 }
 
-function ShopCard({ shop, partySize, isBlocked, onPick }: ShopCardProps) {
+function ShopRow({ shop, partySize, isBlocked, onPick }: ShopRowProps) {
   const isFull = shop.can_reserve === false
   return (
     <button
       type="button"
       disabled={isBlocked || !shop.can_reserve}
       onClick={onPick}
-      className={`w-full rounded-xl border border-rule px-4 py-3 text-left transition-colors enabled:hover:border-grass ${isFull ? '' : 'bg-white'}`}
+      className="flex w-full items-center gap-3 py-3.5 text-left"
     >
-      <span className={`block font-sign text-xl md:text-2xl ${isFull ? 'text-muted' : ''}`}>
-        {shop.name}
+      <span className={`min-w-0 flex-1 ${isFull ? 'opacity-55' : ''}`}>
+        <span className="flex items-baseline gap-2">
+          <span className="text-lg font-bold">{shop.name}</span>
+          <span className="text-sm text-muted">{shop.category}</span>
+        </span>
+        <span className="block truncate text-sm text-muted">{shop.address}</span>
+        <span className="mt-1 flex flex-wrap gap-x-3.5 text-[0.9375rem]">
+          {isFull
+            ? `${partySize}명이 앉을 자리가 없습니다`
+            : shop.open_seats.map(({ size, count }) => (
+                <span key={size} className={count > 0 ? '' : 'text-muted/70'}>
+                  {size}인석 <strong className="tabular-nums">{count}</strong>
+                </span>
+              ))}
+        </span>
       </span>
-      <span className="mt-0.5 flex items-center gap-1 text-sm text-muted">
-        <PinIcon className="size-4 shrink-0" />
-        {shop.address}
-      </span>
-      <span className="mt-1.5 flex flex-wrap gap-x-4 text-[0.9375rem]">
-        {isFull ? (
-          <span className="font-medium text-muted">{partySize}명이 앉을 자리가 없습니다</span>
-        ) : (
-          shop.open_seats.map(({ size, count }) => (
-            <span key={size} className={count > 0 ? '' : 'text-muted'}>
-              {size}인석 <strong className="tabular-nums">{count}</strong>
-            </span>
-          ))
-        )}
-      </span>
+      {!isFull && !isBlocked && <ChevronIcon className="size-5 shrink-0 text-muted" />}
     </button>
   )
 }
@@ -154,17 +152,17 @@ function ReserveDialog({ board, shop, partySize, onClose }: ReserveDialogProps) 
         nickname: nickname.trim(),
       },
       {
-        onSuccess: async () => {
-          await navigate('/fan/reservations')
-          window.scrollTo(0, 0)
-        },
+        onSuccess: () => navigate('/fan/reservations'),
       },
     )
   }
 
   return (
     <Dialog title={shop.name} onClose={onClose}>
-      <SideFlag side={shop.side}>{teamOf(board.game, shop.side)} 구역</SideFlag>
+      <p className="flex items-center gap-2.5 text-sm text-muted">
+        <SideFlag side={shop.side}>{teamOf(board.game, shop.side)} 구역</SideFlag>
+        {shop.category}
+      </p>
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 [&>dd]:text-right [&>dd]:font-semibold [&>dt]:text-muted">
         <dt>경기</dt>
         <dd>{formatDateTime(board.game.start_at)}</dd>

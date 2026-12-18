@@ -33,10 +33,10 @@ export function OwnerPage() {
                   <li key={shop.id}>
                     <Link
                       to={`/owner/${shop.id}`}
-                      className="flex h-full min-h-14 flex-col justify-center rounded-lg border border-rule bg-white px-3.5 py-2.5 transition-colors hover:border-grass"
+                      className="flex h-full min-h-14 flex-col justify-center rounded-xl border border-rule bg-white px-4 py-2.5 transition-colors hover:border-grass"
                     >
-                      <span className="font-sign text-xl leading-tight md:text-2xl">{shop.name}</span>
-                      <span className="text-sm text-muted">{shop.address}</span>
+                      <span className="text-lg leading-tight font-bold">{shop.name}</span>
+                      <span className="text-sm text-muted">{shop.category}</span>
                     </Link>
                   </li>
                 ))}

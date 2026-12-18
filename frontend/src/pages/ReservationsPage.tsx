@@ -4,11 +4,11 @@ import { Link } from 'react-router'
 import { useCancelReservation, useReservations } from '../api/queries'
 import type { Reservation, ReservationStatus } from '../api/types'
 import { Dialog } from '../components/Dialog'
-import { PinIcon } from '../components/icons'
+import { PinIcon, TicketIcon } from '../components/icons'
 import { Matchup } from '../components/Matchup'
 import { Pending } from '../components/Notice'
 import { PenaltyNotice } from '../components/PenaltyNotice'
-import { Button, ErrorText, PageTitle, Panel, Tag } from '../components/ui'
+import { Button, ErrorText, Panel, Tag } from '../components/ui'
 import { buttonClass } from '../lib/button'
 import { formatDateTime, teamOf } from '../lib/format'
 
@@ -31,13 +31,13 @@ export function ReservationsPage() {
 
   return (
     <>
-      <PageTitle>내 예약</PageTitle>
       <PenaltyNotice />
       {reservations.length === 0 ? (
         <Panel className="px-5 py-9 md:py-12 text-center">
-          <p className="text-muted">아직 예약이 없습니다. 경기를 골라 자리를 잡아 보세요.</p>
+          <TicketIcon className="mx-auto mb-3 size-10 text-muted/60" />
+          <p className="text-muted">아직 예약이 없습니다.</p>
           <Link to="/fan" className={buttonClass('primary', 'mt-4')}>
-            경기 고르기
+            자리 예약하기
           </Link>
         </Panel>
       ) : (
@@ -64,7 +64,7 @@ export function ReservationsPage() {
 function Ticket({ reservation, onCancel }: { reservation: Reservation; onCancel: () => void }) {
   const { game, shop } = reservation
   return (
-    <article className="overflow-hidden rounded-xl border border-fence">
+    <article className="overflow-hidden rounded-2xl border border-fence">
       <div className="bg-fence p-4 md:p-5 text-white">
         <div className="flex items-start justify-between gap-3 text-white/85">
           <div>
@@ -73,7 +73,7 @@ function Ticket({ reservation, onCancel }: { reservation: Reservation; onCancel:
           </div>
           <Tag tone={STATUS.reserved.tone}>{STATUS.reserved.label}</Tag>
         </div>
-        <h2 className="mt-2 font-sign text-[2rem] leading-tight md:text-[2.75rem]">{shop.name}</h2>
+        <h2 className="mt-2 font-sign text-3xl leading-tight">{shop.name}</h2>
         <p className="mt-1 flex items-center gap-1 text-white/85">
           <PinIcon className="size-4 shrink-0" />
           {shop.address}
@@ -84,10 +84,10 @@ function Ticket({ reservation, onCancel }: { reservation: Reservation; onCancel:
           <Fact label="좌석">{reservation.seat_size}인석</Fact>
         </dl>
       </div>
-      <div className="flex flex-col items-center border-t-4 border-dashed border-line bg-white p-4 md:p-5 text-center">
+      <div className="flex flex-col items-center border-t-3 border-dashed border-line bg-white p-4 md:p-5 text-center">
         <QRCodeSVG value={reservation.qr_value} size={148} marginSize={2} title="입장 QR" />
         <p className="mt-1 text-sm text-muted">예약 코드</p>
-        <p className="font-sign text-2xl tracking-wide md:text-3xl">{reservation.code}</p>
+        <p className="font-sign text-3xl tracking-wide">{reservation.code}</p>
         <p className="mt-1 text-sm text-muted">{reservation.nickname} 님</p>
         {reservation.can_cancel && (
           <Button tone="outline" onClick={onCancel} className="mt-3 w-full">
@@ -114,7 +114,7 @@ function PastReservation({ reservation }: { reservation: Reservation }) {
   return (
     <Panel className="p-4 md:p-5">
       <div className="flex items-start justify-between gap-3">
-        <h2 className="font-sign text-2xl">{shop.name}</h2>
+        <h2 className="text-lg font-bold">{shop.name}</h2>
         <Tag tone={STATUS[status].tone}>{STATUS[status].label}</Tag>
       </div>
       <p className="mt-1 text-muted">

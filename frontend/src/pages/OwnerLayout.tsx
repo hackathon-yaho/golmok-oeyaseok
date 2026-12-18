@@ -13,7 +13,7 @@ export function OwnerLayout() {
 
   return (
     <>
-      <div className="-mt-3 mb-4 flex items-center justify-between gap-3 border-b border-rule pb-1 lg:hidden">
+      <div className="-mt-2 mb-4 flex items-center justify-between gap-3 border-b border-rule pb-1 lg:hidden">
         <p className="truncate font-semibold">
           {shop.name} <span className="font-normal text-muted">사장님</span>
         </p>
