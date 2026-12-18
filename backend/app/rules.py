@@ -27,6 +27,8 @@ SUSPENSION_COUNT = 2
 SUSPENSION_PERIOD = timedelta(days=30)
 
 # 바로 앉을 자리
+WALK_IN_PARTY_MIN = 1
+WALK_IN_PARTY_MAX = 6
 SEAT_HOLD_AFTER_END = timedelta(minutes=30)
 CLOSING_TIME = time(23)
 PAUSE_PLACE = "잠실새내역"
