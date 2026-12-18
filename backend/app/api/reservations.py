@@ -8,6 +8,7 @@ from app import rules
 from app.api.deps import VisitorDep
 from app.api.schemas import GameRefOut, ShopOut
 from app.services import outfield
+from app.services.penalty import penalty_of
 from app.services.records import Reservation, ReservationStatus
 from app.visitor import Visit
 
@@ -70,13 +71,13 @@ def to_out(visit: Visit, record: Reservation) -> ReservationOut:
 @router.get("")
 def list_reservations(visitor: VisitorDep) -> MyReservationsOut:
     visit = visitor.read()
+    penalty = penalty_of(visit)
     return MyReservationsOut(
         reservations=[to_out(visit, record) for record in outfield.my_reservations(visit)],
-        # 노쇼를 세는 것은 #8에서 넣는다. 그때까지는 벌칙이 없다.
         penalty=PenaltyOut(
-            no_show_count=0,
-            is_warned=False,
-            suspended_until=None,
+            no_show_count=penalty.no_show_count,
+            is_warned=penalty.is_warned,
+            suspended_until=penalty.suspended_until,
             suspension_count=rules.SUSPENSION_COUNT,
             suspension_days=rules.SUSPENSION_PERIOD.days,
         ),

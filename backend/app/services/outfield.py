@@ -8,6 +8,7 @@ from app import rules
 from app.handoff import Game, GameData
 from app.refusal import Refusal, not_found
 from app.services.guests import change_vacancy, forget_later
+from app.services.penalty import check_not_suspended
 from app.services.records import (
     RESERVATION_CODE,
     Reservation,
@@ -92,6 +93,7 @@ def is_reserved(visit: Visit, game: Game) -> bool:
 
 
 def reserve(visit: Visit, game: Game, shop: Shop, party_size: int, nickname: str) -> Reservation:
+    check_not_suspended(visit)
     if not is_accepting(visit, game):
         raise Refusal("이 경기는 예약을 받지 않습니다.")
     if is_reserved(visit, game):

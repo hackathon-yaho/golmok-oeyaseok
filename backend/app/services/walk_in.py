@@ -9,6 +9,7 @@ from app import rules
 from app.handoff import Game
 from app.refusal import Refusal
 from app.services.guests import change_vacancy
+from app.services.penalty import check_not_suspended
 from app.services.records import (
     ASSIGNMENT_CODE,
     Assignment,
@@ -59,6 +60,7 @@ def pick_shop(visit: Visit, party_size: int) -> Shop | None:
 
 
 def assign(visit: Visit, game: Game, party_size: int) -> Assignment:
+    check_not_suspended(visit)
     status = walk_in_status(visit)
     if game.id != visit.game.id or status in (WalkInStatus.BEFORE, WalkInStatus.AFTER):
         raise Refusal("지금은 자리를 받는 시간이 아닙니다.")

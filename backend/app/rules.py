@@ -23,6 +23,7 @@ NICKNAME_MAX = 20
 FOOD_AMOUNT_MAX = 10_000_000  # 한 손님의 음식값. 자릿수를 잘못 넣은 것을 막는다
 
 # 노쇼 벌칙
+WARNING_COUNT = 1
 SUSPENSION_COUNT = 2
 SUSPENSION_PERIOD = timedelta(days=30)
 
