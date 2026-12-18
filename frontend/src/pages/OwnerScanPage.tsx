@@ -12,7 +12,8 @@ const QrReader = lazy(() => import('../components/QrReader'))
 type Step =
   | { name: 'reading' }
   | { name: 'blocked'; reason: string }
-  | { name: 'unknown' }
+  /** 읽은 글이 비었으면 사진에서 QR을 찾지 못한 것이다 */
+  | { name: 'unknown'; text: string }
   | { name: 'elsewhere'; qr: Qr }
   | { name: 'sent' }
 
@@ -27,7 +28,7 @@ export function OwnerScanPage() {
 
   function read(text: string) {
     const qr = readQr(text)
-    if (!qr) return setStep({ name: 'unknown' })
+    if (!qr) return setStep({ name: 'unknown', text })
     if (qr.shopId !== shopId) return setStep({ name: 'elsewhere', qr })
     setStep({ name: 'sent' })
     // 시끄러운 가게에서도 읽혔는지 손으로 안다.
@@ -45,9 +46,18 @@ export function OwnerScanPage() {
           <Camera shopId={shopId} onRead={read} onError={(reason) => setStep({ name: 'blocked', reason })} />
         ) : (
           <section>
-            {step.name === 'blocked' && <Message title="카메라를 켤 수 없어요">{step.reason}</Message>}
+            {step.name === 'blocked' && (
+              <Message title="카메라를 켤 수 없어요">
+                {step.reason}
+                <PhotoButton onRead={read} />
+                <p className="mt-4 text-[0.9375rem]">사장님 폰의 기본 카메라로 손님의 QR을 찍어도 돼요.</p>
+              </Message>
+            )}
             {step.name === 'unknown' && (
-              <Message title="골목 외야석의 QR이 아니에요">손님의 티켓을 다시 확인해 주세요.</Message>
+              <Message title={step.text ? '골목 외야석의 QR이 아니에요' : 'QR을 찾지 못했어요'}>
+                손님의 티켓을 다시 확인해 주세요.
+                <PhotoButton onRead={read} />
+              </Message>
             )}
             {step.name === 'elsewhere' && (
               <Message title="다른 가게의 예약이에요">
@@ -124,6 +134,38 @@ function Camera({ shopId, onRead, onError }: CameraProps) {
         <p className="mb-6 self-end rounded-full bg-black/55 px-4 py-2 font-semibold">손님의 QR을 비춰 주세요</p>
       </div>
     </section>
+  )
+}
+
+/** 카메라가 막혔을 때 사진 한 장으로 읽는다. 폰에서는 기본 카메라가 열리고, PC에서는 사진을 고른다. */
+function PhotoButton({ onRead }: { onRead: (text: string) => void }) {
+  const [isReading, setIsReading] = useState(false)
+
+  async function open(photo: File | undefined) {
+    if (!photo) return
+    setIsReading(true)
+    const text = await import('../lib/photo').then(({ readPhoto }) => readPhoto(photo)).catch(() => undefined)
+    setIsReading(false)
+    onRead(text ?? '')
+  }
+
+  return (
+    <label
+      className={buttonClass(
+        'sub',
+        'relative mt-4 w-full cursor-pointer text-ink has-focus-visible:outline-2 has-focus-visible:outline-ink',
+      )}
+    >
+      {isReading ? '읽는 중' : '사진으로 읽기'}
+      <input
+        type="file"
+        accept="image/*"
+        capture="environment"
+        disabled={isReading}
+        onChange={({ target }) => void open(target.files?.[0])}
+        className="sr-only"
+      />
+    </label>
   )
 }
 

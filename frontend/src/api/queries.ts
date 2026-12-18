@@ -89,8 +89,15 @@ export function useShopBoard(gameId: string) {
   })
 }
 
-export function useReservations() {
-  return useQuery({ queryKey: ['reservations'], queryFn: () => request<MyReservations>('GET', '/reservations') })
+/** 입장은 다른 기기에서 확인한다. 티켓을 펴 둔 동안에는 이만큼마다 다시 물어 바로 바뀌게 한다. */
+const TICKET_REFRESH = 3_000
+
+export function useReservations({ isWatching = false } = {}) {
+  return useQuery({
+    queryKey: ['reservations'],
+    queryFn: () => request<MyReservations>('GET', '/reservations'),
+    refetchInterval: isWatching && TICKET_REFRESH,
+  })
 }
 
 /** 아직 쓸 일이 남은 예약. 없으면 홈과 예약 탭에서 자리를 차지하지 않는다. */

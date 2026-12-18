@@ -1,6 +1,6 @@
 import { QRCodeSVG } from 'qrcode.react'
 import { useState } from 'react'
-import { useCancelReservation, useDemo } from '../api/queries'
+import { useCancelReservation, useDemo, useReservations } from '../api/queries'
 import type { Reservation } from '../api/types'
 import { formatDate, formatDateTime, formatTime, formatUntil } from '../lib/format'
 import { qrUrl } from '../lib/qr'
@@ -23,13 +23,14 @@ export function TicketDialog({ ticket, toast, onClose }: Props) {
   const [isCanceling, setIsCanceling] = useState(false)
   const { game, shop, number, party_size, seat_size, code } = ticket
   const isSeated = ticket.status !== 'reserved'
+  useReservations({ isWatching: !isSeated })
   const until = ticket.arrive_by
   const cheering = ticket.cheering && game[ticket.cheering]
 
   return (
     <Dialog isCentered title="내 티켓" onClose={onClose}>
       <div className="mt-1 rounded-2xl bg-accent text-center text-white">
-        <div className="flex items-center justify-center gap-2.5 px-5 pt-5">
+        <div className="flex items-center justify-center gap-2.5 px-5 pt-4">
           <TeamLogo team={game.home} className="size-9" />
           <span className="text-[0.9375rem] leading-snug">
             <Matchup game={game} className="block font-semibold" />
@@ -38,7 +39,7 @@ export function TicketDialog({ ticket, toast, onClose }: Props) {
           <TeamLogo team={game.away} className="size-9" />
         </div>
         {/* 언제까지 가야 하는지를 번호만큼 크게 보인다. */}
-        <div className="mx-5 mt-4 grid grid-cols-[1.35fr_1fr] divide-x divide-white/25">
+        <div className="mx-5 mt-3 grid grid-cols-[1.35fr_1fr] divide-x divide-white/25">
           <div>
             <p className="text-sm text-white/85">{formatDate(until)}</p>
             <p className="text-5xl leading-tight font-bold tracking-tight">{formatTime(until)}</p>
@@ -57,7 +58,7 @@ export function TicketDialog({ ticket, toast, onClose }: Props) {
             {isLate(ticket, demo.now) ? '입장 시간이 지났어요' : `${formatUntil(until, demo.now)} 남았어요`}
           </p>
         )}
-        <p className="mt-3 flex items-center justify-center gap-2 pb-5 text-lg font-semibold">
+        <p className="mt-3 flex items-center justify-center gap-2 pb-4 text-lg font-semibold">
           {shop.name}
           {cheering && (
             <span className="flex items-center gap-1 text-[0.9375rem]">
@@ -73,14 +74,15 @@ export function TicketDialog({ ticket, toast, onClose }: Props) {
         {isSeated ? (
           <p className="py-6 text-lg font-bold">입장했어요</p>
         ) : (
-          <div className="py-5">
+          <div className="py-4">
             <a
               href={qrUrl({ shopId: shop.id, value: ticket.qr_value })}
-              className="inline-block rounded-xl bg-white p-3"
+              className="inline-block rounded-xl bg-white p-4"
             >
               <QRCodeSVG
                 value={qrUrl({ shopId: shop.id, value: ticket.qr_value })}
-                size={168}
+                // 웹캠으로도 읽히게 크게 둔다.
+                size={208}
                 fgColor="#1a1a1a"
                 title="입장 QR"
               />
