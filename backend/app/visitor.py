@@ -5,6 +5,7 @@
 요청들이 스레드를 다 차지해 잠금을 쥔 요청이 끝나지 못한다.
 """
 
+import logging
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -13,6 +14,7 @@ from datetime import datetime
 from threading import Lock
 from typing import Protocol
 
+from pydantic import ValidationError
 from sqlalchemy import Engine, text
 from sqlmodel import Session, col, delete
 
@@ -23,6 +25,8 @@ from app.refusal import not_found
 from app.services.clock import scene_time
 from app.services.records import DemoState
 from app.services.shops import Shop
+
+logger = logging.getLogger(__name__)
 
 
 class ServerState(Protocol):
@@ -81,7 +85,10 @@ class Visitor:
     def read(self) -> Visit:
         with Session(self.server.engine) as session:
             if demo := session.get(Demo, self.demo_id):
-                return self._open(demo)
+                try:
+                    return self._open(demo)
+                except ValidationError:
+                    pass  # 아래 write()가 새로 시작한다
         with self.write() as visit:
             return visit
 
@@ -93,7 +100,15 @@ class Visitor:
             # 읽기 전에 잠근다. 읽은 뒤에 잠그면 동시에 온 요청이 서로의 기록을 덮어쓴다.
             session.connection().execute(text("BEGIN IMMEDIATE"))
             demo = session.get(Demo, self.demo_id) or self._create(session)
-            visit = self._open(demo)
+            try:
+                visit = self._open(demo)
+            except ValidationError:
+                # 코드가 바뀌어 읽지 못하는 옛 기록은 없는 시연과 똑같이 처음부터 다시 시작한다.
+                # 시연 ID와 기록은 개인정보라 남기지 않는다.
+                logger.warning("읽지 못하는 옛 시연을 새로 시작한다")
+                demo.scene = Scene.WEEK_BEFORE
+                demo.state = self.server.first_state
+                visit = self._open(demo)
             yield visit
             demo.scene = visit.scene
             demo.state = visit.state.model_dump_json()
