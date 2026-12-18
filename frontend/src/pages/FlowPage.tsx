@@ -37,7 +37,8 @@ export function FlowPage() {
               isWrapping
             />
             <p className="mt-5 text-soft">
-              비교 상권의 변화를 빼고 잠실새내 골목만의 차이를 냈어요.
+              막대는 골목에 있던 사람 수예요. 같은 날 다른 상권도 늘거나 줄기 때문에, 그만큼을 뺀 골목만의 차이를 함께
+              보여요.
             </p>
             {flow.data ? (
               <div
@@ -68,18 +69,15 @@ function MeasurePanel({ measure: { label, unit, comparisons } }: { measure: Meas
           key={comparison.label}
           className="mt-4 border-rule not-first-of-type:mt-6 not-first-of-type:border-t not-first-of-type:pt-6"
         >
-          <p className="mb-3 flex flex-wrap items-baseline gap-x-2">
-            <strong className="text-2xl font-bold">
-              {signed.format(comparison.difference)}%
-            </strong>
-            <span className="text-muted">
-              {comparison.base_label}보다 {comparison.difference < 0 ? '적어요' : '많아요'}
-            </span>
-          </p>
           <dl className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2">
             <FlowBar label={comparison.label} value={comparison.value} {...{ unit, scale }} isMain />
             <FlowBar label={comparison.base_label} value={comparison.base_value} {...{ unit, scale }} />
           </dl>
+          {/* 막대의 차이와 방향이 다를 수 있다. 무엇을 뺀 값인지 늘 함께 쓴다. */}
+          <p className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 rounded-xl bg-ground px-4 py-3 text-[0.9375rem] text-soft">
+            다른 상권의 변화를 뺀 골목만의 차이
+            <strong className="text-lg font-bold text-ink">{signed.format(comparison.difference)}%</strong>
+          </p>
         </section>
       ))}
     </section>

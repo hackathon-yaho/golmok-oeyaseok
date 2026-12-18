@@ -4,7 +4,7 @@
 
 2026 서울 야간경제 활성화 해커톤 본선 프로젝트 · 팀 서울야호
 
-시연 주소: https://golmok-oeyaseok.onrender.com
+시연 주소: https://golmok.akotis.kr
 
 화면은 모두 있고, 서버에는 시연 시계, 예보, 가게 목록, 자리 내놓기, 예약, 오늘 손님, 혼잡, 경기별 리포트, 경기 중계와 채팅, 게시글, 달별 골목 흐름, 예보와 리포트 메일까지 있다. **화면이 이 서버를 쓴다**(`frontend/src/api/ready.ts`). 커뮤니티의 오픈톡 방 목록과 응원만 서버에 없어 화면의 임시 자료로 움직인다. 메일과 실시간 혼잡은 `backend/.env`에 값을 넣어야 움직인다(`backend/.env.example`). 비어 있으면 그 기능만 쉰다.
 
@@ -137,7 +137,13 @@ npm --prefix frontend run dev:mock    # http://localhost:5174/demo
 
 ## 배포
 
-Render의 무료 웹 서비스 하나가 화면과 서버를 함께 내보낸다.
+제출하는 시연 주소는 https://golmok.akotis.kr 이다(결정 2026-12-19). Ubuntu 서버의 nginx 뒤에서 돈다. 다시 배포할 때마다 본다.
+
+- 최신 `main`을 받은 다음 화면을 새로 빌드하고 서버를 다시 켠다. `frontend/.env`의 지도 키는 빌드하기 전에 있어야 한다
+- `backend/.env`에 `COOKIE_SECURE=true`와 `SEOUL_API_KEY`를 넣는다. 나머지는 아래 환경 변수 표와 같다
+- nginx는 `http`로 온 요청을 `https`로 넘기고, gzip으로 줄여 보낸다
+
+Render의 무료 웹 서비스 하나로도 화면과 서버를 함께 내보낼 수 있다(https://golmok-oeyaseok.onrender.com). 이 주소는 네이버 클라우드에 등록해야 지도가 나온다.
 
 | 항목 | 값 |
 | --- | --- |

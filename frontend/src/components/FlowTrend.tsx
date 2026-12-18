@@ -18,7 +18,7 @@ export function FlowTrend({ aside }: { aside?: ReactNode }) {
           label: formatMonth(month),
           value: comparison.difference,
           text: `${signed.format(comparison.difference)}%`,
-          title: `${comparison.label}이 ${comparison.base_label}보다 ${signed.format(comparison.difference)}%`,
+          title: `다른 상권의 변화를 뺀 차이 ${signed.format(comparison.difference)}%`,
           isMain: comparison.difference > 0,
         }
       : []
@@ -28,7 +28,7 @@ export function FlowTrend({ aside }: { aside?: ReactNode }) {
     <Panel title="경기 날 골목 인구 변화" aside={aside}>
       <Columns columns={columns} />
       <p className="mt-3 text-sm text-muted">
-        경기 없는 날과 견준 {flows[0].measures[0].label}예요. 비교 상권의 변화는 뺐어요.
+        {flows[0].measures[0].label}를 경기 없는 날과 견주고, 같은 날 다른 상권이 변한 만큼을 뺀 값이에요.
       </p>
     </Panel>
   )
