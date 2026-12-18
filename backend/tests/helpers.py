@@ -1,5 +1,6 @@
 """여러 테스트가 함께 쓰는 동작."""
 
+from datetime import timedelta
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -12,6 +13,10 @@ DATA = load_handoff(TEST_DATA_DIR)
 GAME = DATA.games.replay_game
 REPLAY = GAME.id
 OTHER_GAME = next(game.id for game in DATA.games.games if game.id != REPLAY)
+# 다음 날 장면에서도 일주일보다 더 남아 아직 열리지 않은 경기
+CLOSED_GAME = next(
+    game.id for game in DATA.games.games if game.start_at > GAME.end_at + timedelta(days=8)
+)
 
 
 def move(client, scene):

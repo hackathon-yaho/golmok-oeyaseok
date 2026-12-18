@@ -25,7 +25,7 @@ def no_show_times(visit: Visit) -> list[datetime]:
     """이 기기의 노쇼를 사장님이 누른 시각. 이른 것이 앞에 온다. 팬이 취소한 예약은 없다."""
     return sorted(
         item.no_show_at
-        for item in visit.state.reservations
+        for item in visit.all_reservations()
         if item.device_id == visit.device_id
         and item.no_show_at
         and reservation_status(item, visit.now) == ReservationStatus.NO_SHOW

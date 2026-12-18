@@ -7,9 +7,9 @@ from datetime import datetime, timedelta
 
 import pytest
 from helpers import (
+    CLOSED_GAME,
     DATA,
     GAME,
-    OTHER_GAME,
     REPLAY,
     TEST_DATA_DIR,
     device_in,
@@ -22,7 +22,7 @@ from helpers import (
 from app import rules
 from app.handoff import CongestionPoint
 from app.services.forecast import shop_recommended_seats
-from app.services.outfield import is_open
+from app.services.outfield import is_accepting, is_open
 from app.services.records import Reservation
 from app.services.shops import open_shops
 
@@ -53,6 +53,10 @@ def board(client, party_size=None, game=REPLAY):
     body = response.json()
     body["shops"] = {shop["id"]: shop for shop in body["shops"]}
     return body
+
+
+def offer_games(client, shop="s01"):
+    return [item["game"]["id"] for item in client.get(f"/api/shops/{shop}/offers").json()]
 
 
 def open_seats(client, shop="s01"):
@@ -91,15 +95,21 @@ def test_사장님_예보는_장면에_맞는_예보와_이_가게의_몫을_보
     assert replay_forecast()["overflow"] == GAME.day_before.overflow
 
 
-def test_한번_연_외야석은_전날_예보가_바뀌어도_닫지_않는다():
+def test_외야석은_예보와_시작_시각을_보지_않고_시작_일주일_전부터_연다():
     calm = GAME.day_before.model_copy(update={"is_overflow": False, "overflow": 0})
-    game = GAME.model_copy(update={"day_before": calm})
-    games = DATA.games.model_copy(
-        update={"games": [game if item.id == game.id else item for item in DATA.games.games]}
+    day_game = GAME.model_copy(
+        update={
+            "week_before": calm,
+            "day_before": calm,
+            "start_at": GAME.start_at.replace(hour=14),
+        }
     )
-    assert is_open(game, games, game.start_at - timedelta(days=1))
-    assert is_open(game, games, game.start_at - timedelta(days=7))
-    assert not is_open(game, games, game.start_at - timedelta(days=8))
+    for game in (GAME, day_game):
+        week_before = game.start_at - timedelta(days=7)
+        assert is_open(game, week_before) and is_accepting(game, week_before)
+        assert not is_open(game, week_before - timedelta(seconds=1))
+        assert is_accepting(game, game.start_at - timedelta(seconds=1))
+        assert is_open(game, game.start_at) and not is_accepting(game, game.start_at)
 
 
 # ---- 자리 내놓기 ----
@@ -118,7 +128,7 @@ def test_내놓은_자리가_팬의_가게_목록에_보인다(client):
         {"size": 6, "count": 1, "reserved": 0},
     ]
     assert open_seats(client) == [2, 2, 1]
-    assert client.get("/api/shops/s01/offers").json() == [body]
+    assert client.get("/api/shops/s01/offers").json()[0] == body
 
 
 def test_다_찬_가게는_내놓은_좌석이_그대로고_남은_좌석만_0이다(client):
@@ -134,9 +144,9 @@ def test_내놓지_않은_가게는_내놓은_좌석도_남은_좌석도_0이다
     assert open_seats(client, "s02") == [0, 0, 0]
 
 
-def test_다른_경기는_내놓은_좌석이_모두_0이다(client):
-    offer(client, 1, 0, 0)
-    assert offered_seats(client, game=OTHER_GAME) == [0, 0, 0]
+def test_열리지_않은_경기는_미리_넣은_가게도_내놓은_좌석이_모두_0이다(client):
+    assert sum(offered_seats(client, "s05")) > 0
+    assert offered_seats(client, "s05", game=CLOSED_GAME) == [0, 0, 0]
 
 
 def test_최소_주문_금액은_보내도_쓰지_않는다(client):
@@ -163,7 +173,7 @@ def test_가게에_앉을_수_있는_인원보다_많이_내놓을_수_없다(cl
 )
 def test_자리는_일주일_전부터_경기가_시작하기_전까지_내놓는다(client, scene, is_allowed):
     move(client, scene)
-    assert len(client.get("/api/shops/s01/offers").json()) == (1 if is_allowed else 0)
+    assert (REPLAY in offer_games(client)) is is_allowed
     response = offer(client, 1, 0, 0)
     if is_allowed:
         assert response.status_code == 200
@@ -171,9 +181,9 @@ def test_자리는_일주일_전부터_경기가_시작하기_전까지_내놓�
         refused(response, 409, "지금은 자리를 내놓을 수 없는 경기입니다.")
 
 
-def test_재생_경기가_아니면_자리를_내놓을_수_없다(client):
+def test_열리지_않은_경기에는_자리를_내놓을_수_없다(client):
     refused(
-        offer(client, 1, 0, 0, game=OTHER_GAME), 409, "지금은 자리를 내놓을 수 없는 경기입니다."
+        offer(client, 1, 0, 0, game=CLOSED_GAME), 409, "지금은 자리를 내놓을 수 없는 경기입니다."
     )
 
 
@@ -214,11 +224,11 @@ def test_일행_수를_보내지_않으면_예약할_수_있는지_비워_둔다
     assert all(shop["can_reserve"] is None for shop in body["shops"].values())
 
 
-def test_재생_경기가_아니면_예약을_받지_않는다(client):
-    body = board(client, 2, game=OTHER_GAME)
-    assert body["is_accepting"] is False
+def test_열리지_않은_경기는_예약을_받지_않는다(client):
+    body = board(client, 2, game=CLOSED_GAME)
+    assert body["is_accepting"] is False and body["arrive_by"] is None
     assert all(seat["count"] == 0 for s in body["shops"].values() for seat in s["open_seats"])
-    refused(reserve(client, shop="s09", game=OTHER_GAME), 409, "이 경기는 예약을 받지 않습니다.")
+    refused(reserve(client, shop="s09", game=CLOSED_GAME), 409, "이 경기는 예약을 받지 않습니다.")
 
 
 def test_예약은_경기가_시작하기_전까지만_받는다(client):
@@ -446,8 +456,8 @@ def test_노쇼를_누르지_않은_예약은_경기가_끝난_뒤에도_예약�
     offer(client, 1, 0, 0)
     reserve(client)
     move(client, "next_day")
-    assert board(client)["is_reserved"] is True
     assert client.get("/api/reservations").json()["reservations"][0]["status"] == "reserved"
+    assert board(client)["is_reserved"] is False  # 끝난 경기의 예약은 새 예약을 막지 않는다
     assert open_seats(client) == [0, 0, 0]
 
 
@@ -529,7 +539,7 @@ def test_새_예약과_자리_내놓기는_경기가_시작하는_그_시각부�
         move(client, "in_game")
         offered = offer(client, 2, 0, 0)
         assert board(client)["is_accepting"] is is_ok
-        assert len(client.get("/api/shops/s01/offers").json()) == int(is_ok)
+        assert (REPLAY in offer_games(client)) is is_ok
         if is_ok:
             assert offered.status_code == 200 and reserve(client).status_code == 200
         else:

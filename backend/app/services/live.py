@@ -46,11 +46,12 @@ def messages(visit: Visit, game: Game) -> list[ChatMessage]:
 
 
 def author(visit: Visit) -> str:
-    """이 기기의 예약 가운데 취소나 노쇼가 아닌 것의 가장 나중 번호표. 없으면 '팬'."""
+    """재생 경기에 한 예약 가운데 취소나 노쇼가 아닌 것의 가장 나중 번호표. 없으면 '팬'."""
     alive = [
         item
         for item in my_reservations(visit)
-        if status_of(visit, item) not in (ReservationStatus.CANCELED, ReservationStatus.NO_SHOW)
+        if visit.game_of(item).id == visit.game.id
+        and status_of(visit, item) not in (ReservationStatus.CANCELED, ReservationStatus.NO_SHOW)
     ]
     return f"{alive[-1].number}번" if alive else "팬"
 

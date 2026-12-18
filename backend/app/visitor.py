@@ -23,7 +23,8 @@ from app.handoff import Game, Handoff
 from app.models import Demo, Scene
 from app.refusal import not_found
 from app.services.clock import scene_time
-from app.services.records import DemoState
+from app.services.records import DemoState, GameRecords, Reservation
+from app.services.seed import other_records
 from app.services.shops import Shop
 
 logger = logging.getLogger(__name__)
@@ -56,8 +57,25 @@ class Visit:
 
     @property
     def game(self) -> Game:
-        """재생 경기. 시연의 기록은 모두 이 경기의 것이다."""
+        """재생 경기. 시연의 시계와 리포트는 이 경기를 따른다."""
         return self.data.games.replay_game
+
+    def records(self, game: Game) -> GameRecords:
+        """이 경기의 자리와 예약. 처음 여는 경기는 미리 넣는 기록으로 시작한다."""
+        if game.id == self.game.id:
+            return self.state
+        if game.id not in self.state.others:
+            # 쓰는 중에 부르면 저장된다. 손대지 않는 경기에는 부르지 않는다.
+            self.state.others[game.id] = other_records(self.shops, game)
+        return self.state.others[game.id]
+
+    def all_reservations(self) -> list[Reservation]:
+        """재생 경기와 손댄 다른 경기의 예약."""
+        every = (self.state, *self.state.others.values())
+        return [item for records in every for item in records.reservations]
+
+    def game_of(self, record: Reservation) -> Game:
+        return self.find_game(record.game_id) if record.game_id else self.game
 
     def find_game(self, game_id: str) -> Game:
         for game in self.data.games.games:

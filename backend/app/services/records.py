@@ -37,6 +37,9 @@ class Reservation(BaseModel):
     party_size: int
     seat_size: int
     device_id: str | None = None  # 미리 넣은 기록에는 없다
+    game_id: str | None = None  # 재생 경기의 예약과 옛 기록에는 없다
+    # 이 시연에서 예약한 차례. 장면을 되돌려 예약하면 `reserved_at`의 순서가 뒤집힌다
+    turn: int = 0
     cheering: Side | None = None  # 응원팀. 안 고른 예약과 옛 기록에는 없다
     reserved_at: datetime | None = None  # 예약한 때. 미리 넣은 기록과 옛 기록에는 없다
     food_amount: int | None = None
@@ -78,11 +81,17 @@ class WrittenComment(BaseModel):
     device_id: str
 
 
-class DemoState(BaseModel):
-    """시연 하나의 기록. 모두 재생 경기의 것이고 앞의 둘은 가게 `id`로 찾는다."""
+class GameRecords(BaseModel):
+    """경기 하나의 자리와 예약."""
 
-    offers: dict[str, dict[int, int]] = {}  # 내놓은 좌석. 몇 인석인지 → 개수
+    offers: dict[str, dict[int, int]] = {}  # 가게 id → 내놓은 좌석(몇 인석인지 → 개수)
     reservations: list[Reservation] = []
+
+
+class DemoState(GameRecords):
+    """시연 하나의 기록. 자리와 예약은 재생 경기의 것이고 다른 경기의 것은 `others`에 둔다."""
+
+    others: dict[str, GameRecords] = {}  # 경기 id → 기록. 손댄 경기만 있다
     mails: dict[str, str] = {}  # 넣은 곳(가게 id, 서울시는 city) → 메일 주소
     mails_sent: dict[str, str] = {}  # 보낸 메일(넣은 곳, 종류, 주소) → 보낸 때마다 새로 만든 표
     mail_count: int = 0  # 이 시연이 보낸 메일 수. 초기화해도 이어 센다

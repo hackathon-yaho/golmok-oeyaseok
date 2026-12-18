@@ -14,7 +14,7 @@ DAY_BEFORE = timedelta(days=1)
 GAME_LIST_RANGE = timedelta(weeks=2)
 
 # 외야석
-OUTFIELD_OPENS_FROM = time(17)  # 이 시각부터 시작하는 경기에 외야석을 연다
+OUTFIELD_OPENS_FROM = time(17)  # 시연할 재생 경기는 이 시각부터 시작하는 경기여야 한다
 ENTRY_OPENS_BEFORE = timedelta(minutes=30)
 # 예약한 때부터 입장해야 하는 때까지. 경기장에서 골목까지 걸어서 약 15분이다
 ENTRY_GRACE = timedelta(minutes=30)

@@ -8,7 +8,7 @@ from datetime import timedelta
 
 from app import rules
 from app.handoff import Game
-from app.services.records import DemoState, Reservation, new_code
+from app.services.records import DemoState, GameRecords, Reservation, new_code
 from app.services.shops import Shop
 
 # 가게의 좌석(`rules.SHOP_SEATS`)과 같은 순서로 돌려 쓴다.
@@ -27,16 +27,36 @@ def minutes(count: int) -> timedelta:
 
 
 def first_state(shops: list[Shop], game: Game) -> DemoState:
-    rng = random.Random(0)  # 모든 시연의 코드가 같다
+    """재생 경기의 기록만 담은 처음 상태."""
+    state = DemoState()
+    fill(state, shops, game, random.Random(0))  # 모든 시연의 코드가 같다
+    return state
+
+
+def other_records(shops: list[Shop], game: Game) -> GameRecords:
+    """재생 경기가 아닌 경기의 처음 기록. 가게마다 뒤의 예약을 덜어 경기마다 다르게 한다."""
+    rng = random.Random(game.id)  # 모든 시연에서 같고 경기마다 다르다
+    full = GameRecords()
+    fill(full, shops, game, rng)
+    records = GameRecords(offers=full.offers)
+    for shop in shops:
+        mine = [item for item in full.reservations if item.shop_id == shop.id]
+        for record in mine[: max(0, len(mine) - rng.randint(0, 2))]:
+            record.id = f"{record.id}-{game.id}"
+            record.game_id = game.id
+            records.reservations.append(record)
+    return records
+
+
+def fill(records: GameRecords, shops: list[Shop], game: Game, rng: random.Random) -> None:
     used: set[str] = set()
     after_game = game.end_at + minutes(10)
-    state = DemoState()
 
     for index, shop in enumerate(shops):
         if index < rules.EMPTY_SHOP_COUNT:
             continue
         offered, reservations = SEEDS[index % len(SEEDS)]
-        state.offers[shop.id] = dict(zip(rules.SEAT_SIZES, offered, strict=True))
+        records.offers[shop.id] = dict(zip(rules.SEAT_SIZES, offered, strict=True))
 
         for order, (seat_size, party) in enumerate(reservations):
             record = Reservation(
@@ -51,6 +71,4 @@ def first_state(shops: list[Shop], game: Game) -> DemoState:
                 record.seated_at = game.start_at + minutes(15 * order - 30)
                 record.paid_at = after_game if order % 2 else game.start_at + minutes(120)
                 record.food_amount = party * 21_000 - order * 1_000
-            state.reservations.append(record)
-
-    return state
+            records.reservations.append(record)

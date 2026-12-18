@@ -51,8 +51,8 @@ class OfferIn(BaseModel):
 
 
 def offer_out(visit: Visit, shop: Shop, game: Game) -> OfferOut:
-    taken = outfield.taken_seats(visit, shop)
-    seats = outfield.offered_seats(visit, shop)
+    taken = outfield.taken_seats(visit, shop, game)
+    seats = outfield.offered_seats(visit, shop, game)
     return OfferOut(
         game=GameRefOut.model_validate(game),
         seats=[
@@ -92,13 +92,12 @@ def list_forecasts(shop_id: str, visitor: VisitorDep) -> list[OwnerForecastOut]:
 
 @router.get("/{shop_id}/offers")
 def list_offers(shop_id: str, visitor: VisitorDep) -> list[OfferOut]:
+    """자리를 내놓을 수 있는 경기. 사장님이 예보에서 이어서 내놓는 재생 경기가 맨 앞이다."""
     visit = visitor.read()
     shop = visit.shop(shop_id)
-    return [
-        offer_out(visit, shop, game)
-        for game in visit.data.games.games
-        if outfield.is_accepting(visit, game)
-    ]
+    games = [game for game in visit.data.games.games if outfield.is_accepting(game, visit.now)]
+    games.sort(key=lambda game: (game.id != visit.game.id, game.start_at))
+    return [offer_out(visit, shop, game) for game in games]
 
 
 @router.put("/{shop_id}/offers/{game_id}")

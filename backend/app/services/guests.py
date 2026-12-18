@@ -4,6 +4,7 @@
 """
 
 import re
+from collections.abc import Iterator
 from datetime import datetime
 
 from app.handoff import Game
@@ -23,8 +24,8 @@ def status_of(visit: Visit, record: Reservation) -> ReservationStatus:
     return reservation_status(record, visit.now)
 
 
-def is_game_day(visit: Visit) -> bool:
-    return visit.now.date() == visit.game.start_at.date()
+def is_game_day(visit: Visit, record: Reservation) -> bool:
+    return visit.now.date() == visit.game_of(record).start_at.date()
 
 
 def today_game(visit: Visit) -> Game | None:
@@ -36,26 +37,34 @@ def today_game(visit: Visit) -> Game | None:
 
 
 def arrive_by_of(visit: Visit, record: Reservation) -> datetime:
-    return arrive_by(visit.game, record.reserved_at)
+    return arrive_by(visit.game_of(record), record.reserved_at)
+
+
+def is_waiting(visit: Visit, record: Reservation) -> bool:
+    """아직 입장하지 않았고 그 경기가 끝나지 않은 예약인지. 끝나면 입장도 취소도 못 한다."""
+    return (
+        status_of(visit, record) == ReservationStatus.RESERVED
+        and visit.now <= visit.game_of(record).end_at
+    )
 
 
 def can_check_in(visit: Visit, record: Reservation) -> bool:
     """노쇼로 처리하기 전이면 입장해야 하는 때가 지나도 경기가 끝날 때까지 확인한다."""
-    return status_of(visit, record) == ReservationStatus.RESERVED and visit.now <= visit.game.end_at
+    return is_waiting(visit, record)
 
 
-def seated_count(visit: Visit, shop: Shop) -> int:
-    """지금 이 가게에 앉아 있는 손님 수(명)."""
+def seated_count(visit: Visit, shop: Shop, game: Game) -> int:
+    """지금 이 경기를 보러 이 가게에 앉아 있는 손님 수(명)."""
     return sum(
         record.party_size
-        for record in visit.state.reservations
+        for record in visit.records(game).reservations
         if record.shop_id == shop.id and status_of(visit, record) in HERE
     )
 
 
 def can_pay(visit: Visit, record: Reservation) -> bool:
     """이미 넣은 음식값도 경기 날에는 고칠 수 있다."""
-    return is_game_day(visit) and status_of(visit, record) in HERE
+    return is_game_day(visit, record) and status_of(visit, record) in HERE
 
 
 def can_cancel(visit: Visit, record: Reservation) -> bool:
@@ -67,11 +76,12 @@ def can_cancel(visit: Visit, record: Reservation) -> bool:
 
 def today_reservations(visit: Visit, shop: Shop) -> list[Reservation]:
     """오늘 올 손님. 팬이 취소한 예약은 빠진다."""
-    if today_game(visit) != visit.game:
+    game = today_game(visit)
+    if game is None:
         return []
     return [
         item
-        for item in visit.state.reservations
+        for item in visit.records(game).reservations
         if item.shop_id == shop.id and status_of(visit, item) != ReservationStatus.CANCELED
     ]
 
@@ -83,16 +93,24 @@ def split_qr(text: str) -> tuple[str | None, str]:
     return None, re.sub(r"[^0-9A-Za-z]", "", text).upper()
 
 
+def shop_reservations(visit: Visit, shop: Shop) -> Iterator[Reservation]:
+    """이 가게가 처리할 수 있는 모든 경기의 예약."""
+    yield from (item for item in visit.all_reservations() if item.shop_id == shop.id)
+    # 아직 손대지 않은 경기라도 오늘 손님에 보이면 눌러서 확인한다.
+    # 앞에서 찾았으면 여기까지 오지 않아 그 경기를 저장하지 않는다.
+    yield from today_reservations(visit, shop)
+
+
 def find_by_code(visit: Visit, shop: Shop, code: str) -> Reservation:
-    for record in visit.state.reservations:
-        if record.shop_id == shop.id and record.code == code:
+    for record in shop_reservations(visit, shop):
+        if record.code == code:
             return record
     raise wrong_code()
 
 
 def find_by_id(visit: Visit, shop: Shop, reservation_id: str) -> Reservation:
-    for record in visit.state.reservations:
-        if record.shop_id == shop.id and record.id == reservation_id:
+    for record in shop_reservations(visit, shop):
+        if record.id == reservation_id:
             return record
     raise not_found()
 
@@ -105,7 +123,7 @@ def check_in(visit: Visit, record: Reservation) -> None:
 
 
 def pay(visit: Visit, record: Reservation, food_amount: int) -> None:
-    if not is_game_day(visit):
+    if not is_game_day(visit, record):
         raise Refusal("지금은 음식값을 넣을 수 없습니다.")
     if not can_pay(visit, record):
         raise Refusal("먼저 입장을 확인해 주세요.")

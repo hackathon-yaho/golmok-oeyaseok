@@ -61,7 +61,7 @@ def to_out(visit: Visit, record: Reservation) -> ReservationOut:
         # 다른 기기가 읽어도 같은 시연에서 확인되도록 시연의 ID를 함께 담는다.
         qr_value=f"golmok:{visit.demo_id}:{record.code}",
         status=status,
-        game=GameRefOut.model_validate(visit.game),
+        game=GameRefOut.model_validate(visit.game_of(record)),
         shop=ShopOut.model_validate(visit.shop(record.shop_id)),
         number=record.number,
         party_size=record.party_size,
