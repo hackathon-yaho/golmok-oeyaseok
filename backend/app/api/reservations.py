@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
@@ -19,6 +19,8 @@ class ReservationIn(BaseModel):
     game_id: str
     shop_id: str
     party_size: Annotated[int, Field(ge=rules.PARTY_SIZE_MIN, le=rules.PARTY_SIZE_MAX)]
+    # 아직 이 값을 보내지 않는 화면이 있어 비워 둘 수 있다. 비우면 서버가 고른다.
+    seat_size: Literal[*rules.SEAT_SIZES] | None = None
 
 
 class ReservationOut(BaseModel):
@@ -84,7 +86,7 @@ def list_reservations(visitor: VisitorDep) -> MyReservationsOut:
 def reserve(body: ReservationIn, visitor: VisitorDep) -> ReservationOut:
     with visitor.write() as visit:
         game, shop = visit.find_game(body.game_id), visit.shop(body.shop_id)
-        return to_out(visit, outfield.reserve(visit, game, shop, body.party_size))
+        return to_out(visit, outfield.reserve(visit, game, shop, body.party_size, body.seat_size))
 
 
 @router.post("/{reservation_id}/cancel")

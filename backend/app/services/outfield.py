@@ -90,7 +90,9 @@ def is_reserved(visit: Visit, game: Game) -> bool:
     )
 
 
-def reserve(visit: Visit, game: Game, shop: Shop, party_size: int) -> Reservation:
+def reserve(
+    visit: Visit, game: Game, shop: Shop, party_size: int, seat_size: int | None = None
+) -> Reservation:
     check_not_suspended(visit)
     if not is_accepting(visit, game):
         raise Refusal("이 경기는 예약을 받지 않습니다.")
@@ -98,7 +100,13 @@ def reserve(visit: Visit, game: Game, shop: Shop, party_size: int) -> Reservatio
         raise Refusal("역이 붐벼 잠시 예약을 받지 않습니다.")
     if is_reserved(visit, game):
         raise Refusal("아직 입장하지 않은 예약이 있습니다.")
-    seat_size = smallest_seat(open_seats(visit, shop), party_size)
+    seats = open_seats(visit, shop)
+    if seat_size is None:
+        seat_size = smallest_seat(seats, party_size)
+    elif seat_size < party_size:
+        raise Refusal("일행보다 작은 좌석은 고를 수 없습니다.")
+    elif not seats[seat_size]:
+        seat_size = None
     if seat_size is None:
         raise Refusal("방금 자리가 찼습니다. 다른 가게를 골라 주세요.")
     reservations = visit.state.reservations

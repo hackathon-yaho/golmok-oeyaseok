@@ -290,6 +290,57 @@ def test_마지막_좌석은_동시에_예약해도_하나만_된다(client, app
     assert open_seats(client) == [0, 0, 0]
 
 
+def test_팬이_고른_좌석_종류를_잡는다(client):
+    offer(client, 1, 1, 0)
+    assert reserve(client, 2, seat_size=4).json()["seat_size"] == 4
+    assert open_seats(client) == [1, 0, 0]
+
+
+def test_2명이_2인석을_고르면_된다(client):
+    offer(client, 1, 1, 0)
+    assert reserve(client, 2, seat_size=2).json()["seat_size"] == 2
+
+
+def test_고른_종류가_다_차면_더_큰_자리가_비어도_거절한다(client, app):
+    offer(client, 1, 1, 1)
+    assert reserve(device_in(app, client), 2, seat_size=2).status_code == 200
+    refused(reserve(client, 2, seat_size=2), 409, "방금 자리가 찼습니다. 다른 가게를 골라 주세요.")
+    assert open_seats(client) == [0, 1, 1]
+
+
+def test_일행보다_작은_좌석은_고를_수_없고_기록이_남지_않는다(client):
+    offer(client, 1, 1, 1)
+    refused(reserve(client, 3, seat_size=2), 409, "일행보다 작은 좌석은 고를 수 없습니다.")
+    assert client.get("/api/reservations").json()["reservations"] == []
+    assert open_seats(client) == [1, 1, 1]
+
+
+def test_일행보다_작은_좌석은_자리_없음보다_먼저_거절한다(client):
+    offer(client, 0, 1, 0)
+    refused(reserve(client, 3, seat_size=2), 409, "일행보다 작은 좌석은 고를 수 없습니다.")
+
+
+def test_없는_좌석_종류는_받지_않는다(client):
+    offer(client, 2, 2, 1)
+    refused(reserve(client, 3, seat_size=3), 422, "입력한 내용을 확인해 주세요.")
+
+
+def test_좌석_종류를_보내지_않으면_가장_작은_좌석을_잡는다(client):
+    offer(client, 1, 1, 1)
+    assert reserve(client, 2).json()["seat_size"] == 2
+
+
+def test_마지막_2인석을_고르면_동시에_예약해도_하나만_된다(client, app):
+    offer(client, 1, 1, 1)
+    devices = [device_in(app, client) for _ in range(10)]
+
+    with ThreadPoolExecutor(10) as pool:
+        codes = [r.status_code for r in pool.map(lambda d: reserve(d, 2, seat_size=2), devices)]
+
+    assert sorted(codes) == [200] + [409] * 9
+    assert open_seats(client) == [0, 1, 1]
+
+
 @pytest.mark.parametrize(
     "wrong",
     [
