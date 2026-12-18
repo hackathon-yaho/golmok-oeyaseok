@@ -127,5 +127,4 @@ npm --prefix frontend run dev:mock    # http://localhost:5174/demo
 | 예약, 배정, 리포트, 메일 API의 형식 | 화면이 먼저 쓴 초안. backend가 정하면 맞춘다 | `frontend/src/api/types.ts`, `queries.ts` |
 | 가짜 서버와 데모 화면 | 화면 확인용. 서버에 API가 모자라면 배포본에서도 이것으로 움직인다. 규칙과 금액을 흉내 내고 가게와 대진은 지어냈다. 서버에 API가 모두 생기면 지운다 | `frontend/src/mocks/`, `frontend/src/main.tsx` |
 | 팀 로고 | 공개된 구단 로고 그림을 팀 이름으로 잇는다. 모르는 이름이면 첫 글자를 보인다. 팀별 색은 쓰지 않는다 | `frontend/src/components/Matchup.tsx`, `frontend/public/logo/` |
-| 닉네임 길이 | 20자까지 | `frontend/src/pages/ShopsPage.tsx` |
 | 점검 화면 `/check` | 제출하기 전에 지운다 | `frontend/src/pages/CheckPage.tsx` |
