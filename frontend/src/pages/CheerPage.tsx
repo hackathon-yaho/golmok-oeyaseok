@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useCheer, useCheers } from '../api/queries'
 import type { Cheers, Side } from '../api/types'
 import { CheckIcon } from '../components/icons'
-import { TeamLogo } from '../components/Matchup'
+import { Place, TeamLogo } from '../components/Matchup'
 import { Pending } from '../components/Notice'
 import { ErrorText } from '../components/ui'
 import { formatDateTime, formatNumber } from '../lib/format'
@@ -65,6 +65,7 @@ function Battle({ cheers }: { cheers: Cheers }) {
       <div className="mt-4 grid grid-cols-2 gap-2.5">
         <TeamButton
           team={game.home}
+          side="home"
           count={home}
           rank={rankOf(home, away)}
           isMine={mine === 'home'}
@@ -74,6 +75,7 @@ function Battle({ cheers }: { cheers: Cheers }) {
         />
         <TeamButton
           team={game.away}
+          side="away"
           count={away}
           rank={rankOf(away, home)}
           isMine={mine === 'away'}
@@ -97,6 +99,7 @@ function Battle({ cheers }: { cheers: Cheers }) {
 
 interface TeamButtonProps {
   team: string
+  side: Side
   count: number
   rank: string
   isMine: boolean
@@ -105,7 +108,7 @@ interface TeamButtonProps {
   onPress: () => void
 }
 
-function TeamButton({ team, count, rank, isMine, isPopped, disabled, onPress }: TeamButtonProps) {
+function TeamButton({ team, side, count, rank, isMine, isPopped, disabled, onPress }: TeamButtonProps) {
   const isFirst = rank !== '2위'
   return (
     <button
@@ -122,7 +125,9 @@ function TeamButton({ team, count, rank, isMine, isPopped, disabled, onPress }: 
         {rank}
       </span>
       <TeamLogo team={team} className="size-20" />
-      <span className="text-lg font-bold">{team}</span>
+      <span className="flex items-center gap-1.5 text-lg font-bold">
+        {team} <Place side={side} />
+      </span>
       <span className="relative text-3xl leading-none font-bold tracking-tight">
         {formatNumber(count)}
         {isPopped && (

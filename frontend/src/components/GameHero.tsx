@@ -1,8 +1,8 @@
 import { useDemo } from '../api/queries'
-import type { TalkRoom } from '../api/types'
+import type { Side, TalkRoom } from '../api/types'
 import { formatDate, formatTime, formatUntil } from '../lib/format'
 import { useReveal } from '../lib/replay'
-import { TeamLogo } from './Matchup'
+import { Place, TeamLogo } from './Matchup'
 
 /**
  * 첫 화면 맨 위. 사진 위에 지금 경기 하나만 크게 보인다. 폰에서는 야구장이고,
@@ -38,7 +38,7 @@ function Match({ room }: { room: TalkRoom }) {
             : demo && `경기까지 ${formatUntil(game.start_at, demo.now)}`}
       </p>
       <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center text-center">
-        <Team name={game.home} />
+        <Team name={game.home} side="home" />
         {score ? (
           <p className="px-1 text-5xl font-bold">
             {score.home}
@@ -51,17 +51,19 @@ function Match({ room }: { room: TalkRoom }) {
             <span className="block text-[0.9375rem] text-white/85">{formatDate(game.start_at)}</span>
           </p>
         )}
-        <Team name={game.away} />
+        <Team name={game.away} side="away" />
       </div>
     </>
   )
 }
 
-function Team({ name }: { name: string }) {
+function Team({ name, side }: { name: string; side: Side }) {
   return (
     <div className="grid justify-items-center gap-2 text-lg font-bold">
       <TeamLogo team={name} className="size-[4.5rem]" />
-      {name}
+      <span className="flex items-center gap-1.5">
+        {name} <Place side={side} className="bg-white/20 text-white" />
+      </span>
     </div>
   )
 }

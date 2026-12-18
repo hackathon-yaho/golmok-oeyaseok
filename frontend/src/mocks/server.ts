@@ -272,10 +272,6 @@ function capacity(seats: number[]): number {
   return seats.reduce((sum, count, i) => sum + count * SEAT_SIZES[i], 0)
 }
 
-function openSeat(shopId: string, size: number): number {
-  return openSeats(shopId).find((seat) => seat.size === size)?.count ?? 0
-}
-
 function shopBoard(gameId: string) {
   const game = gameData.games.find(({ id }) => id === gameId)
   if (!game) throw new Failure(404, '없는 경기예요.')
@@ -478,10 +474,8 @@ const ROUTES: [method: string, pattern: RegExp, handler: Handler][] = [
       if (!shopBoard(body.game_id).is_accepting) throw new Failure(409, '이 경기는 예약이 끝났어요.')
       checkSuspension()
       if (isReserved()) throw new Failure(409, '아직 입장하지 않은 예약이 있어요.')
-      const seatSize = body.seat_size
-      if (openSeat(body.shop_id, seatSize) === 0) {
-        throw new Failure(409, '방금 자리가 찼어요. 다른 가게를 골라 주세요.')
-      }
+      const seatSize = openSeats(body.shop_id).find(({ size, count }) => count > 0 && size >= body.party_size)?.size
+      if (!seatSize) throw new Failure(409, '방금 자리가 찼어요. 다른 가게를 골라 주세요.')
       // 취소한 번호도 다시 쓰지 않는다.
       const last = Math.max(0, ...reservationsOf(body.shop_id).map(({ number }) => number))
       const record: ReservationRecord = {

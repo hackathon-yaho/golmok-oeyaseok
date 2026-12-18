@@ -7,7 +7,7 @@ import { ChevronIcon } from '../components/icons'
 import { TicketCard } from '../components/TicketCard'
 import { buttonClass } from '../lib/button'
 import { isStarted, openCount, registeredShops } from '../lib/seats'
-import { useSelectedId } from '../lib/selected'
+import { usePlan, useSelectedId } from '../lib/selected'
 
 /** S-01 첫 화면. 지금 경기 아래에 두 갈래 길을 둔다. 예약과 커뮤니티에서 지금 볼 것만 조금 꺼내 보인다. */
 export function HomePage() {
@@ -59,7 +59,9 @@ function Card({ to, title, aside, children }: CardProps) {
 /** 경기 전에는 남은 자리를, 시작한 뒤에는 어느 팀 팬이 모였는지 보인다. */
 function SeatCard() {
   const { data: demo } = useDemo()
-  const { data: board } = useShopBoard(useSelectedId())
+  const selectedId = useSelectedId()
+  const { data: board } = useShopBoard(selectedId)
+  const plan = usePlan(selectedId)
   if (!demo || !board) return <Card to="/fan" title="골목 식당 예약" />
 
   const shops = registeredShops(board.shops)
@@ -70,7 +72,10 @@ function SeatCard() {
       </Card>
     )
   }
-  const open = shops.filter((shop) => openCount(shop) > 0)
+  // 응원팀을 정했으면 그 팀의 가게를 먼저 보인다.
+  const open = shops
+    .filter((shop) => openCount(shop, plan?.party) > 0)
+    .toSorted((a, b) => Number(b.side === plan?.side) - Number(a.side === plan?.side))
   const isPlaying = isStarted(board.game, demo.now)
   // 입장하기 전에는 예약 하나만 할 수 있어, 티켓이 있으면 자리를 더 권하지 않는다.
   const canReserve = !isPlaying && board.is_accepting && !board.is_reserved
@@ -93,7 +98,7 @@ function SeatCard() {
                 <span className="font-semibold">{shop.name}</span>{' '}
                 <span className="text-[0.9375rem] text-muted">{shop.category}</span>
               </span>
-              <span className="shrink-0 text-[0.9375rem] font-semibold text-accent">{openCount(shop)}자리</span>
+              <span className="shrink-0 text-[0.9375rem] font-semibold text-accent">{openCount(shop, plan?.party)}자리</span>
             </li>
           ))}
         </ul>

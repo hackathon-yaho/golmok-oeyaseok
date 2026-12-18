@@ -20,7 +20,7 @@ export function TicketDialog({ ticket, toast, onClose }: Props) {
   const cancel = useCancelReservation()
   const { data: demo } = useDemo()
   const [isCanceling, setIsCanceling] = useState(false)
-  const { game, shop, number, seat_size, code } = ticket
+  const { game, shop, number, party_size, seat_size, code } = ticket
   const isSeated = ticket.status !== 'reserved'
   const until = ticket.arrive_by
   const cheering = ticket.cheering && game[ticket.cheering]
@@ -46,7 +46,9 @@ export function TicketDialog({ ticket, toast, onClose }: Props) {
           <div>
             <p className="text-sm text-white/85">예약번호</p>
             <p className="text-5xl leading-tight font-bold tracking-tight">{number}번</p>
-            <p className="text-sm font-semibold">{seat_size}인석</p>
+            <p className="text-sm font-semibold">
+              {party_size}명, {seat_size}인석
+            </p>
           </div>
         </div>
         {!isSeated && demo && (
@@ -80,6 +82,9 @@ export function TicketDialog({ ticket, toast, onClose }: Props) {
           </div>
         )}
       </div>
+      {!isSeated && (
+        <p className="mt-3 text-center text-[0.9375rem] text-soft">1번이어도 먼저 온 팀이 좋은 자리를 골라요.</p>
+      )}
       {ticket.can_cancel &&
         (isCanceling ? (
           <>

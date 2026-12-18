@@ -22,7 +22,7 @@ export function TicketCard({ ticket }: { ticket: Reservation }) {
         </span>
         <span className="min-w-0 flex-1 border-l-2 border-dashed border-white/40 pl-5">
           <span className="block truncate text-[0.9375rem] text-white/85">
-            {ticket.shop.name}, {ticket.seat_size}인석
+            {ticket.shop.name}, {ticket.party_size}명
           </span>
           <span className="block text-xl leading-snug font-bold">{demo && ticketTime(ticket, demo.now)}</span>
         </span>

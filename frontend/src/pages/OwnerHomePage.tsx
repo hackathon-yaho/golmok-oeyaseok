@@ -112,11 +112,11 @@ function GuestList({ guests }: { guests: ReservationGuest[] }) {
   const list = guests.toSorted((a, b) => Number(b.status === 'reserved') - Number(a.status === 'reserved'))
   return (
     <ul>
-      {list.slice(0, SHOWN).map(({ id, number, seat_size, arrive_by, status }) => (
+      {list.slice(0, SHOWN).map(({ id, number, party_size, seat_size, arrive_by, status }) => (
         <li key={id} className="flex items-center gap-3 border-rule py-3 not-first:border-t first:pt-0">
           <span className="font-semibold">{number}번</span>
           <span className="min-w-0 flex-1 truncate text-[0.9375rem] text-muted">
-            {seat_size}인석{status === 'reserved' && `, ${formatTime(arrive_by)}까지`}
+            {party_size}명, {seat_size}인석{status === 'reserved' && `, ${formatTime(arrive_by)}까지`}
           </span>
           <Tag isStrong={status === 'reserved'}>{GUEST_STATUS[status]}</Tag>
         </li>

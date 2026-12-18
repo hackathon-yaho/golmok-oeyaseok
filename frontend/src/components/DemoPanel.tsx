@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useCongestion, useDemo, useMoveScene } from '../api/queries'
 import { formatDateTime } from '../lib/format'
 import { SCENES } from '../lib/scenes'
-import { pickGame } from '../lib/selected'
+import { forgetPlan, pickGame } from '../lib/selected'
 import { Dialog } from './Dialog'
 import { DownIcon } from './icons'
 import { ResetDialog } from './ResetDialog'
@@ -90,6 +90,7 @@ export function Scenes({ onMoved, isCompact = false }: ScenesProps) {
           onReset={() => {
             setIsResetting(false)
             pickGame()
+            forgetPlan()
             onMoved()
           }}
           onClose={() => setIsResetting(false)}

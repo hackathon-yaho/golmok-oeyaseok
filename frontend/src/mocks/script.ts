@@ -30,6 +30,10 @@ export const DEMO_STEPS: DemoStep[] = [
     pc: `/owner/${SHOP.id}`,
     pcLabel: `${SHOP.name} 사장님`,
     async play(director) {
+      await director.say('phone', '팬은 응원하는 팀과 인원부터 정해요')
+      await director.tap('phone', TEAM)
+      await director.tap('phone', '4명')
+      await director.tap('phone', '가게 보기')
       await director.say('pc', '사장님이 일주일 뒤 경기의 예매를 봐요')
       await director.tap('pc', '자리 고치기', { selector: 'main a' })
       await director.say('pc', '그날 남는 4인석을 하나 더 내놓아요')
@@ -49,12 +53,7 @@ export const DEMO_STEPS: DemoStep[] = [
     async play(director) {
       await director.say('phone', '표를 못 구한 팬이 골목 가게를 골라요')
       await director.tap('phone', SHOP.name)
-      await director.say('phone', '가게 앞을 먼저 보고, 자리와 응원팀을 차례로 골라요')
-      await director.tap('phone', '다음')
-      await director.tap('phone', '4인석')
-      await director.tap('phone', '다음')
-      await director.tap('phone', TEAM)
-      await director.say('phone', '이름도 돈도 받지 않고 티켓을 드려요')
+      await director.say('phone', '가게 앞을 보고 바로 예약해요. 이름도 돈도 받지 않아요')
       await director.tap('phone', '예약하기')
       await director.see('phone', '가게에 보여 주세요')
       await director.say('phone', '예약번호와 언제까지 와야 하는지 나와요')

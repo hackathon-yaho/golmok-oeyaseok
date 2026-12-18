@@ -4,13 +4,14 @@ import type { GameRef, ReservableShop, ShopBoard } from '../api/types'
 import { FanBar, StationCrowd } from '../components/FanBar'
 import { Notice, Pending } from '../components/Notice'
 import { PenaltyNotice } from '../components/PenaltyNotice'
+import { PlanBar, PlanDialog } from '../components/PlanDialog'
 import { ShopBrowser } from '../components/ShopBrowser'
 import { ShopDialog } from '../components/ShopDialog'
 import { TicketCard } from '../components/TicketCard'
 import { TicketDialog } from '../components/TicketDialog'
 import { formatDate, formatNumber } from '../lib/format'
 import { isStarted, openCount, registeredShops } from '../lib/seats'
-import { useSelectedId } from '../lib/selected'
+import { usePlan, useSelectedId } from '../lib/selected'
 
 /** 예약 탭. 고른 경기가 시작하기 전에는 자리를, 시작한 뒤에는 어느 팀 팬이 어디 있는지 본다. */
 export function FanPage() {
@@ -34,7 +35,9 @@ function TicketOffice({ board, now }: { board: ShopBoard; now: string }) {
   const { data: mine } = useReservations()
   const ticket = useMyTicket()
   const [isDone, setIsDone] = useState(false)
+  const [planning, setPlanning] = useState<'first' | 'open' | 'closed'>('first')
   const { game, is_accepting, is_reserved } = board
+  const plan = usePlan(game.id)
   const isPlaying = isStarted(game, now)
   const shops = registeredShops(board.shops)
   const suspended = mine?.penalty.suspended_until
@@ -49,60 +52,70 @@ function TicketOffice({ board, now }: { board: ShopBoard; now: string }) {
           ? undefined
           : '지금은 예약을 받지 않아요'
 
+  // 처음 들어왔거나 경기가 바뀌었으면 인원과 응원팀부터 묻는다. 닫으면 다시 누를 때까지 묻지 않는다.
+  const canPlan = !blocked && mine !== undefined && shops.length > 0
+  const isAsking = canPlan && (planning === 'open' || (planning === 'first' && !plan))
+
   return (
-    <ShopBrowser
-      game={game}
-      shops={shops}
-      teams={isPlaying ? game : undefined}
-      aside={
-        isPlaying
-          ? '예약 끝'
-          : shops.length > 0 && `${shops.filter((shop) => openCount(shop) > 0).length}곳 남음`
-      }
-      empty="이 경기는 아직 골목 자리를 열지 않았어요"
-      badge={(shop) =>
-        isPlaying ? (
-          <span className="shrink-0 text-[0.9375rem] font-semibold whitespace-nowrap">{fansIn(shop, game)}</span>
-        ) : (
-          <SeatBadge open={openCount(shop)} />
-        )
-      }
-      dialog={(shop, close) => (
-        <ShopDialog
-          board={board}
-          shop={shop}
-          blocked={blocked}
-          isPlaying={isPlaying}
-          onClose={close}
-          onReserved={() => {
-            close()
-            setIsDone(true)
-          }}
-        />
-      )}
-    >
-      {ticket && (
-        <div className="mt-3">
-          <TicketCard ticket={ticket} />
+    <>
+      {canPlan && <PlanBar game={game} plan={plan} onEdit={() => setPlanning('open')} />}
+      <ShopBrowser
+        game={game}
+        shops={shops}
+        teams={isPlaying ? game : undefined}
+        defaultSide={isPlaying ? undefined : plan?.side}
+        party={plan?.party}
+        aside={(list) =>
+          isPlaying ? '예약 끝' : `${list.filter((shop) => openCount(shop, plan?.party) > 0).length}곳 예약 가능`
+        }
+        empty="이 경기는 아직 골목 자리를 열지 않았어요"
+        badge={(shop) =>
+          isPlaying ? (
+            <span className="shrink-0 text-[0.9375rem] font-semibold whitespace-nowrap">{fansIn(shop, game)}</span>
+          ) : (
+            <SeatBadge open={openCount(shop, plan?.party)} />
+          )
+        }
+        dialog={(shop, close) => (
+          <ShopDialog
+            board={board}
+            shop={shop}
+            plan={plan}
+            blocked={blocked}
+            isPlaying={isPlaying}
+            onPlan={() => setPlanning('open')}
+            onClose={close}
+            onReserved={() => {
+              close()
+              setIsDone(true)
+            }}
+          />
+        )}
+      >
+        {ticket && (
+          <div className="mt-3">
+            <TicketCard ticket={ticket} />
+          </div>
+        )}
+        <div className="mt-3 empty:hidden">
+          <PenaltyNotice />
         </div>
-      )}
-      <div className="mt-3 empty:hidden">
-        <PenaltyNotice />
-      </div>
-      {!isPlaying && !is_accepting && shops.length > 0 && (
-        <p className="mt-3 px-1 font-semibold">지금은 예약을 받지 않아요</p>
-      )}
-      {isPlaying && (
-        <section className="card mt-3 p-5">
-          <h2 className="mb-3 text-lg font-bold">지금 골목 응원</h2>
-          <FanBar game={game} shops={shops} />
-          <StationCrowd />
-        </section>
-      )}
-      {isDone && ticket && (
-        <TicketDialog ticket={ticket} toast="예약했어요" onClose={() => setIsDone(false)} />
-      )}
-    </ShopBrowser>
+        {!isPlaying && !is_accepting && shops.length > 0 && (
+          <p className="mt-3 px-1 font-semibold">지금은 예약을 받지 않아요</p>
+        )}
+        {isPlaying && (
+          <section className="card mt-3 p-5">
+            <h2 className="mb-3 text-lg font-bold">지금 골목 응원</h2>
+            <FanBar game={game} shops={shops} />
+            <StationCrowd />
+          </section>
+        )}
+        {isDone && ticket && (
+          <TicketDialog ticket={ticket} toast="예약했어요" onClose={() => setIsDone(false)} />
+        )}
+      </ShopBrowser>
+      {isAsking && <PlanDialog board={board} onClose={() => setPlanning('closed')} />}
+    </>
   )
 }
 

@@ -84,9 +84,8 @@ export interface ShopBoard {
 export interface ReservationInput {
   game_id: string
   shop_id: string
+  /** 좌석은 서버가 이 인원이 앉을 수 있는 가장 작은 것으로 잡는다(R-RSV-04) */
   party_size: number
-  /** 팬이 고른 좌석 종류(R-RSV-04) */
-  seat_size: number
   /** 응원하는 팀 */
   cheering: Side
 }

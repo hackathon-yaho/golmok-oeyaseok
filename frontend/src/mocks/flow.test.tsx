@@ -56,16 +56,24 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** 가게, 자리, 응원팀을 차례로 고르고 예약한다. 예약하면 티켓이 가운데에 뜬다. */
-async function reserve(shopName: string, seat: RegExp) {
+const PLAN = { name: '누구를 응원하러 가세요?' }
+
+/** 예약 탭에 처음 들어오면 뜨는 창에서 응원팀과 인원을 정한다. */
+async function plan(party: string, side: 'home' | 'away' = 'away') {
+  const dialog = within(await screen.findByRole('dialog', PLAN))
+  expect(dialog.getByRole('button', { name: /골라 주세요/ })).toHaveProperty('disabled', true)
+  fireEvent.click(dialog.getAllByRole('radio')[side === 'home' ? 0 : 1])
+  fireEvent.click(dialog.getByRole('radio', { name: party }))
+  fireEvent.click(dialog.getByRole('button', { name: /가게 보기/ }))
+  await waitFor(() => expect(screen.queryByRole('dialog', PLAN)).toBeNull())
+}
+
+const showAll = async () => fireEvent.click(await screen.findByRole('radio', { name: '전체' }))
+
+/** 가게를 골라 바로 예약한다. 예약하면 티켓이 가운데에 뜬다. */
+async function reserve(shopName: string) {
   await tap(`${shopName} 자세히 보기`)
-  await tap('다음')
-  fireEvent.click(await screen.findByRole('radio', { name: seat }))
-  await tap('다음')
-  // 응원팀을 고르기 전에는 예약할 수 없다.
   const submit = await screen.findByRole('button', { name: /예약하기/ })
-  if (!document.cookie.includes('golmok_team=')) expect(submit).toHaveProperty('disabled', true)
-  fireEvent.click(screen.getAllByRole('radio').at(-1)!)
   // 이름도 돈도 묻지 않는다.
   expect(within(screen.getByRole('dialog')).queryByRole('textbox')).toBeNull()
   expect(document.body.textContent).not.toMatch(/예약금|환불/)
@@ -75,10 +83,14 @@ async function reserve(shopName: string, seat: RegExp) {
 
 test('예약하면 티켓이 홈에 보이고, 사장님이 확인하면 리포트까지 이어진다', async () => {
   const router = open('/fan')
-  const ticket = await reserve(SHOP, /4인석/)
+  await plan('3명')
+  // 응원팀의 구역만 먼저 보인다.
+  expect(screen.queryByRole('button', { name: `${HOME_SHOP} 자세히 보기` })).toBeNull()
+  const ticket = await reserve(SHOP)
   await within(ticket).findByText('6번')
   within(ticket).getByText(SHOP)
-  within(ticket).getByText('4인석')
+  // 세 명이 앉을 수 있는 가장 작은 좌석이 잡힌다.
+  within(ticket).getByText('3명, 4인석')
   within(ticket).getByText('18:30')
   within(ticket).getByText('7일 남았어요')
   within(ticket).getByText(/응원$/)
@@ -124,21 +136,23 @@ test('내 예약이 가게 목록보다 늦게 와도 번호 화면이 뜬다', 
     return mockFetch(path, init)
   })
   open('/fan')
-  await reserve(SHOP, /4인석/)
+  await plan('4명')
+  await reserve(SHOP)
 })
 
 test('다 찬 가게는 매진이고, 예약을 취소하면 다른 가게를 고를 수 있다', async () => {
   open('/fan')
+  await plan('2명')
+  await showAll()
   const soldOut = await screen.findByRole('button', { name: `${FULL_SHOP} 자세히 보기` })
   expect(within(soldOut).getByText('매진')).toBeTruthy()
-  // 첫 장에서 알리고 다음으로 넘어가지 않는다.
   fireEvent.click(soldOut)
   await screen.findByText(/자리가 모두 찼어요/)
-  expect(screen.queryByRole('button', { name: '다음' })).toBeNull()
+  expect(screen.queryByRole('button', { name: /예약하기/ })).toBeNull()
   await tap('닫기')
 
   // 한 경기에 예약 하나만 한다.
-  await reserve(SHOP, /2인석/)
+  await reserve(SHOP)
   await tap('닫기')
   // 예약한 뒤에도 다른 가게를 볼 수는 있다.
   await tap(`${HOME_SHOP} 자세히 보기`)
@@ -150,12 +164,13 @@ test('다 찬 가게는 매진이고, 예약을 취소하면 다른 가게를 �
   await tap('취소하기')
   await waitFor(() => expect(screen.queryByText('예약번호')).toBeNull())
   await tap(`${HOME_SHOP} 자세히 보기`)
-  await screen.findByRole('button', { name: '다음' })
+  await screen.findByRole('button', { name: '2명 예약하기' })
 })
 
 test('경기가 시작하면 예약이 끝나고 응원팀이 보인다. 노쇼는 입장할 때가 지나 사장님이 눌러야 된다', async () => {
   const router = open('/fan')
-  await reserve(SHOP, /2인석/)
+  await plan('2명')
+  await reserve(SHOP)
   await tap('닫기')
   const noShow = () =>
     within(screen.getByText('6번 손님').closest('li')!).getByRole('button', { name: '노쇼' })
@@ -182,12 +197,15 @@ test('경기가 시작하면 예약이 끝나고 응원팀이 보인다. 노쇼�
   expect(screen.queryByText('예약번호')).toBeNull()
 })
 
-test('고른 경기가 예약과 오픈톡에 함께 쓰인다', async () => {
+test('고른 경기가 예약과 오픈톡에 함께 쓰이고, 경기를 바꾸면 인원과 응원팀을 다시 묻는다', async () => {
   const router = open('/fan')
+  await plan('5명')
   await screen.findByRole('button', { name: `${SHOP} 자세히 보기` })
   await tap(/^경기 고르기/)
-  const games = within(await screen.findByRole('dialog')).getAllByRole('list')[0]
-  fireEvent.click(within(games).getAllByRole('button', { pressed: false })[0])
+  // 예약을 받는 경기가 먼저 나온다.
+  const [opened, others] = within(await screen.findByRole('dialog')).getAllByRole('list')
+  within(opened).getByRole('button', { pressed: true })
+  fireEvent.click(within(others).getAllByRole('button')[0])
   await screen.findByText('이 경기는 아직 골목 자리를 열지 않았어요')
   const picked = screen.getByRole('button', { name: /^경기 고르기/ }).getAttribute('aria-label')!
 
@@ -196,10 +214,22 @@ test('고른 경기가 예약과 오픈톡에 함께 쓰인다', async () => {
   const date = /\d+월 \d+일/.exec(picked)![0]
   expect(main.parentElement!.textContent).toContain(date)
   expect(main.getAttribute('href')).not.toContain(gameData.replay_game_id)
+
+  await router.navigate('/fan')
+  await tap(/^경기 고르기/)
+  fireEvent.click(within((await screen.findAllByRole('list')).at(-2)!.closest('dialog')!).getAllByRole('button', { name: /예약 중/ })[0])
+  const again = within(await screen.findByRole('dialog', PLAN))
+  // 앞에서 고른 인원과 팀은 남아 있다.
+  expect(again.getByRole('radio', { name: '5명' })).toHaveProperty('checked', true)
+  fireEvent.click(again.getByRole('button', { name: /가게 보기/ }))
+  // 정한 뒤에도 맨 위에서 다시 바꾼다.
+  await tap(/5명.*바꾸기/)
+  await screen.findByRole('dialog', PLAN)
 })
 
 test('응원하는 팀의 구역으로 가게를 거른다', async () => {
   open('/fan')
+  await plan('2명')
   await screen.findByRole('button', { name: `${SHOP} 자세히 보기` })
   const { home } = gameData.games.find(({ id }) => id === gameData.replay_game_id)!
   fireEvent.click(screen.getByRole('radio', { name: parseNamed(JSON.stringify(home)) as string }))
@@ -209,6 +239,8 @@ test('응원하는 팀의 구역으로 가게를 거른다', async () => {
 
 test('자리를 내놓지 않은 가게는 팬에게 보이지 않는다', async () => {
   open('/fan')
+  await plan('2명')
+  await showAll()
   await screen.findByRole('button', { name: `${SHOP} 자세히 보기` })
   expect(screen.queryByRole('button', { name: `${CLOSED_SHOP} 자세히 보기` })).toBeNull()
 })

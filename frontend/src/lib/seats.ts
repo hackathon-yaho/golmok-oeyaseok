@@ -10,18 +10,9 @@ export function registeredShops(shops: ReservableShop[]): ReservableShop[] {
   return shops.filter(({ offered_seats }) => offered_seats.some(({ count }) => count > 0))
 }
 
-export function openCount({ open_seats }: ReservableShop): number {
-  return open_seats.reduce((sum, { count }) => sum + count, 0)
-}
-
-/** 사장님이 내놓은 자리마다 남은 수 */
-export function seatOptions({ offered_seats, open_seats }: ReservableShop): { size: number; open: number }[] {
-  return offered_seats
-    .filter(({ count }) => count > 0)
-    .map(({ size }) => ({
-      size,
-      open: open_seats.find((seat) => seat.size === size)?.count ?? 0,
-    }))
+/** 남은 좌석의 수. 인원을 주면 그 인원이 앉을 수 있는 좌석만 센다. */
+export function openCount({ open_seats }: ReservableShop, party = 1): number {
+  return open_seats.reduce((sum, { size, count }) => sum + (size >= party ? count : 0), 0)
 }
 
 /** 두 팀의 팬이 얼마나 모였는지(명) */

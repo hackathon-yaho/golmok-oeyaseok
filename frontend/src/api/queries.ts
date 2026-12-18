@@ -80,6 +80,7 @@ export function useShops() {
   return useQuery({ queryKey: ['shops'], queryFn: () => request<Shop[]>('GET', '/shops') })
 }
 
+/** 경기의 가게와 자리. 홈과 관리 화면도 함께 쓴다. */
 export function useShopBoard(gameId: string) {
   return useQuery({
     queryKey: ['shop-board', gameId],

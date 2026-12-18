@@ -9,6 +9,8 @@ interface Props {
   shops: ReservableShop[]
   /** 주면 그 가게가 응원하는 팀을 보인다 */
   teams?: Pick<GameRef, 'home' | 'away'>
+  /** 함께 앉을 인원. 이 인원이 앉을 자리가 없는 가게는 매진으로 보인다 */
+  party?: number
   selectedId?: string
   /** 내 위치. 주면 파란 점을 찍고 그리로 옮긴다 */
   me?: Point
@@ -21,8 +23,6 @@ interface Props {
 
 export interface MapView {
   contains: (shop: ReservableShop) => boolean
-  /** 화면 밖에 있는 가게가 있는지 */
-  isPartial: boolean
 }
 
 /** 이만큼 확대하면 모든 가게에 이름을 붙인다. 그보다 멀면 이름끼리 겹친다. */
@@ -33,7 +33,7 @@ const NAME_ZOOM = 18
  * 누른 가게와, 가까이 확대한 때의 모든 가게에 이름이 붙는다.
  * 지도를 쓸 수 없으면 이 칸만 사라지고 아래 목록으로 고른다.
  */
-export function ShopMap({ shops, teams, selectedId, me, onSelect, onView, children }: Props) {
+export function ShopMap({ shops, teams, party, selectedId, me, onSelect, onView, children }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [maps, setMaps] = useState<NaverMaps>()
   const [map, setMap] = useState<NaverMapObject>()
@@ -42,8 +42,12 @@ export function ShopMap({ shops, teams, selectedId, me, onSelect, onView, childr
     setIsFailed(true)
     onView(undefined)
   }, [onView])
-  // 자리 수가 바뀔 때마다 지도를 새로 맞추지 않으려고, 처음 받은 가게로만 범위를 잡는다.
-  const firstShops = useRef(shops)
+  const latest = useRef(shops)
+  useEffect(() => {
+    latest.current = shops
+  }, [shops])
+  // 자리 수만 바뀌면 지도를 그대로 두고, 보일 가게가 바뀌면 범위를 다시 잡는다.
+  const ids = shops.map(({ id }) => id).join()
 
   useEffect(() => {
     window.navermap_authFailure = fail
@@ -56,10 +60,9 @@ export function ShopMap({ shops, teams, selectedId, me, onSelect, onView, childr
     let created: NaverMapObject | undefined
     attempt(() => {
       // 내놓은 가게가 없는 경기는 먹자골목을 보인다.
-      const places: Point[] = firstShops.current.length > 0 ? gathered(firstShops.current) : [STREET]
-      const positions = places.map(({ lat, lng }) => new maps.LatLng(lat, lng))
+      const { lat, lng }: Point = gathered(latest.current).at(0) ?? STREET
       created = new maps.Map(element, {
-        center: positions[0],
+        center: new maps.LatLng(lat, lng),
         zoom: 17,
         scaleControl: false,
         mapDataControl: false,
@@ -71,17 +74,12 @@ export function ShopMap({ shops, teams, selectedId, me, onSelect, onView, childr
           style: maps.ZoomControlStyle.SMALL,
         },
       })
-      const bounds = new maps.LatLngBounds(positions[0], positions[0])
-      for (const position of positions) bounds.extend(position)
-      // 아래는 왼쪽 아래의 단추가 가게와 이름을 가리지 않게 더 비운다.
-      if (places.length > 1) created.fitBounds(bounds, { top: 14, right: 28, bottom: 70, left: 28 })
       const current = created
       const tell = () =>
         attempt(() => {
           element.classList.toggle('map-near', current.getZoom() >= NAME_ZOOM)
           const view = current.getBounds()
-          const contains = ({ lat, lng }: ReservableShop) => view.hasLatLng(new maps.LatLng(lat, lng))
-          onView({ contains, isPartial: !firstShops.current.every(contains) })
+          onView({ contains: (shop) => view.hasLatLng(new maps.LatLng(shop.lat, shop.lng)) })
         })
       maps.Event.addListener(created, 'idle', tell)
       setMap(created)
@@ -93,19 +91,30 @@ export function ShopMap({ shops, teams, selectedId, me, onSelect, onView, childr
   }, [maps, fail, onView])
 
   useEffect(() => {
+    if (!maps || !map || !ids) return
+    attempt(() => {
+      const positions = gathered(latest.current).map(({ lat, lng }) => new maps.LatLng(lat, lng))
+      const bounds = new maps.LatLngBounds(positions[0], positions[0])
+      for (const position of positions) bounds.extend(position)
+      // 아래는 왼쪽 아래의 단추가 가게와 이름을 가리지 않게 더 비운다.
+      if (positions.length > 1) map.fitBounds(bounds, { top: 24, right: 36, bottom: 70, left: 36 })
+    }, fail)
+  }, [maps, map, ids, fail])
+
+  useEffect(() => {
     if (!maps || !map) return
     const markers: ReturnType<typeof addPin>[] = []
     attempt(() => {
       for (const shop of shops) {
         const isOn = shop.id === selectedId
-        const pin = newPin(shop, teams?.[shop.side], isOn)
+        const pin = newPin(shop, openCount(shop, party) === 0, teams?.[shop.side], isOn)
         markers.push(addPin(maps, map, shop, pin, isOn, onSelect))
       }
     }, fail)
     return () => {
       for (const marker of markers) attempt(() => marker.setMap(null))
     }
-  }, [maps, map, shops, teams, selectedId, onSelect, fail])
+  }, [maps, map, shops, teams, party, selectedId, onSelect, fail])
 
   useEffect(() => {
     if (!maps || !map || !me) return
@@ -129,20 +138,18 @@ export function ShopMap({ shops, teams, selectedId, me, onSelect, onView, childr
   if (isFailed) return null
   return (
     <div className="relative -mx-4 -mt-2">
-      <div ref={box} aria-hidden="true" className="h-72 bg-chalk" />
+      <div ref={box} aria-hidden="true" className="h-80 bg-chalk" />
       {children}
     </div>
   )
 }
 
-/** 모여 있는 가게. 한두 곳이 멀리 떨어져 있다고 지도가 멀어져 나머지가 겹치지 않게, 가장 먼 10%를 뺀다. */
+/** 모여 있는 가게. 한두 곳이 멀리 떨어져 있다고 지도가 멀어져 나머지가 겹치지 않게, 유난히 먼 곳은 뺀다. */
 function gathered(shops: ReservableShop[]): ReservableShop[] {
-  const middle = (key: 'lat' | 'lng') =>
-    shops.map((shop) => shop[key]).toSorted((a, b) => a - b)[Math.floor(shops.length / 2)]
-  const center = { lat: middle('lat'), lng: middle('lng') }
-  return shops
-    .toSorted((a, b) => distanceOf(center, a) - distanceOf(center, b))
-    .slice(0, Math.ceil(shops.length * 0.9))
+  const middle = (values: number[]) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)]
+  const center = { lat: middle(shops.map(({ lat }) => lat)), lng: middle(shops.map(({ lng }) => lng)) }
+  const usual = middle(shops.map((shop) => distanceOf(center, shop)))
+  return shops.filter((shop) => distanceOf(center, shop) <= usual * 4)
 }
 
 /**
@@ -158,9 +165,9 @@ function attempt(run: () => void, onFail?: () => void) {
 }
 
 /** 동그라미와 그 아래의 이름. 응원팀을 주면 로고를, 아니면 수저를 그린다. */
-function newPin(shop: ReservableShop, team: string | undefined, isOn: boolean): HTMLElement {
+function newPin(shop: ReservableShop, isSoldOut: boolean, team: string | undefined, isOn: boolean): HTMLElement {
   const pin = document.createElement('span')
-  const isFull = team === undefined && openCount(shop) === 0
+  const isFull = team === undefined && isSoldOut
   pin.className = `map-pin ${isFull ? 'map-pin-full' : ''} ${team ? 'map-pin-team' : ''} ${isOn ? 'map-pin-on' : ''}`
 
   const logo = team && logoOf(team)
