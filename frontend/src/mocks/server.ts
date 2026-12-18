@@ -172,7 +172,7 @@ const SUSPENSION_DAYS = 30
 function penalty() {
   const times = myReservations()
     .filter(({ status }) => status === 'no_show')
-    .map((record) => record.noShowAt ?? arriveBy(record))
+    .map((record) => record.noShowAt ?? end)
     .toSorted((a, b) => a - b)
   const suspendedAt = times.at(SUSPENSION_COUNT - 1)
   const until = suspendedAt === undefined ? null : suspendedAt + SUSPENSION_DAYS * DAY
@@ -234,9 +234,9 @@ function seedReservations(): ReservationRecord[] {
   ).map((record) => ({ ...record, ...state.changedSeeds[record.id] }))
 }
 
-/** 방문자의 예약을 지금 장면의 시각에 맞는 모습으로. 앞 장면으로 돌아가면 노쇼도 되돌아온다. */
+/** 방문자의 예약. 노쇼는 사장님이 누를 때만 된다. */
 function myReservations(): ReservationRecord[] {
-  return state.reservations.map((record) => ({ ...record, status: statusNow(record) }))
+  return state.reservations
 }
 
 /** 입장 유예. 경기 시작 바로 앞에 예약해도 이만큼은 기다린다. */
@@ -244,11 +244,6 @@ const GRACE = 30 * MINUTE
 
 function arriveBy({ bookedAt }: Pick<ReservationRecord, 'bookedAt'>): number {
   return bookedAt === undefined ? start : Math.max(start, bookedAt + GRACE)
-}
-
-function statusNow(record: ReservationRecord): ReservationStatus {
-  const isLate = record.status === 'reserved' && sceneTime() > arriveBy(record)
-  return isLate ? 'no_show' : record.status
 }
 
 function reservationsOf(shopId?: string) {
@@ -328,7 +323,7 @@ function toReservationGuest(record: ReservationRecord): ReservationGuest {
     food_amount: record.foodAmount,
     can_check_in: isWaiting && sceneTime() >= start - 30 * MINUTE && sceneTime() <= end,
     can_pay: record.status === 'seated' || record.status === 'paid',
-    can_cancel: isWaiting && isPlaying(),
+    can_cancel: isWaiting && sceneTime() > arriveBy(record),
   }
 }
 

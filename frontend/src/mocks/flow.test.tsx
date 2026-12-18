@@ -129,19 +129,33 @@ test('다 찬 가게는 매진이고, 예약을 취소하면 다른 가게를 �
   await screen.findByRole('button', { name: '예약하기' })
 })
 
-test('경기가 시작하면 예약이 끝나고 응원팀이 보인다. 오지 않은 예약은 취소되고 노쇼로 센다', async () => {
-  open('/fan')
+test('경기가 시작하면 예약이 끝나고 응원팀이 보인다. 노쇼는 입장할 때가 지나 사장님이 눌러야 된다', async () => {
+  const router = open('/fan')
   await reserve('외야치킨', /2인석/)
   await tap('닫기')
-  await moveTo(/^경기 진행 중/)
+  const noShow = () =>
+    within(screen.getByText('6번 손님').closest('li')!).getByRole('button', { name: '노쇼' })
+  await moveTo(/^입장 시작/)
+  await router.navigate('/owner/shop-2/today')
+  await screen.findByText('6번 손님')
+  expect(noShow()).toHaveProperty('disabled', true)
 
+  await moveTo(/^경기 진행 중/)
+  await router.navigate('/fan')
   await screen.findByRole('heading', { name: '지금 골목 응원' })
-  await screen.findByText(/오지 않은 적이 1번/)
-  expect(screen.queryByText('예약번호')).toBeNull()
+  await screen.findByText('입장 시간이 지났어요')
   const row = screen.getByRole('button', { name: '외야치킨 자세히 보기' })
   expect(within(row).getByText(/팬 \d+명/)).toBeTruthy()
   fireEvent.click(row)
   await screen.findByText('경기가 시작해 예약이 끝났어요')
+
+  await router.navigate('/owner/shop-2/today')
+  await screen.findByText('6번 손님')
+  fireEvent.click(noShow())
+  await tap('노쇼로 처리')
+  await router.navigate('/fan')
+  await screen.findByText(/오지 않은 적이 1번/)
+  expect(screen.queryByText('예약번호')).toBeNull()
 })
 
 test('다른 경기를 고르면 그 경기의 가게를 보인다', async () => {

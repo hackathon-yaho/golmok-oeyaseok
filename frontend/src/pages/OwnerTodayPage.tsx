@@ -27,7 +27,7 @@ const STATUS: Record<ReservationGuest['status'], string> = {
   seated: '앉음',
   paid: '결제함',
   canceled: '취소함',
-  no_show: '오지 않음',
+  no_show: '노쇼',
 }
 
 /** 손님은 번호표로 부른다. */
@@ -117,9 +117,10 @@ function GuestRow({ shopId, guest }: GuestProps) {
             {guest.food_amount === null ? '음식값 넣기' : '음식값 고치기'}
           </Button>
         )}
-        {guest.can_cancel && (
-          <Button tone="small" onClick={() => setDialog('cancel')}>
-            오지 않음
+        {/* 입장해야 하는 때가 지나야 켜진다(R-RSV-09). */}
+        {isWaiting && (
+          <Button tone="small" disabled={!guest.can_cancel} onClick={() => setDialog('cancel')}>
+            노쇼
           </Button>
         )}
       </div>
@@ -185,10 +186,9 @@ function PayDialog({ shopId, guest, onClose }: GuestProps & { onClose: () => voi
 function CancelDialog({ shopId, guest, onClose }: GuestProps & { onClose: () => void }) {
   const cancel = useCancelGuest(shopId)
   return (
-    <Dialog title="오지 않은 손님인가요?" onClose={onClose}>
+    <Dialog title="노쇼로 처리할까요?" onClose={onClose}>
       <p className="text-[0.9375rem] text-soft">
-        {guestName(guest)} {guest.party_size}명의 자리를 비워요. 비운 자리는 빈자리에 더해져 다른
-        손님이 앉을 수 있어요.
+        {guestName(guest)}에게 노쇼 1번으로 남고, 되돌릴 수 없어요.
       </p>
       <ErrorText error={cancel.error} />
       <div className="mt-5 grid grid-cols-2 gap-2">
@@ -199,7 +199,7 @@ function CancelDialog({ shopId, guest, onClose }: GuestProps & { onClose: () => 
           disabled={cancel.isPending}
           onClick={() => cancel.mutate(guest.id, { onSuccess: onClose })}
         >
-          자리 비우기
+          노쇼로 처리
         </Button>
       </div>
     </Dialog>

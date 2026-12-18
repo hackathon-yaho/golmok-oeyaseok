@@ -14,7 +14,7 @@ export function arriveBy({ arrive_by, game }: Reservation): string {
   return arrive_by ?? game.start_at
 }
 
-/** 입장할 때가 지났는지. 서버가 취소하기 전까지만 보인다. */
+/** 입장해야 하는 때가 지났는지. 사장님이 노쇼로 처리하기 전이면 아직 입장할 수 있다. */
 export function isLate(ticket: Reservation, now: string): boolean {
   return ticket.status === 'reserved' && Date.parse(now) > Date.parse(arriveBy(ticket))
 }

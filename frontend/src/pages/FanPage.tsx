@@ -175,7 +175,7 @@ function ReserveForm({ board, shop, arriveBy, onDone }: ReserveFormProps) {
       <ul className="mt-4 grid gap-1.5 text-[0.9375rem] text-soft">
         <li>1번이어도 먼저 온 팀이 좋은 자리를 골라요.</li>
         <li>
-          <strong className="text-ink">{formatTime(arriveBy)}까지</strong> 안 오면 취소되고 노쇼 1번이에요.
+          <strong className="text-ink">{formatTime(arriveBy)}까지</strong> 안 오면 가게에서 노쇼로 처리할 수 있어요.
         </li>
       </ul>
       <ErrorText error={reserve.error} />

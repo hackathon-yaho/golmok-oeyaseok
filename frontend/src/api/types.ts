@@ -110,7 +110,7 @@ export interface Reservation {
   can_cancel: boolean
   /** 번호표. 가게마다, 경기마다 1번부터다(R-RSV-03) */
   number: number
-  /** 이때까지 입장하지 않으면 취소되고 노쇼가 된다(R-RSV-09) */
+  /** 입장해야 하는 때. 지나면 사장님이 노쇼로 처리할 수 있다(R-RSV-09) */
   arrive_by?: string
 }
 
@@ -158,7 +158,7 @@ interface Guest {
   food_amount: number | null
   can_check_in: boolean
   can_pay: boolean
-  /** 오지 않은 손님으로 취소할 수 있는지 */
+  /** 입장해야 하는 때가 지나 노쇼로 처리할 수 있는지 */
   can_cancel: boolean
 }
 
