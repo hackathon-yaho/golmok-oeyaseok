@@ -11,8 +11,8 @@ const NEEDED = [
 ]
 
 /** 다른 기록과 얽히지 않아 따로 임시 자료로 움직일 수 있는 것 */
-export type Extra = 'posts' | 'talks'
-const EXTRAS: Extra[] = ['posts', 'talks']
+export type Extra = 'posts' | 'talks' | 'cheers'
+const EXTRAS: Extra[] = ['posts', 'talks', 'cheers']
 
 /** 재생 경기의 이닝 점수와 채팅(A-22, A-23). 있으면 오픈톡의 그 방만 서버를 쓴다. */
 const LIVE = ['/api/games/{game_id}/innings', '/api/games/{game_id}/chat']
@@ -32,7 +32,7 @@ export async function chooseSource(): Promise<Source> {
     const { paths } = (await response.json()) as { paths: Record<string, unknown> }
     if (!NEEDED.every((path) => path in paths)) return 'sample'
     return {
-      missing: EXTRAS.filter((name) => !(`/api/${name}` in paths)),
+      missing: EXTRAS.filter((name) => !Object.keys(paths).some((path) => `${path}/`.startsWith(`/api/${name}/`))),
       hasLive: LIVE.every((path) => path in paths),
     }
   } catch {

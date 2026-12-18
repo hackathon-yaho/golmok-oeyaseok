@@ -1,7 +1,7 @@
 /**
  * 서버가 주는 것의 모양. 기준은 서버의 `/api/docs`다. 서버가 바뀌면 여기도 함께 고친다.
  *
- * `?`가 붙은 칸은 서버에 아직 없어 화면이 없을 때도 동작한다. 커뮤니티(게시글, 오픈톡)는 전부 아직 없다.
+ * `?`가 붙은 칸은 서버에 아직 없어 화면이 없을 때도 동작한다. 커뮤니티의 오픈톡 방 목록과 응원은 아직 없다.
  * 설명 앞의 `A-05` 같은 것은 기능명세서 7장의 ID다.
  */
 
@@ -309,3 +309,14 @@ export interface Talk {
 }
 
 export type TalkInput = Pick<TalkMessage, 'text' | 'number' | 'half'>
+
+/** 경기 하나의 응원. 한 사람이 한 경기에 한 번만 센다 */
+export interface Cheers {
+  game: GameRef
+  home: number
+  away: number
+  /** 내가 응원한 팀. 아직이면 null */
+  mine: Side | null
+  /** 구단마다 모인 응원. 많은 구단이 앞이다 */
+  ranking: { team: string; count: number }[]
+}

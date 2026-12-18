@@ -3,7 +3,6 @@ import {
   CalendarIcon,
   ChatIcon,
   FlowIcon,
-  ForecastIcon,
   GuestsIcon,
   HomeIcon,
   ReportIcon,
@@ -25,19 +24,29 @@ const APP: Tab[] = [
 ]
 
 const CITY: Tab[] = [
-  { to: '/city', label: '경기별 리포트', Icon: ReportIcon },
+  { to: '/city', label: '한눈에 보기', Icon: ReportIcon },
+  { to: '/city/shops', label: '가게별 기록', Icon: SeatIcon },
   { to: '/city/flow', label: '골목 흐름', Icon: FlowIcon },
 ]
 
 function ownerTabs(shopId: string): Tab[] {
   const base = `/owner/${shopId}`
   return [
-    { to: base, label: '예보', Icon: ForecastIcon },
-    { to: `${base}/seats`, label: '자리 내놓기', Icon: SeatIcon },
-    { to: `${base}/today`, label: '오늘 손님', Icon: GuestsIcon },
+    { to: base, label: '한눈에 보기', Icon: HomeIcon },
+    { to: `${base}/seats`, label: '자리', Icon: SeatIcon },
+    { to: `${base}/today`, label: '손님', Icon: GuestsIcon },
     { to: `${base}/report`, label: '리포트', Icon: ReportIcon },
   ]
 }
+
+/** 커뮤니티의 목록 셋. 옆으로 밀면 이 순서로 넘어간다. */
+export const BOARDS = [
+  { id: 'posts', to: '/community', label: '게시글' },
+  { id: 'talk', to: '/community/talk', label: '오픈톡' },
+  { id: 'cheer', to: '/community/cheer', label: '응원' },
+] as const
+
+export type Board = (typeof BOARDS)[number]['id']
 
 interface Place {
   tabs: Tab[]
@@ -47,8 +56,8 @@ interface Place {
   title?: string
   back?: string
   shopId?: string
-  /** 커뮤니티의 게시글과 오픈톡 가운데 어느 쪽 목록인지 */
-  board?: 'posts' | 'talk'
+  /** 커뮤니티의 목록 가운데 어느 것인지 */
+  board?: Board
   /** 오픈톡 방 */
   roomId?: string
   /** 옅은 바탕에 흰 상자를 얹는 화면 */
@@ -62,12 +71,12 @@ interface Place {
 /** 지금 주소가 어느 역할의 화면인지, 그 안의 탭과 제목 */
 export function placeOf(pathname: string): Place {
   const [, role, second, third] = pathname.split('/')
-  if (role === 'city') return { tabs: CITY, current: pathname }
+  if (role === 'city') return { tabs: CITY, current: pathname, title: '서울시' }
   if (role === 'owner') {
     return {
       tabs: second ? ownerTabs(second) : [],
       current: pathname,
-      back: '/',
+      title: '사장님',
       shopId: second,
     }
   }
@@ -89,5 +98,6 @@ function communityPlace(second?: string, third?: string): Place {
   if (second === 'talk' && third) {
     return { ...place, back: '/community/talk', roomId: third, hasComposer: true }
   }
-  return { ...place, title: '커뮤니티', isGround: true, board: second === 'talk' ? 'talk' : 'posts' }
+  const board = BOARDS.find(({ to }) => to === `/community/${second}`)?.id ?? 'posts'
+  return { ...place, title: '커뮤니티', isGround: true, board }
 }

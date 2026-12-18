@@ -1,29 +1,28 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router'
-import { useShops } from '../api/queries'
 import { isFramed } from '../lib/frame'
 import { APP_ID } from '../lib/scroll'
 import { useSwipe } from '../lib/swipe'
-import { placeOf } from '../lib/tabs'
-import { ClockButton } from './DemoPanel'
+import { BOARDS, placeOf } from '../lib/tabs'
 import { GameButton } from './GamePicker'
 import { BackIcon } from './icons'
 import { InningBoard } from './InningBoard'
-import { CommunityTabs, OwnerTabs, RoleNav, SLIDE } from './RoleNav'
+import { CommunityTabs, RoleNav, type Slide } from './RoleNav'
 import { TalkHeader } from './TalkHeader'
 
-/** 첫 화면, 팬, 사장님 화면. 모두 폰으로 쓴다. PC에서는 야구장 그림 앞에 폰 모양으로 놓는다. */
+/** 첫 화면과 팬 화면. 폰으로 쓴다. PC에서는 야구장 그림 앞에 폰 모양으로 놓는다. */
 export function AppFrame() {
   const { pathname, state } = useLocation()
   const navigate = useNavigate()
-  const { title, back, shopId, board, roomId, isGround, hasComposer, isWriting } = placeOf(pathname)
-  const isOwner = pathname.startsWith('/owner')
+  const { title, back, board, roomId, isGround, hasComposer, isWriting } = placeOf(pathname)
   const isHome = pathname === '/'
-  // 커뮤니티 목록에서 옆으로 밀면 게시글과 오픈톡을 오간다.
+  // 커뮤니티 목록에서 옆으로 밀면 게시글, 오픈톡, 응원을 오간다.
   const swipe = useSwipe((direction) => {
-    if (board === 'posts' && direction === 'left') navigate('/community/talk', { state: SLIDE })
-    if (board === 'talk' && direction === 'right') navigate('/community', { state: SLIDE })
+    const here = BOARDS.findIndex(({ id }) => id === board)
+    const next = BOARDS[direction === 'left' ? here + 1 : here - 1]
+    if (next) navigate(next.to, { state: (direction === 'left' ? 'from-right' : 'from-left') satisfies Slide })
   })
-  const slide = board && state === SLIDE ? (board === 'talk' ? 'animate-from-right' : 'animate-from-left') : ''
+  const slide =
+    board && state === 'from-right' ? 'animate-from-right' : board && state === 'from-left' ? 'animate-from-left' : ''
 
   return (
     // 그림은 PC 폭에서만 받는다.
@@ -45,25 +44,23 @@ export function AppFrame() {
               <TalkHeader roomId={roomId} />
             ) : (
               <h1 className="min-w-0 flex-1 truncate text-xl font-bold tracking-[-0.01em]">
-                {shopId ? <ShopName shopId={shopId} /> : title}
+                {title}
               </h1>
             )}
-            {!isFramed && isOwner && <ClockButton />}
             {!isFramed && (isGround || isHome) && <GameButton isOnImage={isHome} />}
           </header>
-          {shopId && <OwnerTabs />}
           {roomId && <InningBoard roomId={roomId} />}
           {board && <CommunityTabs />}
         </div>
         <main
           {...(board ? swipe : {})}
-          className={`flex grow flex-col overflow-x-clip ${isHome ? '' : `${isGround ? 'bg-ground px-4' : 'px-6'} ${shopId ? 'pt-6' : 'pt-2'} ${hasComposer ? '' : 'pb-6'}`}`}
+          className={`flex grow flex-col overflow-x-clip ${isHome ? '' : `${isGround ? 'bg-ground px-4' : 'px-6'} pt-2 ${hasComposer ? '' : 'pb-6'}`}`}
         >
           <div key={board} className={`flex grow flex-col ${slide}`}>
             <Outlet />
           </div>
         </main>
-        {!isOwner && !isWriting && (
+        {!isWriting && (
           <div className="sticky bottom-0 z-10 max-md:group-has-[[data-composer]:focus]/app:hidden">
             <RoleNav />
           </div>
@@ -71,9 +68,4 @@ export function AppFrame() {
       </div>
     </div>
   )
-}
-
-function ShopName({ shopId }: { shopId: string }) {
-  const { data: shops } = useShops()
-  return shops?.find(({ id }) => id === shopId)?.name
 }

@@ -3,11 +3,13 @@ import { AppFrame } from './components/AppFrame'
 import { ConsoleFrame } from './components/ConsoleFrame'
 import { Layout } from './components/Layout'
 import { Crashed, Notice } from './components/Notice'
+import { CheerPage } from './pages/CheerPage'
 import { CityPage } from './pages/CityPage'
+import { CityShopsPage } from './pages/CityShopsPage'
 import { FanPage } from './pages/FanPage'
 import { FlowPage } from './pages/FlowPage'
 import { HomePage } from './pages/HomePage'
-import { OwnerForecastPage } from './pages/OwnerForecastPage'
+import { OwnerHomePage } from './pages/OwnerHomePage'
 import { OwnerLayout } from './pages/OwnerLayout'
 import { OwnerPage } from './pages/OwnerPage'
 import { OwnerReportPage } from './pages/OwnerReportPage'
@@ -46,23 +48,25 @@ export const routes: RouteObject[] = [
           { path: '/community/posts/:postId', element: <PostPage /> },
           { path: '/community/talk', element: <TalksPage /> },
           { path: '/community/talk/:roomId', element: <TalkPage /> },
-          { path: '/owner', element: <OwnerPage /> },
-          {
-            path: '/owner/:shopId',
-            element: <OwnerLayout />,
-            children: [
-              { index: true, element: <OwnerForecastPage /> },
-              { path: 'seats', element: <OwnerSeatsPage /> },
-              { path: 'today', element: <OwnerTodayPage /> },
-              { path: 'report', element: <OwnerReportPage /> },
-            ],
-          },
+          { path: '/community/cheer', element: <CheerPage /> },
         ],
       },
       {
         element: <ConsoleFrame />,
         children: [
+          { path: '/owner', element: <OwnerPage /> },
+          {
+            path: '/owner/:shopId',
+            element: <OwnerLayout />,
+            children: [
+              { index: true, element: <OwnerHomePage /> },
+              { path: 'seats', element: <OwnerSeatsPage /> },
+              { path: 'today', element: <OwnerTodayPage /> },
+              { path: 'report', element: <OwnerReportPage /> },
+            ],
+          },
           { path: '/city', element: <CityPage /> },
+          { path: '/city/shops', element: <CityShopsPage /> },
           { path: '/city/flow', element: <FlowPage /> },
           {
             path: '/check',

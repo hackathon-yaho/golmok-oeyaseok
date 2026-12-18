@@ -1,9 +1,12 @@
+import games from '../../../data/games.json'
 import shops from '../../../data/shops.json'
 import type { Scene } from '../api/types'
 import { forgetFan } from '../lib/fan'
+import { parseNamed } from '../lib/teams'
 import type { Director } from './director'
 
 const SHOP = { id: 'shop-2', name: shops[1].name }
+const TEAM = parseNamed(JSON.stringify(games.games.find(({ id }) => id === games.replay_game_id)!.away)) as string
 /** 미리 넣어 둔 예약이 다섯이라 재생하면 늘 이 번호를 받는다. */
 const MINE = '6번 손님'
 
@@ -27,8 +30,8 @@ export const DEMO_STEPS: DemoStep[] = [
     pc: `/owner/${SHOP.id}`,
     pcLabel: `${SHOP.name} 사장님`,
     async play(director) {
-      await director.say('pc', '사장님이 일주일 뒤 경기의 예보를 봐요')
-      await director.tap('pc', '자리 내놓기', { selector: 'main a' })
+      await director.say('pc', '사장님이 일주일 뒤 경기의 예매를 봐요')
+      await director.tap('pc', '자리 고치기', { selector: 'main a' })
       await director.say('pc', '그날 남는 4인석을 하나 더 내놓아요')
       await director.tap('pc', '4인석 늘리기')
       await director.tap('pc', '자리 내놓기', { selector: 'main button' })
@@ -46,7 +49,11 @@ export const DEMO_STEPS: DemoStep[] = [
     async play(director) {
       await director.say('phone', '표를 못 구한 팬이 골목 가게를 골라요')
       await director.tap('phone', SHOP.name)
+      await director.say('phone', '가게 앞을 먼저 보고, 자리와 응원팀을 차례로 골라요')
+      await director.tap('phone', '다음')
       await director.tap('phone', '4인석')
+      await director.tap('phone', '다음')
+      await director.tap('phone', TEAM)
       await director.say('phone', '이름도 돈도 받지 않고 티켓을 드려요')
       await director.tap('phone', '예약하기')
       await director.see('phone', '가게에 보여 주세요')
@@ -108,7 +115,7 @@ export const DEMO_STEPS: DemoStep[] = [
     pcLabel: '서울시 담당자',
     async play(director) {
       await director.say('pc', '다음 날, 방금 쌓인 기록이 서울시 리포트로 모여요')
-      await director.point('pc', '가게별 기록', { selector: 'main h2' })
+      await director.point('pc', '가게별 음식값', { selector: 'main h2' })
       await director.tap('pc', '골목 흐름', { selector: 'aside a, nav a' })
       await director.say('pc', '달마다 골목에 사람이 얼마나 늘었는지도 봐요')
       await director.tap('pc', '6월')

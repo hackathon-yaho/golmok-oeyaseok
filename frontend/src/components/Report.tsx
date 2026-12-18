@@ -28,9 +28,9 @@ export function GamePicker({ games, value, onChange }: GamePickerProps) {
 /** 자리가 찬 비율 막대. 숫자는 늘 옆에 함께 쓴다. */
 export function OccupancyBar({ value }: { value: number }) {
   return (
-    <span aria-hidden="true" className="block h-2 w-full rounded-xs bg-chalk-deep">
+    <span aria-hidden="true" className="block h-2 w-full overflow-hidden rounded-full bg-chalk-deep">
       <span
-        className="block h-full rounded-xs bg-ink"
+        className="block h-full rounded-full bg-accent"
         style={{ width: `${Math.min(value, 100)}%` }}
       />
     </span>

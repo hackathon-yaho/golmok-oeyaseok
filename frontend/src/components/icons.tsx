@@ -33,13 +33,6 @@ export const SeatIcon = icon(
   </>,
 )
 
-export const ForecastIcon = icon(
-  <>
-    <path d="M4 20V11M10 20V7M16 20v-6" />
-    <path d="M3 4h18M20.5 20v-9" />
-  </>,
-)
-
 export const GuestsIcon = icon(
   <>
     <circle cx="9" cy="8" r="3.5" />
@@ -87,5 +80,6 @@ export const CommentIcon = icon(
 export const HeartIcon = icon(
   <path d="M12 20S4 15 4 9.300A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.300C20 15 12 20 12 20z" />,
 )
+export const CheckIcon = icon(<path d="M5 12.500l4.500 4.500L19 7.500" />)
 export const PencilIcon = icon(<path d="M4 20l1-4.500L16 4.5 19.5 8 8.5 19z" />)
 export const SendIcon = icon(<path d="M12 19V5M6 11l6-6 6 6" />)

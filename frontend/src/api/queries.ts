@@ -1,6 +1,7 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { request } from './client'
 import type {
+  Cheers,
   Congestion,
   Demo,
   Game,
@@ -20,6 +21,7 @@ import type {
   Shop,
   ShopBoard,
   ShopReport,
+  Side,
   StreetFlow,
   Talk,
   TalkInput,
@@ -209,6 +211,17 @@ export function useFlow(month: string | undefined) {
   })
 }
 
+/** 여러 달을 한 그림에 놓을 때. 받지 못한 달은 빠진다. */
+export function useFlows(months: string[]) {
+  return useQueries({
+    queries: months.map((month) => ({
+      queryKey: ['flow', month],
+      queryFn: () => request<StreetFlow>('GET', `/street-flow/${month}`),
+    })),
+    combine: (results) => results.flatMap(({ data }) => data ?? []),
+  })
+}
+
 // ---- 메일 ----
 
 /** 넣은 주소는 이 시연 동안만 기억한다. 가게를 주지 않으면 서울시 화면의 칸이다. */
@@ -296,5 +309,22 @@ export function useSendMessage(roomId: string) {
     onSuccess: (talk) => {
       queryClient.setQueryData(['talks', roomId], talk)
     },
+  })
+}
+
+export function useCheers(gameId: string) {
+  return useQuery({
+    queryKey: ['cheers', gameId],
+    queryFn: () => request<Cheers>('GET', `/cheers/${gameId}`),
+    enabled: gameId !== '',
+  })
+}
+
+/** 다른 팀을 누르면 표가 옮겨 간다. 늘어나지 않는다. */
+export function useCheer(gameId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (side: Side) => request<Cheers>('PUT', `/cheers/${gameId}`, { side }),
+    onSuccess: (cheers) => queryClient.setQueryData(['cheers', gameId], cheers),
   })
 }

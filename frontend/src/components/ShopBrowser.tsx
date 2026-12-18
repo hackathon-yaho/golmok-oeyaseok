@@ -4,7 +4,6 @@ import { askLocation, canLocate, distanceOf, formatDistance, isNear, type Point 
 import type { GameRef, ReservableShop, Side } from '../api/types'
 import { openCount } from '../lib/seats'
 import { ChevronIcon, LocateIcon } from './icons'
-import { ShopDialog } from './ShopDialog'
 import { ShopMap, type MapView } from './ShopMap'
 import { Choice } from './ui'
 
@@ -17,8 +16,8 @@ interface Props {
   aside: ReactNode
   /** 가게마다 오른쪽에 보일 상태 */
   badge: (shop: ReservableShop) => ReactNode
-  /** 가게를 자세히 볼 때 아래에 넣을 것 */
-  detail: (shop: ReservableShop, close: () => void) => ReactNode
+  /** 가게를 누르면 띄울 창 */
+  dialog: (shop: ReservableShop, close: () => void) => ReactNode
   /** 가게가 하나도 없을 때의 말 */
   empty: string
   /** 지도와 목록 사이에 넣을 것 */
@@ -28,7 +27,7 @@ interface Props {
 const isFull = (shop: ReservableShop) => Number(openCount(shop) === 0)
 
 /** 지도와 목록이 한 몸으로 움직이는 가게 찾기. 지도에 보이는 가게만 목록에 나오고, 누른 가게가 맨 위에 온다. */
-export function ShopBrowser({ game, shops, teams, aside, badge, detail, empty, children }: Props) {
+export function ShopBrowser({ game, shops, teams, aside, badge, dialog, empty, children }: Props) {
   const [side, setSide] = useState<Side | 'all'>('all')
   const [view, setView] = useState<MapView>()
   const [selectedId, setSelectedId] = useState<string>()
@@ -123,11 +122,7 @@ export function ShopBrowser({ game, shops, teams, aside, badge, detail, empty, c
         </ul>
       )}
 
-      {opened && (
-        <ShopDialog shop={opened} onClose={close}>
-          {detail(opened, close)}
-        </ShopDialog>
-      )}
+      {opened && dialog(opened, close)}
     </>
   )
 }

@@ -9,26 +9,19 @@ import {
 import type { ReservationGuest } from '../api/types'
 import { Dialog } from '../components/Dialog'
 import { CameraIcon } from '../components/icons'
-import { Matchup } from '../components/Matchup'
+import { GameTitle } from '../components/GameTitle'
 import { Notice, Pending } from '../components/Notice'
+import { Panel } from '../components/Panel'
 import {
-  Band,
   Button,
   ErrorText,
   PageTitle,
   Tag,
 } from '../components/ui'
-import { formatDateTime, formatTime, formatWon } from '../lib/format'
+import { formatTime, formatWon } from '../lib/format'
+import { GUEST_STATUS } from '../lib/guest'
 
 const QrReader = lazy(() => import('../components/QrReader'))
-
-const STATUS: Record<ReservationGuest['status'], string> = {
-  reserved: '예약됨',
-  seated: '앉음',
-  paid: '결제함',
-  canceled: '취소함',
-  no_show: '노쇼',
-}
 
 /** 손님은 번호표로 부른다. */
 function guestName({ number }: ReservationGuest): string {
@@ -42,37 +35,33 @@ export function OwnerTodayPage() {
   if (!today.data) return <Pending {...today} />
 
   const { game, reservations: guests } = today.data
-  if (!game) {
+  if (!game || guests.length === 0) {
     return (
       <>
         <PageTitle>오늘 손님</PageTitle>
-        <Notice>오늘은 경기가 없어요.</Notice>
+        <div className="card">
+          <Notice>{game ? '오늘 예약이 없어요.' : '오늘은 경기가 없어요.'}</Notice>
+        </div>
       </>
     )
   }
 
+  const waiting = guests.filter(({ status }) => status === 'reserved').length
   return (
     <>
-      <PageTitle
-        aside={
-          <p>
-            <Matchup game={game} />, {formatDateTime(game.start_at)}
-          </p>
-        }
-      >
-        오늘 손님
-      </PageTitle>
-      {guests.length === 0 ? (
-        <Notice>오늘 예약이 없어요.</Notice>
-      ) : (
-        <ul>
-          {guests.map((guest) => (
-            <GuestRow key={guest.id} shopId={shopId} guest={guest} />
-          ))}
-        </ul>
-      )}
-      <Band />
-      <CodeEntry shopId={shopId} />
+      <GameTitle title="오늘 손님" game={game} />
+      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[1.4fr_1fr] lg:gap-4">
+        <Panel title={`예약 ${guests.length}팀`} aside={waiting > 0 ? `${waiting}팀이 아직 안 왔어요` : '모두 확인했어요'}>
+          <ul>
+            {guests.map((guest) => (
+              <GuestRow key={guest.id} shopId={shopId} guest={guest} />
+            ))}
+          </ul>
+        </Panel>
+        <Panel title="예약 코드로 확인" className="max-lg:order-first lg:sticky lg:top-22">
+          <CodeEntry shopId={shopId} />
+        </Panel>
+      </div>
     </>
   )
 }
@@ -96,7 +85,7 @@ function GuestRow({ shopId, guest }: GuestProps) {
           {isWaiting && `, ${formatTime(guest.arrive_by)}까지`}
         </p>
       </div>
-      <Tag isStrong={isWaiting}>{STATUS[guest.status]}</Tag>
+      <Tag isStrong={isWaiting}>{GUEST_STATUS[guest.status]}</Tag>
       <div className="col-span-2 flex items-center gap-2 empty:hidden">
         {guest.food_amount !== null && (
           <p className="text-[0.9375rem] text-muted">
@@ -220,21 +209,22 @@ function CodeEntry({ shopId }: { shopId: string }) {
 
   return (
     <section>
-      <label htmlFor={codeId} className="text-[0.9375rem] font-semibold text-soft">
-        예약 코드로 확인
+      <label htmlFor={codeId} className="sr-only">
+        예약 코드
       </label>
       <form
         onSubmit={(event) => {
           event.preventDefault()
           confirm(code)
         }}
-        className="mt-3 flex gap-2"
+        className="flex gap-2"
       >
         <input
           id={codeId}
           required
           autoComplete="off"
           autoCapitalize="characters"
+          placeholder="예약 코드"
           value={code}
           onChange={(event) => setCode(event.target.value)}
           className="field flex-1 text-xl font-bold tracking-[0.08em] uppercase"

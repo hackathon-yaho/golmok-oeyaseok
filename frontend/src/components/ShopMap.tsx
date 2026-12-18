@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { GameRef, ReservableShop } from '../api/types'
 import { logoOf } from '../lib/teams'
-import { STREET, type Point } from '../lib/location'
+import { distanceOf, STREET, type Point } from '../lib/location'
 import { loadNaverMaps, type NaverMapObject, type NaverMaps } from '../lib/naver'
 import { openCount } from '../lib/seats'
 
@@ -56,7 +56,7 @@ export function ShopMap({ shops, teams, selectedId, me, onSelect, onView, childr
     let created: NaverMapObject | undefined
     attempt(() => {
       // 내놓은 가게가 없는 경기는 먹자골목을 보인다.
-      const places: Point[] = firstShops.current.length > 0 ? firstShops.current : [STREET]
+      const places: Point[] = firstShops.current.length > 0 ? gathered(firstShops.current) : [STREET]
       const positions = places.map(({ lat, lng }) => new maps.LatLng(lat, lng))
       created = new maps.Map(element, {
         center: positions[0],
@@ -133,6 +133,16 @@ export function ShopMap({ shops, teams, selectedId, me, onSelect, onView, childr
       {children}
     </div>
   )
+}
+
+/** 모여 있는 가게. 한두 곳이 멀리 떨어져 있다고 지도가 멀어져 나머지가 겹치지 않게, 가장 먼 10%를 뺀다. */
+function gathered(shops: ReservableShop[]): ReservableShop[] {
+  const middle = (key: 'lat' | 'lng') =>
+    shops.map((shop) => shop[key]).toSorted((a, b) => a - b)[Math.floor(shops.length / 2)]
+  const center = { lat: middle('lat'), lng: middle('lng') }
+  return shops
+    .toSorted((a, b) => distanceOf(center, a) - distanceOf(center, b))
+    .slice(0, Math.ceil(shops.length * 0.9))
 }
 
 /**

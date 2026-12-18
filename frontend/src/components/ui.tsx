@@ -59,7 +59,7 @@ export function ErrorText({ error }: { error: Error | null | undefined }) {
 interface ChoiceProps<T extends string | number> {
   legend: string
   name: string
-  options: { value: T; label: ReactNode }[]
+  options: { value: T; label: ReactNode; isDisabled?: boolean }[]
   value: T | undefined
   onChange: (value: T) => void
   /** 폭이 제각각이거나 개수가 많으면 줄을 바꾼다. 아니면 한 줄에 고르게 나눈다. */
@@ -91,13 +91,14 @@ export function Choice<T extends string | number>({
         {options.map((option) => (
           <label
             key={option.value}
-            className={`flex cursor-pointer items-center justify-center whitespace-nowrap transition-colors ${look} has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${isWrapping ? (isTab ? 'mr-7' : 'px-4') : 'px-1'}`}
+            className={`flex cursor-pointer items-center justify-center whitespace-nowrap transition-colors ${look} has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink has-disabled:cursor-not-allowed has-disabled:opacity-45 ${isWrapping ? (isTab ? 'mr-7' : 'px-4') : 'px-1'}`}
           >
             <input
               type="radio"
               name={name}
               className="sr-only"
               checked={option.value === value}
+              disabled={option.isDisabled}
               onChange={() => onChange(option.value)}
             />
             {option.label}

@@ -318,3 +318,17 @@ export const LINES: Record<'before' | 'playing' | 'after', Line[]> = {
     [0, '오늘은 푹 쉽시다'],
   ],
 }
+
+/** 구단마다 미리 모인 응원. 한 표로 1위가 갈리도록 재생 경기의 두 팀은 같은 수에서 시작한다. */
+export const CHEERS: Record<string, number> = {
+  LG: 4182,
+  두산: 4182,
+  롯데: 4095,
+  한화: 4031,
+  KIA: 3987,
+  삼성: 3820,
+  SSG: 2914,
+  NC: 2306,
+  KT: 2248,
+  키움: 2075,
+}

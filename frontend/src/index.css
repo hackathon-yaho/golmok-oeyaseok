@@ -40,6 +40,20 @@
     }
   }
 
+  /* 응원하면 숫자 위로 +1이 떠오른다. */
+  --animate-plus: plus 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+
+  @keyframes plus {
+    from {
+      transform: translateY(0.5rem);
+      opacity: 1;
+    }
+    to {
+      transform: translateY(-1.75rem);
+      opacity: 0;
+    }
+  }
+
   --animate-rise: rise 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 
   /* 아래에 잠깐 떴다 사라진다. */
@@ -183,6 +197,15 @@
   font-weight: 700;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
   cursor: pointer;
+}
+
+/* 멀리서 볼 때는 서로 덜 겹치게 조금 작다. */
+:not(.map-near) > * .map-pin:not(.map-pin-on) {
+  transform: scale(0.85);
+}
+
+.map-near .map-pin:not(.map-pin-on) {
+  transform: none;
 }
 
 .map-pin svg {

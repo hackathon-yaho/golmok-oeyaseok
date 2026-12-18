@@ -3,11 +3,13 @@
  * 다른 방문자의 글과 대화는 모두 지어낸 것이다. 방문자가 쓴 것은 이 탭에만 두고 초기화하면 지운다.
  */
 import type {
+  Cheers,
   Comment,
   Demo,
   Inning,
   Post,
   PostSummary,
+  Side,
   Talk,
   TalkInput,
   TalkMember,
@@ -19,11 +21,11 @@ import rawGames from '../../../data/games.json'
 import { nameAt, readFan } from '../lib/fan'
 import { parseNamed } from '../lib/teams'
 import { Failure } from './failure'
-import { INNINGS, LINES, OTHER_GAMES, POSTS, REACTIONS, SCORES } from './community-samples'
+import { CHEERS, INNINGS, LINES, OTHER_GAMES, POSTS, REACTIONS, SCORES } from './community-samples'
 
 const gameData = parseNamed(JSON.stringify(rawGames)) as typeof rawGames
 
-const STORAGE_KEY = 'golmok-community-2'
+const STORAGE_KEY = 'golmok-community-3'
 const MINUTE = 60_000
 const TWO_WEEKS = 14 * 24 * 60 * MINUTE
 /** 들어갔을 때 이미 오간 말의 수와, 그 뒤로 새 말이 올라오는 간격 */
@@ -56,9 +58,11 @@ interface State {
   comments: WrittenComment[]
   liked: string[]
   talks: Record<string, TalkState>
+  /** 경기마다 내가 응원한 팀 */
+  cheers: Record<string, Side>
 }
 
-const INITIAL: State = { sequence: 0, posts: [], comments: [], liked: [], talks: {} }
+const INITIAL: State = { sequence: 0, posts: [], comments: [], liked: [], talks: {}, cheers: {} }
 
 function load(): State {
   const saved = sessionStorage.getItem(STORAGE_KEY)
@@ -273,6 +277,53 @@ function lines(status: TalkRoom['status'], openedAt: number, now: number, say: S
   }))
 }
 
+// ---- 응원 ----
+
+/** 경기가 가까워질수록 응원이 모인다. */
+const CHEER_PACE: Record<Demo['scene'], number> = {
+  week_before: 1,
+  day_before: 1.6,
+  entry: 2.3,
+  in_game: 3.1,
+  next_day: 3.4,
+}
+
+/** 홈팀이 앞서거나 뒤지는 수. 장면마다 1위가 바뀐다. */
+const HOME_LEAD: Record<Demo['scene'], number> = {
+  week_before: 0,
+  day_before: -4,
+  entry: 3,
+  in_game: -2,
+  next_day: 6,
+}
+
+/** 다른 사람의 응원에 내 것 하나를 더한다. */
+function cheers(gameId: string, state: State, { demo }: World): Cheers {
+  const game = gameData.games.find(({ id }) => id === gameId)
+  if (!game) throw new Failure(404, '없는 경기예요.')
+  const mine = state.cheers[gameId] ?? null
+  // 재생 경기가 아니면 아직 먼 경기라 적게 모였다.
+  const share = (gameId === demo.replay_game.id ? 0.1 : 0.03) * CHEER_PACE[demo.scene]
+  const count = (side: Side) =>
+    Math.round((CHEERS[game[side]] ?? 900) * share) +
+    (side === 'home' ? HOME_LEAD[demo.scene] : 0) +
+    Number(mine === side)
+  const added = (team: string) =>
+    Object.entries(state.cheers).filter(
+      ([id, side]) => gameData.games.find((item) => item.id === id)?.[side] === team,
+    ).length
+  const { id, start_at, home, away } = game
+  return {
+    game: { id, start_at, home, away },
+    home: count('home'),
+    away: count('away'),
+    mine,
+    ranking: Object.entries(CHEERS)
+      .map(([team, base]) => ({ team, count: base + added(team) }))
+      .toSorted((a, b) => b.count - a.count),
+  }
+}
+
 // ---- 주소마다 할 일 ----
 
 type Handler = (params: string[], state: State, world: World, body: never) => unknown
@@ -319,9 +370,18 @@ const ROUTES: [method: string, pattern: RegExp, handler: Handler][] = [
       return talk(id, state, world)
     },
   ],
+  ['GET', /^\/cheers\/([^/]+)$/, ([id], state, world) => cheers(id, state, world)],
+  [
+    'PUT',
+    /^\/cheers\/([^/]+)$/,
+    ([id], state, world, { side }: { side: Side }) => {
+      state.cheers[id] = side
+      return cheers(id, state, world)
+    },
+  ],
 ]
 
-export function isCommunityPath(path: string, names: Extra[] = ['posts', 'talks']): boolean {
+export function isCommunityPath(path: string, names: Extra[] = ['posts', 'talks', 'cheers']): boolean {
   return names.some((name) => path === `/${name}` || path.startsWith(`/${name}/`))
 }
 

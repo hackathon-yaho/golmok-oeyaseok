@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useFlow, useFlowMonths } from '../api/queries'
 import type { StreetFlow } from '../api/types'
+import { FlowTrend } from '../components/FlowTrend'
 import { Notice, Pending } from '../components/Notice'
 import { Choice, PageTitle } from '../components/ui'
 import { formatMonth, formatNumber } from '../lib/format'
@@ -23,31 +24,34 @@ export function FlowPage() {
       {month === undefined ? (
         <Notice>아직 볼 수 있는 달이 없어요.</Notice>
       ) : (
-        <>
-          <Choice
-            isTab
-            legend="달"
-            name="flow-month"
-            options={months.data.map((value) => ({ value, label: formatMonth(value) }))}
-            value={month}
-            onChange={setPickedMonth}
-            isWrapping
-          />
-          <p className="mt-5 text-soft">
-            비교 상권의 변화를 빼고 잠실새내 골목만의 차이를 냈어요.
-          </p>
-          {flow.data ? (
-            <div
-              className={`mt-8 grid grid-cols-1 gap-12 transition-opacity xl:grid-cols-2 xl:gap-14 ${flow.isPlaceholderData ? 'opacity-60' : ''}`}
-            >
-              {flow.data.measures.map((measure) => (
-                <MeasurePanel key={measure.label} measure={measure} />
-              ))}
-            </div>
-          ) : (
-            <Pending {...flow} />
-          )}
-        </>
+        <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-4">
+          <FlowTrend />
+          <section className="card p-5 lg:p-6">
+            <Choice
+              isTab
+              legend="달"
+              name="flow-month"
+              options={months.data.map((value) => ({ value, label: formatMonth(value) }))}
+              value={month}
+              onChange={setPickedMonth}
+              isWrapping
+            />
+            <p className="mt-5 text-soft">
+              비교 상권의 변화를 빼고 잠실새내 골목만의 차이를 냈어요.
+            </p>
+            {flow.data ? (
+              <div
+                className={`mt-6 grid grid-cols-1 gap-10 transition-opacity ${flow.isPlaceholderData ? 'opacity-60' : ''}`}
+              >
+                {flow.data.measures.map((measure) => (
+                  <MeasurePanel key={measure.label} measure={measure} />
+                ))}
+              </div>
+            ) : (
+              <Pending {...flow} />
+            )}
+          </section>
+        </div>
       )}
     </>
   )
@@ -96,7 +100,7 @@ function FlowBar({ label, value, unit, scale, isMain = false }: FlowBarProps) {
       <dt className={isMain ? 'font-semibold' : 'text-muted'}>{label}</dt>
       <dd className="col-span-2 grid grid-cols-subgrid items-center">
         <span
-          className={`h-6 rounded-[3px] ${isMain ? 'bg-ink' : 'bg-[#cfcfcf]'}`}
+          className={`h-6 rounded-[3px] ${isMain ? 'bg-accent' : 'bg-faint'}`}
           style={{ width: `${(value / scale) * 100}%` }}
         />
         <span className={`text-right tabular-nums ${isMain ? 'font-bold' : ''}`}>
