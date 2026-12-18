@@ -110,6 +110,30 @@ npm --prefix frontend run dev:mock    # http://localhost:5174/demo
 
 서버의 환경 변수는 기본값으로 동작한다. 바꿀 것이 생기면 `backend/.env.example`을 `backend/.env`로 복사해 고친다.
 
+## 배포
+
+Render의 무료 웹 서비스 하나가 화면과 서버를 함께 내보낸다.
+
+| 항목 | 값 |
+| --- | --- |
+| Branch | `main` |
+| Language, Region, Plan | Python 3, Singapore, Free |
+| Root Directory | 비운다 |
+| Build Command | `npm --prefix frontend ci && npm --prefix frontend run build && pip install uv && uv export --directory backend --frozen --no-dev -o requirements.txt && pip install -r backend/requirements.txt` |
+| Start Command | `cd backend && fastapi run --port $PORT` |
+| Health Check Path | `/api/health` |
+| Auto-Deploy | Off |
+
+| 환경 변수 | 값 |
+| --- | --- |
+| `PYTHON_VERSION` | `3.13.18`처럼 세 자리까지. 비우면 다른 버전이 깔린다 |
+| `COOKIE_SECURE` | `true` |
+| `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `MAIL_FROM` | 메일. 비어 있으면 메일만 쉰다 |
+| `SEOUL_API_KEY` | 실시간 혼잡. 비어 있으면 그 칸만 빈다 |
+| `NAVER_MAP_CLIENT_ID` | 지도. 화면을 빌드할 때 쓴다. 네이버 클라우드에 배포 주소도 등록한다 |
+
+무료 서비스에는 지워지지 않는 디스크가 없다. **배포하거나 서버가 다시 시작하면 시연 기록이 모두 지워지고**, 방문자는 오류 없이 일주일 전 장면의 새 시연으로 돌아간다. 15분 동안 아무도 오지 않으면 잠들므로 바깥에서 `/api/health`를 주기적으로 부른다.
+
 ## 임시로 넣은 것
 
 틀을 돌려 보려고 넣었다. 하나씩 `결정` 이슈나 `작업` 이슈로 올려 바꾼다.
