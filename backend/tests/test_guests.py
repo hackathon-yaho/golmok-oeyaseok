@@ -123,6 +123,10 @@ def test_다른_가게의_코드와_없는_코드는_확인되지_않는다(clie
     refused(check_in(client, kind="assignments", code=mine["code"]), 404, WRONG_CODE)
 
 
+def test_긴_주소가_담긴_다른_QR도_이_가게의_코드가_아니라고_답한다(client, mine):
+    refused(check_in(client, code="https://example.com/" + "a" * 500), 404, WRONG_CODE)
+
+
 @pytest.mark.parametrize("key", [{}, {"code": "ABCD", "id": "x"}])
 def test_코드와_id_가운데_하나만_받는다(client, mine, key):
     refused(check_in(client, **key), 422, "입력한 내용을 확인해 주세요.")
@@ -268,6 +272,65 @@ def test_돌아가서_다시_확인하면_뒤에_넣은_음식값도_지운다(c
     move(client, "in_game")
     guest = today(client)["reservations"][0]
     assert (guest["status"], guest["food_amount"]) == ("seated", None)
+
+
+def test_돌아가서_다시_결제하면_그때_결제한_것이_된다(client, mine):
+    check_in(client, id=mine["id"])
+    move(client, "in_game")
+    pay(client, mine, 62_000)
+    move(client, "entry")
+    guest = pay(client, mine, 50_000).json()
+    assert (guest["status"], guest["food_amount"]) == ("paid", 50_000)
+
+
+def check_in_mine(client, reservation):
+    return check_in(client, id=reservation["id"])
+
+
+def cancel_mine(client, reservation):
+    return client.post(f"/api/reservations/{reservation['id']}/cancel")
+
+
+@pytest.mark.parametrize("redo", [check_in_mine, cancel_mine])
+def test_돌아가서_새로_넣은_빈자리는_손님을_다시_처리해도_그대로다(client, mine, redo):
+    move(client, "in_game")
+    no_show(client, mine)
+    move(client, "entry")
+    set_vacancy(client, 10)
+    assert redo(client, mine).status_code == 200
+    assert today(client)["vacancy"] == 10
+
+
+def test_돌아가서_다시_처리하면_실제로_늘었던_만큼만_빈자리를_뺀다(client, mine):
+    move(client, "in_game")
+    set_vacancy(client, 20)
+    no_show(client, mine)
+    assert today(client)["vacancy"] == 22  # 4가 아니라 2만 늘었다
+    move(client, "entry")
+    check_in(client, id=mine["id"])
+    assert today(client)["vacancy"] == 20
+
+
+def test_돌아가서_팬이_취소하면_오지_않아_늘었던_빈자리를_뺀다(client, mine):
+    move(client, "in_game")
+    no_show(client, mine)
+    move(client, "entry")
+    cancel_mine(client, mine)
+    assert today(client)["vacancy"] == 0
+
+
+def test_빈자리는_0보다_적어지지_않는다(client, mine):
+    move(client, "in_game")
+    no_show(client, mine)
+    set_vacancy(client, 0)
+    move(client, "entry")
+    check_in(client, id=mine["id"])
+    assert today(client)["vacancy"] == 0
+
+
+def test_경기가_시작하기_전에_팬이_취소하면_빈자리가_늘지_않는다(client, mine):
+    cancel_mine(client, mine)
+    assert today(client)["vacancy"] is None
 
 
 def test_아직_내지_않은_음식값은_보이지_않는다(client):

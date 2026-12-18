@@ -7,6 +7,8 @@ from http.cookies import SimpleCookie
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlmodel import Session
 
 from app.config import Settings
@@ -65,6 +67,18 @@ def test_거절되면_저장하지_않는다(app, client):
         visit.state.vacancy["s01"] = 5
         raise LookupError
     assert "s01" not in visitor.read().state.vacancy
+
+
+def test_저장이_실패해도_오류에_시연의_ID와_기록이_담기지_않는다(app, client):
+    visitor = visitor_of(app, client)
+    with app.state.engine.begin() as connection:
+        connection.execute(
+            text("CREATE TRIGGER t BEFORE UPDATE ON demo BEGIN SELECT RAISE(ABORT, 'full'); END")
+        )
+    with pytest.raises(DBAPIError) as error, visitor.write() as visit:
+        visit.state.vacancy["s01"] = 5
+    assert visitor.demo_id not in str(error.value)
+    assert "offers" not in str(error.value)  # 기록(JSON)의 첫 칸
 
 
 def test_한_시연에_동시에_백_번_써도_하나도_사라지지_않는다(app, client):

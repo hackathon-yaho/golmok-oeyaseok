@@ -131,7 +131,9 @@ def mark_no_show(visit: Visit, guest: Guest) -> None:
         raise Refusal("지금은 취소할 수 없는 손님입니다.")
     forget_later(visit, guest)
     guest.no_show_at = visit.now
+    before = visit.state.vacancy.get(guest.shop_id, 0)
     change_vacancy(visit, guest.shop_id, guest.seats)
+    guest.freed = visit.state.vacancy[guest.shop_id] - before
 
 
 def set_vacancy(visit: Visit, shop: Shop, game: Game, count: int) -> None:
@@ -140,6 +142,10 @@ def set_vacancy(visit: Visit, shop: Shop, game: Game, count: int) -> None:
     if count > shop.max_people:
         raise Refusal("가게에 앉을 수 있는 인원보다 많습니다.")
     visit.state.vacancy[shop.id] = count
+    # 뒤 장면에서 늘린 빈자리는 새로 넣은 수에 들어 있지 않으므로 나중에 빼지 않는다.
+    for guest in [*visit.state.reservations, *visit.state.assignments]:
+        if guest.shop_id == shop.id and guest.no_show_at and guest.no_show_at > visit.now:
+            guest.freed = 0
 
 
 def change_vacancy(visit: Visit, shop_id: str, people: int) -> None:
@@ -152,7 +158,8 @@ def forget_later(visit: Visit, guest: Guest) -> None:
     """앞 장면으로 돌아와 손님을 새로 처리할 때, 그보다 뒤에 한 일을 지운다."""
     if guest.no_show_at and guest.no_show_at > visit.now:
         guest.no_show_at = None
-        change_vacancy(visit, guest.shop_id, -guest.seats)
+        change_vacancy(visit, guest.shop_id, -guest.freed)
+        guest.freed = 0
     if guest.paid_at and guest.paid_at > visit.now:
         guest.paid_at = guest.food_amount = None
     if guest.seated_at and guest.seated_at > visit.now:

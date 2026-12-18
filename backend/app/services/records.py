@@ -45,6 +45,7 @@ class Guest(BaseModel):
     seated_at: datetime | None = None
     paid_at: datetime | None = None
     no_show_at: datetime | None = None  # 오지 않아 사장님이 취소한 때
+    freed: int = 0  # 그때 실제로 늘린 빈자리(명)
 
     @property
     def seats(self) -> int:

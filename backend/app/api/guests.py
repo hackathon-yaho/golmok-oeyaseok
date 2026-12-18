@@ -45,7 +45,7 @@ class TodayOut(BaseModel):
 
 
 class CheckInIn(BaseModel):
-    code: Annotated[str | None, Field(max_length=100)] = None
+    code: Annotated[str | None, Field(max_length=2000)] = None
     id: str | None = None
 
     @model_validator(mode="after")
