@@ -24,7 +24,7 @@ const tap = async (name: string | RegExp) =>
 
 /** 위쪽 띠를 열어 장면을 옮긴다. */
 async function moveTo(scene: RegExp) {
-  await tap('시간 옮기기')
+  await tap(/^(경기 고르기|시간 옮기기)/)
   await tap(scene)
   await waitFor(() => expect(screen.queryByRole('group', { name: '장면' })).toBeNull())
 }
@@ -158,14 +158,20 @@ test('경기가 시작하면 예약이 끝나고 응원팀이 보인다. 노쇼�
   expect(screen.queryByText('예약번호')).toBeNull()
 })
 
-test('다른 경기를 고르면 그 경기의 가게를 보인다', async () => {
-  open('/fan')
+test('고른 경기가 예약과 오픈톡에 함께 쓰인다', async () => {
+  const router = open('/fan')
   await screen.findByRole('button', { name: '외야치킨 자세히 보기' })
   await tap(/^경기 고르기/)
-  const dialog = await screen.findByRole('dialog')
-  const others = await within(dialog).findAllByRole('button', { pressed: false })
-  fireEvent.click(others[0])
+  const games = within(await screen.findByRole('dialog')).getAllByRole('list')[0]
+  fireEvent.click(within(games).getAllByRole('button', { pressed: false })[0])
   await screen.findByText('이 경기는 아직 골목 자리를 열지 않았어요')
+  const picked = screen.getByRole('button', { name: /^경기 고르기/ }).getAttribute('aria-label')!
+
+  await router.navigate('/community/talk')
+  const main = await screen.findByRole('link', { name: /이야기하기/ })
+  const date = /\d+월 \d+일/.exec(picked)![0]
+  expect(main.parentElement!.textContent).toContain(date)
+  expect(main.getAttribute('href')).not.toContain(gameData.replay_game_id)
 })
 
 test('응원하는 팀의 구역으로 가게를 거른다', async () => {

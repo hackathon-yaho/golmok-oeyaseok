@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { useCongestion, useDemo, useMoveScene } from '../api/queries'
 import { formatDateTime } from '../lib/format'
 import { SCENES } from '../lib/scenes'
+import { pickGame } from '../lib/selected'
 import { Dialog } from './Dialog'
 import { DownIcon } from './icons'
 import { ResetDialog } from './ResetDialog'
 import { Button, ErrorText, Stat } from './ui'
 
-/** S-02 시연 시계. 지금 장면을 작은 알약으로 보이고, 누르면 장면을 옮기는 창이 열린다. */
-export function ClockButton({ isOnImage = false }: { isOnImage?: boolean }) {
+/** S-02 시연 시계. 사장님과 서울시 화면의 오른쪽 위에 있다. 팬 화면에서는 경기 고르기 창에 들어 있다. */
+export function ClockButton() {
   const { data: demo } = useDemo()
   const [isOpen, setIsOpen] = useState(false)
   if (!demo) return null
@@ -18,7 +19,7 @@ export function ClockButton({ isOnImage = false }: { isOnImage?: boolean }) {
         type="button"
         aria-label="시간 옮기기"
         onClick={() => setIsOpen(true)}
-        className={`flex min-h-9 shrink-0 items-center gap-1 rounded-full pr-2.5 pl-3.5 text-sm font-semibold ${isOnImage ? 'bg-black/35 text-white' : 'bg-accent-soft text-accent-deep'}`}
+        className="flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-accent-soft pr-2.5 pl-3.5 text-sm font-semibold text-accent-deep"
       >
         {SCENES.find(({ id }) => id === demo.scene)?.label}
         <DownIcon className="size-4" />
@@ -35,8 +36,14 @@ export function ClockButton({ isOnImage = false }: { isOnImage?: boolean }) {
   )
 }
 
-/** 장면을 옮기면 시계가 그 시각으로 바뀐다. */
-function Scenes({ onMoved }: { onMoved: () => void }) {
+interface ScenesProps {
+  onMoved: () => void
+  /** 설명 없이 작은 단추로 늘어놓는다 */
+  isCompact?: boolean
+}
+
+/** 장면을 옮기면 시계가 그 시각으로 바뀐다. 장면은 재생 경기의 것이라 고른 경기도 그리로 돌아간다. */
+export function Scenes({ onMoved, isCompact = false }: ScenesProps) {
   const { data: demo } = useDemo()
   const moveScene = useMoveScene()
   const [isResetting, setIsResetting] = useState(false)
@@ -45,17 +52,28 @@ function Scenes({ onMoved }: { onMoved: () => void }) {
 
   return (
     <>
-      <div role="group" aria-label="장면" className="-mx-3 mt-2 grid">
+      <div role="group" aria-label="장면" className={isCompact ? 'mt-2.5 flex flex-wrap gap-1.5' : '-mx-3 mt-2 grid'}>
         {SCENES.map(({ id, label, hint }) => (
           <button
             key={id}
             type="button"
             aria-pressed={demo.scene === id}
             disabled={isBusy}
-            onClick={() => moveScene.mutate(id, { onSuccess: onMoved })}
-            className="flex min-h-12 items-center justify-between gap-3 rounded-lg px-3 text-left text-base font-medium hover:bg-chalk aria-pressed:bg-chalk aria-pressed:font-bold"
+            onClick={() =>
+              moveScene.mutate(id, {
+                onSuccess: () => {
+                  pickGame()
+                  onMoved()
+                },
+              })
+            }
+            className={
+              isCompact
+                ? 'min-h-10 rounded-full bg-chalk px-3.5 text-[0.9375rem] font-medium hover:bg-chalk-deep aria-pressed:bg-accent aria-pressed:text-white'
+                : 'flex min-h-12 items-center justify-between gap-3 rounded-lg px-3 text-left text-base font-medium hover:bg-chalk aria-pressed:bg-chalk aria-pressed:font-bold'
+            }
           >
-            {label} <span className="text-sm font-normal text-muted">{hint}</span>
+            {label} {!isCompact && <span className="text-sm font-normal text-muted">{hint}</span>}
           </button>
         ))}
       </div>
@@ -71,6 +89,7 @@ function Scenes({ onMoved }: { onMoved: () => void }) {
           onKeep={() => setIsResetting(false)}
           onReset={() => {
             setIsResetting(false)
+            pickGame()
             onMoved()
           }}
           onClose={() => setIsResetting(false)}

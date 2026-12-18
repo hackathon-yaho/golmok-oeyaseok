@@ -15,14 +15,17 @@ import type {
   TalkRoom,
 } from '../api/types'
 import type { Extra } from '../api/ready'
-import gameData from '../../../data/games.json'
+import rawGames from '../../../data/games.json'
 import { nameAt, readFan } from '../lib/fan'
 import { parseNamed } from '../lib/teams'
 import { Failure } from './failure'
 import { INNINGS, LINES, OTHER_GAMES, POSTS, REACTIONS, SCORES } from './community-samples'
 
+const gameData = parseNamed(JSON.stringify(rawGames)) as typeof rawGames
+
 const STORAGE_KEY = 'golmok-community-2'
 const MINUTE = 60_000
+const TWO_WEEKS = 14 * 24 * 60 * MINUTE
 /** 들어갔을 때 이미 오간 말의 수와, 그 뒤로 새 말이 올라오는 간격 */
 const SHOWN_FIRST = 14
 const TALK_INTERVAL = 3200
@@ -154,33 +157,45 @@ function detail(id: string, state: State, demo: Demo): Post {
 
 // ---- 오픈톡 ----
 
+/** 재생 경기가 맨 앞이고, 같은 날 다른 구장의 경기와 앞으로의 잠실 경기가 시간 순서로 온다. */
 function rooms({ demo, innings }: Pick<World, 'demo' | 'innings'>): TalkRoom[] {
   const { id, home, away } = demo.replay_game
   const start_at = gameData.games.find((game) => game.id === id)?.start_at ?? demo.now
   const status = phaseOf(demo)
-  const room = (index: number, game: { id: string; home: string; away: string }, place: string) => ({
-    game: { ...game, start_at },
+  const room = (index: number, game: TalkRoom['game'], place: string) => ({
+    game,
     place,
-    status,
     online_count: peopleIn(index, game.home, game.away).length + (readFan() ? 1 : 0),
   })
-  const others = OTHER_GAMES.filter(({ home: a, away: b }) =>
+  const elsewhere = OTHER_GAMES.filter(({ home: a, away: b }) =>
     [a, b].every((team) => team !== home && team !== away),
-  )
-  return [
-    { ...room(0, { id, home, away }, '잠실'), innings, inning: null, score: null },
-    ...others.map(({ place, ...game }, i) => ({
-      ...room(i + 1, { id: `${id}-${i + 1}`, ...game }, place),
+  ).map(({ place, ...game }, i) => ({
+    ...room(i + 1, { id: `${id}-${i + 1}`, start_at, ...game }, place),
+    status,
+    innings: null,
+    inning: status === 'playing' ? SCORES[i].inning : null,
+    score: status === 'before' ? null : SCORES[i].score,
+  }))
+  const now = Date.parse(demo.now)
+  const coming = gameData.games
+    .filter((game) => game.id !== id)
+    .filter((game) => Date.parse(game.start_at) > now && Date.parse(game.start_at) <= now + TWO_WEEKS)
+    .map((game, i) => ({
+      ...room(i + 5, { id: game.id, start_at: game.start_at, home: game.home, away: game.away }, '잠실'),
+      status: 'before' as const,
       innings: null,
-      inning: status === 'playing' ? SCORES[i].inning : null,
-      score: status === 'before' ? null : SCORES[i].score,
-    })),
+      inning: null,
+      score: null,
+    }))
+  return [
+    { ...room(0, { id, start_at, home, away }, '잠실'), status, innings, inning: null, score: null },
+    ...[...elsewhere, ...coming].toSorted((x, y) => Date.parse(x.game.start_at) - Date.parse(y.game.start_at)),
   ]
 }
 
 /** 방마다 다른 사람이 들어와 있다. 모두 뽑은 별명을 쓰고, 두 팀을 섞어 응원한다. */
 function peopleIn(roomIndex: number, home: string, away: string): TalkMember[] {
-  const count = roomIndex === 0 ? 26 : 19 - roomIndex * 3
+  const count = roomIndex === 0 ? 26 : Math.max(4, 19 - roomIndex * 2)
   return Array.from({ length: count }, (_, i) => ({
     name: nameAt(roomIndex * 29 + i),
     team: i % 3 === 1 ? away : home,
@@ -369,7 +384,7 @@ export function installCommunity({ missing, hasLive }: { missing: Extra[]; hasLi
       known = answer
     }
     const { id } = known.demo.replay_game
-    if (hasLive && known.demo.scene === 'in_game' && path.startsWith(`/talks/${id}`)) {
+    if (hasLive && known.demo.scene === 'in_game' && (path === `/talks/${id}` || path.startsWith(`/talks/${id}/`))) {
       const chat = `/api/games/${id}/chat`
       if (method === 'POST') {
         // 서버는 회를 꼭 받는다. 이닝별 점수가 없어 지금 회를 모르면 1회초로 보낸다.

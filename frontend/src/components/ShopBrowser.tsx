@@ -5,7 +5,7 @@ import type { GameRef, ReservableShop, Side } from '../api/types'
 import { ChevronIcon, LocateIcon } from './icons'
 import { ShopDialog } from './ShopDialog'
 import { ShopMap, type MapView } from './ShopMap'
-import { Button, Choice } from './ui'
+import { Choice } from './ui'
 
 interface Props {
   game: GameRef
@@ -89,17 +89,6 @@ export function ShopBrowser({ game, shops, teams, aside, badge, detail, empty, c
         </span>
       </div>
 
-      {mine.shouldOffer && (
-        <div className="card mt-3 flex items-center gap-1 py-2 pr-2 pl-4">
-          <p className="mr-auto text-[0.9375rem] font-semibold">가까운 가게부터 볼까요?</p>
-          <Button tone="small" onClick={mine.decline} className="min-h-10! border-0! text-muted">
-            아니요
-          </Button>
-          <Button tone="small" onClick={mine.ask} className="min-h-10! border-accent! text-accent-deep">
-            좋아요
-          </Button>
-        </div>
-      )}
       {mine.message && (
         <p role="status" className="mt-3 px-1 text-[0.9375rem] text-soft">
           {mine.message}
@@ -168,25 +157,17 @@ function ShopRow({ shop, distance, badge, onOpen }: ShopRowProps) {
   )
 }
 
-const ASKED_KEY = 'golmok-location-asked'
-
 /**
- * 내 위치. 처음 한 번 쓸지 묻고, 좋다고 하면 브라우저가 다시 허락을 받는다.
+ * 내 위치. 지도의 단추를 누르면 브라우저가 허락을 받는다.
  * 받은 위치는 이 화면이 떠 있는 동안만 들고 있고 서버로 보내지 않는다.
  */
 function useMyPlace() {
   const [place, setPlace] = useState<Point>()
   const [message, setMessage] = useState<string>()
   const [isAsking, setIsAsking] = useState(false)
-  const [isAsked, setIsAsked] = useState(() => localStorage.getItem(ASKED_KEY) !== null)
   const canAsk = canLocate() && !isFramed
 
-  const settle = () => {
-    localStorage.setItem(ASKED_KEY, '1')
-    setIsAsked(true)
-  }
   const ask = () => {
-    settle()
     setIsAsking(true)
     askLocation()
       .then((found) => {
@@ -196,5 +177,5 @@ function useMyPlace() {
       .catch(() => setMessage('위치를 쓸 수 없어 잠실 골목을 보여 드려요.'))
       .finally(() => setIsAsking(false))
   }
-  return { place, message, isAsking, canAsk, shouldOffer: canAsk && !isAsked, ask, decline: settle }
+  return { place, message, isAsking, canAsk, ask }
 }

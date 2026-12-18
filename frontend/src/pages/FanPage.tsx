@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useDemo, useMyTicket, useReservations, useReserve, useShopBoard } from '../api/queries'
 import type { GameRef, ReservableShop, ShopBoard } from '../api/types'
 import { FanBar, StationCrowd } from '../components/FanBar'
-import { GamePicker } from '../components/GamePicker'
 import { TeamLogo } from '../components/Matchup'
 import { Notice, Pending } from '../components/Notice'
 import { PenaltyNotice } from '../components/PenaltyNotice'
@@ -12,30 +11,25 @@ import { TicketDialog } from '../components/TicketDialog'
 import { Button, Choice, ErrorText } from '../components/ui'
 import { formatDate, formatNumber, formatTime } from '../lib/format'
 import { isStarted, openCount, registeredShops, seatOptions } from '../lib/seats'
+import { useSelectedId } from '../lib/selected'
 import { arriveIfReserved } from '../lib/ticket'
 
-/** 예약 탭. 위에서 경기를 고르고, 시작하기 전에는 자리를, 시작한 뒤에는 어느 팀 팬이 어디 있는지 본다. */
+/** 예약 탭. 고른 경기가 시작하기 전에는 자리를, 시작한 뒤에는 어느 팀 팬이 어디 있는지 본다. */
 export function FanPage() {
   const { data: demo } = useDemo()
-  const [pickedId, setPickedId] = useState<string>()
-  const board = useShopBoard(pickedId ?? demo?.replay_game.id ?? '')
+  const board = useShopBoard(useSelectedId())
   if (!demo || !board.data) return <Pending {...board} />
 
   const { game } = board.data
-  const isReplay = game.id === demo.replay_game.id
-  return (
-    <>
-      <GamePicker game={game} onChange={setPickedId} />
-      {isReplay && demo.scene === 'next_day' ? (
-        <div className="mt-3">
-          <PenaltyNotice />
-          <Notice>이 경기는 끝났어요.</Notice>
-        </div>
-      ) : (
-        <TicketOffice key={game.id} board={board.data} now={demo.now} />
-      )}
-    </>
-  )
+  if (game.id === demo.replay_game.id && demo.scene === 'next_day') {
+    return (
+      <div className="mt-2">
+        <PenaltyNotice />
+        <Notice>이 경기는 끝났어요.</Notice>
+      </div>
+    )
+  }
+  return <TicketOffice key={game.id} board={board.data} now={demo.now} />
 }
 
 function TicketOffice({ board, now }: { board: ShopBoard; now: string }) {

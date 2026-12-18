@@ -5,6 +5,7 @@ import { APP_ID } from '../lib/scroll'
 import { useSwipe } from '../lib/swipe'
 import { placeOf } from '../lib/tabs'
 import { ClockButton } from './DemoPanel'
+import { GameButton } from './GamePicker'
 import { BackIcon } from './icons'
 import { InningBoard } from './InningBoard'
 import { CommunityTabs, OwnerTabs, RoleNav, SLIDE } from './RoleNav'
@@ -47,7 +48,8 @@ export function AppFrame() {
                 {shopId ? <ShopName shopId={shopId} /> : title}
               </h1>
             )}
-            {!isFramed && !roomId && <ClockButton isOnImage={isHome} />}
+            {!isFramed && isOwner && <ClockButton />}
+            {!isFramed && (isGround || isHome) && <GameButton isOnImage={isHome} />}
           </header>
           {shopId && <OwnerTabs />}
           {roomId && <InningBoard roomId={roomId} />}

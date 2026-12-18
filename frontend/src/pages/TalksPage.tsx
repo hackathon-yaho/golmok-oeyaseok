@@ -6,14 +6,19 @@ import { Matchup, TeamLogos } from '../components/Matchup'
 import { Pending } from '../components/Notice'
 import { Scoreboard } from '../components/Scoreboard'
 import { formatDateTime } from '../lib/format'
+import { useSelectedId } from '../lib/selected'
 
-/** 커뮤니티의 오픈톡. 내가 보는 경기를 크게, 같은 시각의 다른 경기를 아래에 둔다. */
+/** 커뮤니티의 오픈톡. 오른쪽 위에서 고른 경기를 크게, 다른 경기를 아래에 둔다. */
 export function TalksPage() {
   const talks = useTalks()
   const { data: mine } = useReservations()
+  const selectedId = useSelectedId()
   if (!talks.data) return <Pending {...talks} />
 
-  const [main, ...others] = talks.data
+  const main = talks.data.find(({ game }) => game.id === selectedId) ?? talks.data[0]
+  const others = talks.data
+    .filter((room) => room !== main)
+    .toSorted((a, b) => Date.parse(a.game.start_at) - Date.parse(b.game.start_at))
   const isMine = mine?.reservations.some(
     ({ game, status }) => game.id === main.game.id && !['canceled', 'no_show'].includes(status),
   )

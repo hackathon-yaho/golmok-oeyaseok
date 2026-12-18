@@ -35,6 +35,9 @@ export function formatAgo(iso: string, now: string): string {
   return formatDate(iso)
 }
 
+/** 예: 4월 3일 */
+export const formatDay = formatter({ month: 'long', day: 'numeric' })
+
 /** 앞으로 얼마나 남았는지. 가장 큰 단위 하나로 쓴다. */
 export function formatUntil(iso: string, now: string): string {
   const minutes = Math.max(0, Math.round((Date.parse(iso) - Date.parse(now)) / 60_000))

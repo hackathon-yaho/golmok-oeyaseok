@@ -127,7 +127,7 @@ export function ShopMap({ shops, teams, selectedId, me, onSelect, onView, childr
 
   if (isFailed) return null
   return (
-    <div className="relative -mx-4">
+    <div className="relative -mx-4 -mt-2">
       <div ref={box} aria-hidden="true" className="h-72 bg-chalk" />
       {children}
     </div>

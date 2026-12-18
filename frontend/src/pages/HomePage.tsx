@@ -7,19 +7,22 @@ import { ChevronIcon } from '../components/icons'
 import { TicketCard } from '../components/TicketCard'
 import { buttonClass } from '../lib/button'
 import { isStarted, openCount, registeredShops } from '../lib/seats'
+import { useSelectedId } from '../lib/selected'
 
 /** S-01 첫 화면. 지금 경기 아래에 두 갈래 길을 둔다. 예약과 커뮤니티에서 지금 볼 것만 조금 꺼내 보인다. */
 export function HomePage() {
   const { data: talks } = useTalks()
+  const selectedId = useSelectedId()
+  const room = talks?.find(({ game }) => game.id === selectedId) ?? talks?.[0]
   const ticket = useMyTicket()
 
   return (
     <div className="flex grow flex-col bg-ground">
-      <GameHero room={talks?.[0]} />
+      <GameHero room={room} />
       <div className="relative -mt-7 grid gap-3 px-4">
         {ticket && <TicketCard ticket={ticket} />}
         <SeatCard />
-        <CommunityCard onlineCount={talks?.[0].online_count} />
+        <CommunityCard onlineCount={room?.online_count} />
       </div>
       <nav aria-label="역할" className="mt-auto flex justify-center gap-5 pt-5 pb-3 text-sm text-muted">
         <Link to="/owner" className="py-2 hover:text-ink">
@@ -56,10 +59,17 @@ function Card({ to, title, aside, children }: CardProps) {
 /** 경기 전에는 남은 자리를, 시작한 뒤에는 어느 팀 팬이 모였는지 보인다. */
 function SeatCard() {
   const { data: demo } = useDemo()
-  const { data: board } = useShopBoard(demo?.replay_game.id ?? '')
+  const { data: board } = useShopBoard(useSelectedId())
   if (!demo || !board) return <Card to="/fan" title="골목 식당 예약" />
 
   const shops = registeredShops(board.shops)
+  if (shops.length === 0) {
+    return (
+      <Card to="/fan" title="골목 식당 예약">
+        <p className="mt-2 text-[0.9375rem] text-muted">이 경기는 아직 골목 자리를 열지 않았어요</p>
+      </Card>
+    )
+  }
   const open = shops.filter((shop) => openCount(shop) > 0)
   const isPlaying = isStarted(board.game, demo.now)
   // 입장하기 전에는 예약 하나만 할 수 있어, 티켓이 있으면 자리를 더 권하지 않는다.
@@ -67,7 +77,7 @@ function SeatCard() {
   return (
     <Card
       to="/fan"
-      title={isPlaying ? '지금 골목 응원' : '골목 식당 예약'}
+      title={demo.scene === 'next_day' ? '어제 골목 응원' : isPlaying ? '지금 골목 응원' : '골목 식당 예약'}
       aside={!isPlaying && `${open.length}곳 남음`}
     >
       {isPlaying && (

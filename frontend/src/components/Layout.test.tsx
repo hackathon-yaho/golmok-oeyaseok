@@ -25,6 +25,7 @@ function stubServer() {
       const penalty = { no_show_count: 0, suspended_until: null }
       return Response.json({ reservations: [], penalty })
     }
+    if (path === '/api/games') return Response.json([], { status: scene ? 200 : 401 })
     if (path === BOARD) {
       const game = { id: '1', home: '홈A', away: '원정1', start_at: '2026-04-03T18:30:00+09:00' }
       return Response.json(
@@ -84,11 +85,11 @@ test('장면을 옮기면 시계가 바뀌고 가게를 다시 부른다', async
   renderFanPage()
   await screen.findByText('이 경기는 아직 골목 자리를 열지 않았어요')
 
-  fireEvent.click(screen.getByRole('button', { name: '시간 옮기기' }))
+  fireEvent.click(screen.getByRole('button', { name: /^경기 고르기/ }))
   fireEvent.click(screen.getByRole('button', { name: /^경기 진행 중/ }))
 
   await vi.waitFor(() => expect(calls.filter((call) => call === `GET ${BOARD}`)).toHaveLength(2))
-  fireEvent.click(screen.getByRole('button', { name: '시간 옮기기' }))
+  fireEvent.click(screen.getByRole('button', { name: /^경기 고르기/ }))
   await screen.findByText(/4월 3일.*20:30/)
   expect(screen.getByRole('button', { name: /^경기 진행 중/ }).getAttribute('aria-pressed')).toBe('true')
 })
