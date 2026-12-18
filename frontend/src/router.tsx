@@ -15,7 +15,20 @@ import { ReservationsPage } from './pages/ReservationsPage'
 import { ShopsPage } from './pages/ShopsPage'
 import { WalkInPage } from './pages/WalkInPage'
 
+/** 팬의 폰과 사장님 PC를 나란히 보는 화면. 임시 자료로 켰을 때만 있고 배포본에는 없다. */
+const demoRoutes: RouteObject[] =
+  import.meta.env.MODE === 'mock'
+    ? [
+        {
+          path: '/demo',
+          lazy: async () => ({ Component: (await import('./mocks/DemoPage')).DemoPage }),
+          hydrateFallbackElement: <Notice>불러오는 중</Notice>,
+        },
+      ]
+    : []
+
 export const routes: RouteObject[] = [
+  ...demoRoutes,
   {
     element: <Layout />,
     children: [

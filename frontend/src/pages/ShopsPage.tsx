@@ -9,7 +9,7 @@ import { Pending } from '../components/Notice'
 import { PenaltyNotice } from '../components/PenaltyNotice'
 import { Button, Choice, ErrorText, PageTitle, Panel } from '../components/ui'
 import { buttonClass } from '../lib/button'
-import { formatDateTime, formatWon, peopleOptions, teamOf } from '../lib/format'
+import { formatDateTime, peopleOptions, teamOf } from '../lib/format'
 
 const SIDES: Side[] = ['away', 'home']
 
@@ -109,9 +109,8 @@ function ShopCard({ shop, partySize, isBlocked, onPick }: ShopCardProps) {
       onClick={onPick}
       className={`w-full rounded-xl border border-rule px-4 py-3 text-left transition-colors enabled:hover:border-grass ${isFull ? '' : 'bg-white'}`}
     >
-      <span className="flex items-baseline justify-between gap-3">
-        <span className={`font-sign text-xl md:text-2xl ${isFull ? 'text-muted' : ''}`}>{shop.name}</span>
-        <span className="shrink-0 text-sm text-muted">최소 주문 {formatWon(shop.min_order)}</span>
+      <span className={`block font-sign text-xl md:text-2xl ${isFull ? 'text-muted' : ''}`}>
+        {shop.name}
       </span>
       <span className="mt-0.5 flex items-center gap-1 text-sm text-muted">
         <PinIcon className="size-4 shrink-0" />
@@ -171,8 +170,6 @@ function ReserveDialog({ board, shop, partySize, onClose }: ReserveDialogProps) 
         <dd>{formatDateTime(board.game.start_at)}</dd>
         <dt>일행</dt>
         <dd>{partySize}명</dd>
-        <dt>최소 주문</dt>
-        <dd>{formatWon(shop.min_order)}</dd>
       </dl>
       <ul className="mt-4 list-disc space-y-1 rounded-lg bg-chalk py-3 pr-4 pl-8 text-[0.9375rem] marker:text-muted">
         <li>가게에서 음식값만 냅니다.</li>

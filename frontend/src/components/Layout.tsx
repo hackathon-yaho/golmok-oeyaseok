@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useDemo, useShops } from '../api/queries'
+import { isFramed } from '../lib/frame'
 import { placeOf } from '../lib/tabs'
 import { DemoBar } from './DemoBar'
 import { Pending } from './Notice'
@@ -15,10 +16,10 @@ export function Layout() {
     <TourProvider>
       {/* 내용이 짧아도 관리 화면의 왼쪽 메뉴가 바닥까지 닿게 화면 높이를 채운다. */}
       <div className="flex min-h-dvh flex-col">
-        <DemoBar demo={demo.data} />
+        {!isFramed && <DemoBar demo={demo.data} />}
         {/* 폰에서는 아래에 붙고, 넓은 화면에서는 시연 띠 밑에 놓인다. */}
         <div className="fixed inset-x-0 bottom-0 z-20 md:static">
-          <TourBar />
+          {!isFramed && <TourBar />}
           <RoleNav />
         </div>
         <Outlet />

@@ -27,18 +27,15 @@ export function OwnerSeatsPage() {
 function OfferForm({ shopId, offer }: { shopId: string; offer: Offer }) {
   const save = useSaveOffer(shopId, offer.game.id)
   const [counts, setCounts] = useState(() => offer.seats.map(({ count }) => count))
-  const [minOrder, setMinOrder] = useState(offer.min_order)
 
   // 저장하기 전에 몇 명이 앉는지 바로 보이려고 더한다. 저장한 값은 서버가 센 것을 쓴다.
   const capacity = offer.seats.reduce((sum, { size }, i) => sum + size * counts[i], 0)
-  const isChanged =
-    minOrder !== offer.min_order || offer.seats.some(({ count }, i) => count !== counts[i])
+  const isChanged = offer.seats.some(({ count }, i) => count !== counts[i])
   const scale = Math.max(capacity, offer.recommended_seats, 1)
 
   function submit() {
     save.mutate({
       seats: offer.seats.map(({ size }, i) => ({ size, count: counts[i] })),
-      min_order: minOrder,
     })
   }
 
@@ -55,7 +52,7 @@ function OfferForm({ shopId, offer }: { shopId: string; offer: Offer }) {
           {offer.seats.map(({ size, reserved }, i) => (
             <li
               key={size}
-              className="flex items-center justify-between gap-3 border-b border-rule px-4 py-2.5 md:px-5 md:py-3.5"
+              className="flex items-center justify-between gap-3 border-rule px-4 py-2.5 not-first:border-t md:px-5 md:py-3.5"
             >
               <div>
                 <p className="font-semibold">{size}인석</p>
@@ -73,16 +70,6 @@ function OfferForm({ shopId, offer }: { shopId: string; offer: Offer }) {
             </li>
           ))}
         </ul>
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 md:px-5 md:py-3.5">
-          <p className="font-semibold">최소 주문 금액</p>
-          <Stepper
-            label="최소 주문 금액"
-            unit="원"
-            value={minOrder}
-            step={offer.min_order_step}
-            onChange={setMinOrder}
-          />
-        </div>
       </Panel>
 
       <Panel className="p-4 md:p-5">

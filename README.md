@@ -26,6 +26,7 @@ cd golmok-oeyaseok
 | --- | --- | --- |
 | 1. 실행 | 결과를 볼 때 | http://localhost:8000 |
 | 2. 개발 모드 | 코드를 고칠 때. 저장하면 바로 바뀐다 | http://localhost:5173 |
+| 3. 화면 데모 | 서버 없이 임시 자료로 흐름을 볼 때 | http://localhost:5174/demo |
 
 **Mac, Linux** 또는 터미널에서 직접 켤 때:
 
@@ -82,13 +83,20 @@ frontend/  팬, 사장님, 서울시 화면. 웹 하나에서 역할을 고른�
 3. 시크릿 창으로 열면 시계가 따로 움직인다. 방문자마다 시연이 따로다.
 4. `/check`에서 데이터베이스 연결, 자료가 샘플인지 실제인지, QR 표시와 읽기를 본다. 카메라는 `localhost`나 HTTPS 주소에서만 켜진다.
 
-### 서버 없이 화면만 보는 법
+### 서버 없이 흐름을 보는 법
+
+`run.bat`을 열고 **3. 화면 데모**를 고르거나, 터미널에서 켠다. 백엔드는 필요 없다.
 
 ```sh
-npm --prefix frontend run dev:mock    # http://localhost:5174
+npm --prefix frontend run dev:mock    # http://localhost:5174/demo
 ```
 
-브라우저 안의 가짜 서버(`frontend/src/mocks/server.ts`)가 대신 답한다. 예약부터 리포트까지 모든 화면을 눌러 볼 수 있다. 가게와 기록은 만들어 낸 샘플이고, 배포본에는 들어가지 않는다. 같은 공유기의 폰에서 보려면 끝에 `-- --host`를 붙이고 터미널에 나온 주소를 연다.
+| 주소 | 무엇을 보나 |
+| --- | --- |
+| `/demo` | 팬의 폰과 사장님 PC를 나란히 놓는다. **재생**을 누르면 자리 내놓기, 예약, 입장과 결제, 바로 앉을 자리, 리포트를 1분 40초쯤 동안 스스로 눌러 보여 준다. 두 화면을 직접 눌러도 서로 바로 바뀐다 |
+| `/` | 서비스 화면 그대로. 모든 화면을 눌러 볼 수 있다 |
+
+브라우저 안의 가짜 서버(`frontend/src/mocks/`)가 대신 답한다. 가게, 팀 대진, 기록은 지어낸 임시 자료이고(`samples.ts`) 배포본에는 들어가지 않는다. 같은 공유기의 폰에서 보려면 명령 끝에 `-- --host`를 붙이고 터미널에 나온 주소를 연다.
 
 ## 그 밖의 명령
 
@@ -115,7 +123,7 @@ npm --prefix frontend run dev:mock    # http://localhost:5174
 | 전날 예보, 8회, 다음 날 리포트의 시각 | 임시값 셋 | `backend/app/rules.py` |
 | 권장 좌석 수의 끝수 | 버린다 | `backend/app/services/forecast.py` |
 | 예약, 배정, 리포트, 메일 API의 형식 | 화면이 먼저 쓴 초안. backend가 정하면 맞춘다 | `frontend/src/api/types.ts`, `queries.ts` |
-| 가짜 서버 | 화면 확인용. 규칙과 금액을 흉내 낸다. 서버에 API가 모두 생기면 지운다 | `frontend/src/mocks/` |
+| 가짜 서버와 데모 화면 | 화면 확인용. 규칙과 금액을 흉내 내고 가게와 대진은 지어냈다. 서버에 API가 모두 생기면 지운다 | `frontend/src/mocks/` |
 | 팀 로고와 팀별 색 | 없음. 팀 이름만 보이고 홈은 초록, 원정은 파랑으로 가른다 | `frontend/src/components/Matchup.tsx` |
 | 닉네임 길이 | 20자까지 | `frontend/src/pages/ShopsPage.tsx` |
 | 방문자 구분 | 브라우저를 닫으면 사라지는 쿠키 | `backend/app/api/deps.py` |

@@ -56,14 +56,14 @@ test('따라 해 보기 다섯 단계가 이어진다', async () => {
   const router = open('/')
 
   await tap('따라 해 보기')
-  fireEvent.click(await screen.findByRole('link', { name: /치킨B/ }))
+  fireEvent.click(await screen.findByRole('link', { name: /외야치킨/ }))
   fireEvent.click((await screen.findAllByRole('link', { name: '자리 내놓기' }))[0])
   await tap('6인석 늘리기')
   await tap('자리 내놓기')
   await screen.findByText(/자리를 내놓았습니다/)
 
   await tap('다음 단계')
-  await reserve('치킨B', '야호팬')
+  await reserve('외야치킨', '야호팬')
   expect(screen.getByTitle('입장 QR')).toBeTruthy()
 
   // 방금 예약한 가게의 오늘 손님으로 바로 간다.
@@ -92,7 +92,7 @@ test('따라 해 보기 다섯 단계가 이어진다', async () => {
 
 test('예약을 취소하면 입장권이 사라지고 기록만 남는다', async () => {
   open('/fan')
-  await reserve('치킨B', '야호팬')
+  await reserve('외야치킨', '야호팬')
   await tap('예약 취소')
   const dialog = await screen.findByRole('dialog')
   expect(document.body.textContent).not.toMatch(/예약금|환불|돌려/)
@@ -104,11 +104,11 @@ test('예약을 취소하면 입장권이 사라지고 기록만 남는다', asy
 
 test('이미 예약한 경기는 다시 예약할 수 없고, 취소하면 다시 할 수 있다', async () => {
   const router = open('/fan')
-  await reserve('치킨B', '야호팬')
+  await reserve('외야치킨', '야호팬')
 
   await router.navigate('/fan/games/2026-04-03')
   await screen.findByText('이 경기는 이미 예약했습니다.')
-  expect(screen.getByRole('button', { name: /치킨B/ })).toHaveProperty('disabled', true)
+  expect(screen.getByRole('button', { name: /외야치킨/ })).toHaveProperty('disabled', true)
 
   fireEvent.click(screen.getByRole('link', { name: '내 예약 보기' }))
   await tap('예약 취소')
@@ -116,14 +116,14 @@ test('이미 예약한 경기는 다시 예약할 수 없고, 취소하면 다�
   await screen.findByText('취소함')
   await router.navigate('/fan/games/2026-04-03')
   await waitFor(() =>
-    expect(screen.getByRole('button', { name: /치킨B/ })).toHaveProperty('disabled', false),
+    expect(screen.getByRole('button', { name: /외야치킨/ })).toHaveProperty('disabled', false),
   )
   expect(screen.queryByText('이 경기는 이미 예약했습니다.')).toBeNull()
 })
 
 test('한 번 오지 않으면 경고를, 두 번이면 정지와 풀리는 날을 보인다', async () => {
   const router = open('/fan')
-  await reserve('치킨B', '야호팬')
+  await reserve('외야치킨', '야호팬')
   await tap('다음 날')
   await screen.findByText('자리를 잡고 오지 않은 적이 1번 있습니다')
   await screen.findByText(/2번이 되면 30일 동안/)
@@ -149,7 +149,7 @@ test('한 번 오지 않으면 경고를, 두 번이면 정지와 풀리는 날�
 
 test('이미 해 본 사람이 처음부터 다시 하려 하면 되돌릴지 묻는다', async () => {
   const router = open('/fan')
-  await reserve('치킨B', '야호팬')
+  await reserve('외야치킨', '야호팬')
   await router.navigate('/')
 
   await tap('따라 해 보기')

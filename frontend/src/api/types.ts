@@ -65,7 +65,6 @@ export interface SeatCount {
 
 export interface ReservableShop extends Shop {
   open_seats: SeatCount[]
-  min_order: number
   /** 일행이 들어갈 좌석이 있는지. 일행 수를 보내지 않았으면 null */
   can_reserve: boolean | null
 }
@@ -132,15 +131,11 @@ export interface Offer {
   seats: (SeatCount & { reserved: number })[]
   /** 내놓은 자리를 명으로 센 값 */
   capacity: number
-  min_order: number
-  /** 최소 주문 금액을 한 번에 올리고 내리는 단위 */
-  min_order_step: number
   recommended_seats: number
 }
 
 export interface OfferInput {
   seats: SeatCount[]
-  min_order: number
 }
 
 interface Guest {
