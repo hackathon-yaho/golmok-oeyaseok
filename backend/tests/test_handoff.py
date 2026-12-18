@@ -91,12 +91,6 @@ def test_혼잡은_그_시각까지_나온_마지막_단계다():
             lambda data: replay(data).update(start_at="2026-04-03T14:00:00+09:00"), id="낮 경기"
         ),
         pytest.param(
-            lambda data: replay(data).update(
-                start_at="2026-04-04T18:30:00+09:00", end_at="2026-04-04T21:30:00+09:00"
-            ),
-            id="토요일",
-        ),
-        pytest.param(
             lambda data: replay(data).update(end_at="2026-04-03T20:30:00+09:00"),
             id="경기 진행 중 장면보다 먼저 끝남",
         ),
@@ -110,3 +104,14 @@ def test_경기_자료가_틀리면_뜨지_않는다(data_dir, change):
     edit(data_dir, "games.json", lambda data: change(data) and None)
     with pytest.raises(ValueError, match="games.json"):
         load_handoff(data_dir)
+
+
+def test_재생_경기는_요일을_가리지_않는다(data_dir):
+    edit(
+        data_dir,
+        "games.json",
+        lambda data: replay(data).update(
+            start_at="2026-04-04T18:30:00+09:00", end_at="2026-04-04T21:30:00+09:00"
+        ),
+    )
+    assert load_handoff(data_dir).games.replay_game.start_at.weekday() == 5

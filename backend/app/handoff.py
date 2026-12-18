@@ -18,8 +18,6 @@ from pydantic import (
 
 from app import rules
 
-FRIDAY = 4
-
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
@@ -61,8 +59,6 @@ class GameData(HandoffModel):
         game = next((game for game in self.games if game.id == self.replay_game_id), None)
         if game is None:
             raise ValueError(f"재생 경기 {self.replay_game_id}가 경기 목록에 없다")
-        if game.start_at.weekday() != FRIDAY:
-            raise ValueError("재생 경기가 금요일이 아니다")
         if game.start_at.time() < rules.OUTFIELD_OPENS_FROM:
             raise ValueError("재생 경기가 외야석을 여는 시각보다 일찍 시작한다")
         if not game.week_before.is_overflow:
