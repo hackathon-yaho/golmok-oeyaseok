@@ -111,11 +111,15 @@ export function useCancelReservation() {
   )
 }
 
+/** 서버가 5분마다 새 값을 받는다. 화면을 열어 둔 동안 1분마다 물어 바로 따라간다. */
+const LIVE_REFRESH = 60_000
+
 export function useCongestion() {
   return useQuery({
     queryKey: ['congestion'],
     queryFn: () => request<Congestion>('GET', '/congestion'),
     retry: false,
+    refetchInterval: LIVE_REFRESH,
   })
 }
 

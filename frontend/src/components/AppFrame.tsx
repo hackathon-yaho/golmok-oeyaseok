@@ -6,6 +6,7 @@ import { BOARDS, placeOf } from '../lib/tabs'
 import { GameButton } from './GamePicker'
 import { BackIcon } from './icons'
 import { InningBoard } from './InningBoard'
+import { LiveStrip } from './LiveNow'
 import { CommunityTabs, RoleNav, type Slide } from './RoleNav'
 import { TalkHeader } from './TalkHeader'
 
@@ -49,6 +50,7 @@ export function AppFrame() {
             )}
             {!isFramed && (isGround || isHome) && <GameButton isOnImage={isHome} />}
           </header>
+          {roomId && <LiveStrip />}
           {roomId && <InningBoard roomId={roomId} />}
           {board && <CommunityTabs />}
         </div>

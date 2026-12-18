@@ -17,6 +17,10 @@ interface Props {
   onSelect: (shopId: string) => void
   /** 지도를 옮기거나 확대할 때마다 지금 보이는 곳을 알린다. 지도가 사라지면 undefined */
   onView: (view: MapView | undefined) => void
+  /** 주면 수저 대신 예매율(%)을 쓴다. 서울시 화면이 쓴다 */
+  rateOf?: (shop: ReservableShop) => number
+  className?: string
+  height?: string
   /** 지도 위에 얹을 단추. 지도가 사라지면 함께 사라진다 */
   children?: ReactNode
 }
@@ -33,7 +37,19 @@ const NAME_ZOOM = 18
  * 누른 가게와, 가까이 확대한 때의 모든 가게에 이름이 붙는다.
  * 지도를 쓸 수 없으면 이 칸만 사라지고 아래 목록으로 고른다.
  */
-export function ShopMap({ shops, teams, party, selectedId, me, onSelect, onView, children }: Props) {
+export function ShopMap({
+  shops,
+  teams,
+  party,
+  selectedId,
+  me,
+  rateOf,
+  onSelect,
+  onView,
+  className = 'relative -mx-4 -mt-2',
+  height = 'h-80',
+  children,
+}: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [maps, setMaps] = useState<NaverMaps>()
   const [map, setMap] = useState<NaverMapObject>()
@@ -107,14 +123,16 @@ export function ShopMap({ shops, teams, party, selectedId, me, onSelect, onView,
     attempt(() => {
       for (const shop of shops) {
         const isOn = shop.id === selectedId
-        const pin = newPin(shop, openCount(shop, party) === 0, teams?.[shop.side], isOn)
+        const pin = rateOf
+          ? newRatePin(shop, rateOf(shop))
+          : newPin(shop, openCount(shop, party) === 0, teams?.[shop.side], isOn)
         markers.push(addPin(maps, map, shop, pin, isOn, onSelect))
       }
     }, fail)
     return () => {
       for (const marker of markers) attempt(() => marker.setMap(null))
     }
-  }, [maps, map, shops, teams, party, selectedId, onSelect, fail])
+  }, [maps, map, shops, teams, party, rateOf, selectedId, onSelect, fail])
 
   useEffect(() => {
     if (!maps || !map || !me) return
@@ -137,8 +155,8 @@ export function ShopMap({ shops, teams, party, selectedId, me, onSelect, onView,
 
   if (isFailed) return null
   return (
-    <div className="relative -mx-4 -mt-2">
-      <div ref={box} aria-hidden="true" className="h-80 bg-chalk" />
+    <div className={className}>
+      <div ref={box} aria-hidden="true" className={`${height} bg-chalk`} />
       {children}
     </div>
   )
@@ -149,7 +167,7 @@ function gathered(shops: ReservableShop[]): ReservableShop[] {
   const middle = (values: number[]) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)]
   const center = { lat: middle(shops.map(({ lat }) => lat)), lng: middle(shops.map(({ lng }) => lng)) }
   const usual = middle(shops.map((shop) => distanceOf(center, shop)))
-  return shops.filter((shop) => distanceOf(center, shop) <= usual * 4)
+  return shops.filter((shop) => distanceOf(center, shop) <= usual * 3.2)
 }
 
 /**
@@ -181,6 +199,18 @@ function newPin(shop: ReservableShop, isSoldOut: boolean, team: string | undefin
     pin.append(tag)
   }
 
+  const name = document.createElement('span')
+  name.className = 'map-name'
+  name.textContent = shop.name
+  pin.append(name)
+  return pin
+}
+
+/** 예매율을 쓴 알약. 많이 찬 가게일수록 짙다. */
+function newRatePin(shop: ReservableShop, rate: number): HTMLElement {
+  const pin = document.createElement('span')
+  pin.className = `map-rate ${rate === 100 ? 'map-rate-full' : rate >= 75 ? 'map-rate-high' : ''}`
+  pin.textContent = rate === 100 ? '매진' : `${rate}%`
   const name = document.createElement('span')
   name.className = 'map-name'
   name.textContent = shop.name

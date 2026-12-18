@@ -3,7 +3,7 @@ import { useDemo, useGames } from '../api/queries'
 import type { Game } from '../api/types'
 import { formatDay, formatDateTime } from '../lib/format'
 import { isStarted } from '../lib/seats'
-import { pickGame, useSelectedGame } from '../lib/selected'
+import { isBookable, pickGame, useSelectedGame } from '../lib/selected'
 import { Scenes } from './DemoPanel'
 import { Dialog } from './Dialog'
 import { DownIcon } from './icons'
@@ -73,11 +73,11 @@ function Games({ selectedId, onPick }: GamesProps) {
   const [isOpen, setIsOpen] = useState(false)
   if (!games.data) return <Pending {...games} />
   if (games.data.length === 0) return <p className="py-4 text-muted">앞으로 2주 안에 경기가 없어요.</p>
-  const others = games.data.filter(({ is_replay }) => !is_replay)
+  const others = games.data.filter((game) => !isBookable(game))
   // 접힌 경기를 골라 두었으면 펼쳐 둔다.
   const isAll = isOpen || others.slice(FOLDED).some(({ id }) => id === selectedId)
   const groups = [
-    { name: '골목 자리가 열린 경기', list: games.data.filter(({ is_replay }) => is_replay) },
+    { name: '골목 자리가 열린 경기', list: games.data.filter(isBookable) },
     { name: '다른 경기', list: isAll ? others : others.slice(0, FOLDED) },
   ]
   return (
@@ -126,7 +126,7 @@ function Games({ selectedId, onPick }: GamesProps) {
 function Outlook({ game }: { game: Game }) {
   const { data: demo } = useDemo()
   if (demo && isStarted(game, demo.now)) return <span className="shrink-0 text-[0.9375rem] text-muted">경기 중</span>
-  if (game.is_replay) return <strong className="shrink-0 text-[0.9375rem] text-accent">예약 중</strong>
+  if (isBookable(game)) return <strong className="shrink-0 text-[0.9375rem] text-accent">예약 중</strong>
   if (!game.forecast) return null
   return (
     <span className="shrink-0 text-[0.9375rem] text-muted">{game.forecast.is_overflow ? '매진 예상' : '표 여유'}</span>

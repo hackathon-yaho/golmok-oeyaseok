@@ -323,16 +323,17 @@ function toReservationGuest(record: ReservationRecord): ReservationGuest {
     party_size: record.partySize,
     seat_size: record.seatSize,
     food_amount: record.foodAmount,
-    can_check_in: isWaiting && sceneTime() >= start - 30 * MINUTE && sceneTime() <= end,
-    can_pay: record.status === 'seated' || record.status === 'paid',
+    can_check_in: isWaiting && sceneTime() <= end,
+    can_pay: sceneTime() >= start - 30 * MINUTE && (record.status === 'seated' || record.status === 'paid'),
     can_cancel: isWaiting && sceneTime() >= arriveBy(record),
   }
 }
 
 function today(shopId: string) {
-  const game = gameData.games.find(
-    ({ start_at }) => seoulDate(Date.parse(start_at)) === seoulDate(sceneTime()),
-  )
+  const game =
+    sceneTime() <= end
+      ? replay
+      : gameData.games.find(({ start_at }) => seoulDate(Date.parse(start_at)) === seoulDate(sceneTime()))
   const isReplay = game?.id === replay.id
   return {
     game: game ? gameRef(game) : null,

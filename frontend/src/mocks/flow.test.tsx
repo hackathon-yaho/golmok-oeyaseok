@@ -127,6 +127,31 @@ test('예약하면 티켓이 홈에 보이고, 사장님이 확인하면 리포�
   await screen.findByRole('heading', { name: '가게별 기록' })
 }, 20_000)
 
+test('예약하자마자 QR로 입장을 확인하면 그 자리가 찬다', async () => {
+  const router = open('/fan')
+  await plan('4명')
+  const ticket = await reserve(SHOP)
+  const url = new URL(within(ticket).getByTitle('입장 QR').closest('a')!.href)
+
+  // 폰의 기본 카메라로 찍으면 이 주소가 열린다.
+  await router.navigate(url.pathname)
+  await screen.findByRole('heading', { name: SHOP })
+  await tap('입장 확인')
+  await screen.findByText('6번 손님이 들어왔어요')
+  await screen.findByText('4명, 4인석이 찼어요')
+  await screen.findByText(/^앉음 1$/)
+
+  // 한 번 들어온 손님은 다시 확인되지 않는다.
+  await router.navigate('/owner/shop-2/today')
+  const row = (await screen.findByText('6번 손님')).closest('li')!
+  within(row).getByText('앉음')
+  expect(within(row).queryByRole('button', { name: '입장 확인' })).toBeNull()
+
+  // 사장님 화면의 QR 입장은 들어가면 바로 카메라를 켠다.
+  await router.navigate('/owner/shop-2/scan')
+  await screen.findByRole('heading', { name: '손님의 QR을 비춰 주세요' })
+})
+
 test('내 예약이 가게 목록보다 늦게 와도 번호 화면이 뜬다', async () => {
   const mockFetch = globalThis.fetch
   vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {

@@ -96,3 +96,90 @@ export function Columns({ columns, line }: ColumnsProps) {
     </div>
   )
 }
+
+const RADIUS = 42
+const ROUND = 2 * Math.PI * RADIUS
+
+/** 비율 하나를 크게 보이는 고리. 짙은 바탕에 놓는다. */
+export function Donut({ value, label }: { value: number; label: string }) {
+  const filled = (Math.min(Math.max(value, 0), 100) / 100) * ROUND
+  return (
+    <div className="relative mx-auto size-44 lg:size-52">
+      <svg viewBox="0 0 100 100" aria-hidden="true" className="size-full -rotate-90">
+        <circle cx="50" cy="50" r={RADIUS} fill="none" strokeWidth="10" className="stroke-white/15" />
+        {filled > 0 && (
+          <circle
+            cx="50"
+            cy="50"
+            r={RADIUS}
+            fill="none"
+            strokeWidth="10"
+            strokeLinecap="round"
+            strokeDasharray={`${filled} ${ROUND}`}
+            className="stroke-white transition-[stroke-dasharray] duration-700"
+          />
+        )}
+      </svg>
+      <p className="absolute inset-0 grid place-content-center text-center">
+        <strong className="text-5xl leading-none font-bold tracking-tight">
+          {value}
+          <span className="text-2xl">%</span>
+        </strong>
+        <span className="mt-1.5 text-[0.9375rem] text-white/80">{label}</span>
+      </p>
+    </div>
+  )
+}
+
+interface FunnelProps {
+  steps: { label: string; value: number; text: string }[]
+}
+
+/** 위에서 아래로 줄어드는 흐름. 첫 단계를 전부로 보고, 단계마다 얼마나 남았는지 보인다. */
+export function Funnel({ steps }: FunnelProps) {
+  const whole = Math.max(steps[0]?.value ?? 0, 1)
+  return (
+    <ol className="grid gap-2">
+      {steps.map(({ label, value, text }, i) => {
+        const share = Math.round((value / whole) * 100)
+        return (
+          <li key={label} className="relative flex min-h-14 items-center justify-between overflow-hidden rounded-xl bg-chalk px-4">
+            <span
+              aria-hidden="true"
+              className="absolute inset-y-0 left-0 rounded-xl bg-accent transition-[width] duration-500"
+              style={{ width: `${Math.min(share, 100)}%`, opacity: 0.16 + i * 0.1 }}
+            />
+            <span className="relative font-semibold">{label}</span>
+            <span className="relative text-lg font-bold">
+              {text}
+              {i > 0 && <span className="ml-2 text-sm font-semibold text-soft">{share}%</span>}
+            </span>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+/** 골목의 가게를 줄 세우고 우리 가게만 짙게. 다른 가게의 이름은 쓰지 않는다. */
+export function RankColumns({ values, mine }: { values: number[]; mine: number }) {
+  const sorted = values.toSorted((a, b) => b - a)
+  const at = sorted.indexOf(mine)
+  return (
+    <div aria-hidden="true" className="flex h-36 items-end gap-1 pt-6 sm:gap-1.5">
+      {sorted.map((value, i) => (
+        <span
+          key={i}
+          className={`relative flex-1 rounded-t ${i === at ? 'bg-accent' : 'bg-chalk-deep'}`}
+          style={{ height: `${Math.max(value, 3)}%` }}
+        >
+          {i === at && (
+            <span className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 text-sm font-bold whitespace-nowrap text-accent">
+              {mine}%
+            </span>
+          )}
+        </span>
+      ))}
+    </div>
+  )
+}

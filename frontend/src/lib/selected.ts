@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { useDemo, useGames, useShopBoard } from '../api/queries'
-import type { GameRef, Side } from '../api/types'
+import type { Game, GameRef, Side } from '../api/types'
 
 const GAME_KEY = 'golmok-game'
 const PLAN_KEY = 'golmok-plan'
@@ -47,15 +47,24 @@ export function pickGame(gameId?: string) {
   write(GAME_KEY, gameId)
 }
 
+/** 예약을 받는 경기인지 */
+export const isBookable = ({ is_open, is_replay }: Game) => is_open ?? is_replay
+
 /**
  * 지금 고른 경기의 id. 고르지 않았거나 이미 지난 경기면, 예약을 받는 경기 가운데 가장 가까운 것이다.
- * 자리를 여는 경기는 재생 경기뿐이라(R-FC-05) 그 경기가 된다. 시연을 열기 전에는 빈 값이다.
+ * 재생 경기가 시작한 뒤에는 그 경기를 본다. 시연을 열기 전에는 빈 값이다.
  */
 export function useSelectedId(): string {
   const { data: demo } = useDemo()
   const { data: games } = useGames()
   const picked = useSyncExternalStore(subscribe, () => sessionStorage.getItem(GAME_KEY))
-  return games?.find(({ id }) => id === picked)?.id ?? demo?.replay_game.id ?? ''
+  const isBefore = demo && demo.scene !== 'in_game' && demo.scene !== 'next_day'
+  return (
+    games?.find(({ id }) => id === picked)?.id ??
+    (isBefore ? games?.find(isBookable)?.id : undefined) ??
+    demo?.replay_game.id ??
+    ''
+  )
 }
 
 export function useSelectedGame(): GameRef | undefined {

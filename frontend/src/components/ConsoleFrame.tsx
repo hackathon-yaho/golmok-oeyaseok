@@ -25,27 +25,29 @@ export function ConsoleFrame() {
         <div className="ml-auto shrink-0">{!isFramed && <ClockButton />}</div>
       </header>
       <div className="flex grow flex-col lg:flex-row">
-        <aside className="shrink-0 border-rule bg-white max-lg:border-b lg:w-60 lg:border-r">
-          <div className="lg:sticky lg:top-14 lg:p-4">
-            {shopId && <ShopPicker shopId={shopId} />}
-            <nav aria-label="관리 메뉴" className="max-lg:overflow-x-auto">
-              <ul className="flex max-lg:px-2 lg:flex-col lg:gap-1">
-                {tabs.map(({ to, label, Icon }) => (
-                  <li key={to}>
-                    <Link
-                      to={to}
-                      aria-current={to === current ? 'page' : undefined}
-                      className="flex min-h-11 items-center gap-2.5 px-3 font-medium whitespace-nowrap text-muted transition-colors hover:text-ink focus-visible:-outline-offset-3 aria-[current=page]:font-bold aria-[current=page]:text-ink max-lg:aria-[current=page]:shadow-[inset_0_-2px_var(--color-ink)] lg:rounded-lg lg:hover:bg-chalk lg:aria-[current=page]:bg-accent-soft lg:aria-[current=page]:text-accent-deep"
-                    >
-                      <Icon className="size-5 max-lg:hidden" />
-                      {label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          </div>
-        </aside>
+        {tabs.length > 0 && (
+          <aside className="shrink-0 border-rule bg-white max-lg:border-b lg:w-60 lg:border-r">
+            <div className="lg:sticky lg:top-14 lg:p-4">
+              {shopId && <ShopPicker shopId={shopId} />}
+              <nav aria-label="관리 메뉴" className="max-lg:overflow-x-auto">
+                <ul className="flex max-lg:px-2 lg:flex-col lg:gap-1">
+                  {tabs.map(({ to, label, Icon }) => (
+                    <li key={to}>
+                      <Link
+                        to={to}
+                        aria-current={to === current ? 'page' : undefined}
+                        className="flex min-h-11 items-center gap-2.5 px-3 font-medium whitespace-nowrap text-muted transition-colors hover:text-ink focus-visible:-outline-offset-3 aria-[current=page]:font-bold aria-[current=page]:text-ink max-lg:aria-[current=page]:shadow-[inset_0_-2px_var(--color-ink)] lg:rounded-lg lg:hover:bg-chalk lg:aria-[current=page]:bg-accent-soft lg:aria-[current=page]:text-accent-deep"
+                      >
+                        <Icon className="size-5 max-lg:hidden" />
+                        {label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </div>
+          </aside>
+        )}
         <main className="mx-auto w-full max-w-[80rem] min-w-0 px-4 pt-5 pb-16 lg:px-8 lg:pt-8">
           <Outlet />
         </main>

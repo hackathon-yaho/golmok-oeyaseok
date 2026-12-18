@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useCancelReservation, useDemo } from '../api/queries'
 import type { Reservation } from '../api/types'
 import { formatDate, formatDateTime, formatTime, formatUntil } from '../lib/format'
+import { qrUrl } from '../lib/qr'
 import { isLate } from '../lib/ticket'
 import { Dialog } from './Dialog'
 import { Matchup, TeamLogo } from './Matchup'
@@ -73,9 +74,17 @@ export function TicketDialog({ ticket, toast, onClose }: Props) {
           <p className="py-6 text-lg font-bold">입장했어요</p>
         ) : (
           <div className="py-5">
-            <span className="inline-block rounded-xl bg-white p-2.5">
-              <QRCodeSVG value={ticket.qr_value} size={112} fgColor="#1a1a1a" title="입장 QR" />
-            </span>
+            <a
+              href={qrUrl({ shopId: shop.id, value: ticket.qr_value })}
+              className="inline-block rounded-xl bg-white p-3"
+            >
+              <QRCodeSVG
+                value={qrUrl({ shopId: shop.id, value: ticket.qr_value })}
+                size={148}
+                fgColor="#1a1a1a"
+                title="입장 QR"
+              />
+            </a>
             <p className="mt-1.5 text-[0.9375rem]">
               가게에 보여 주세요 <strong>{code}</strong>
             </p>

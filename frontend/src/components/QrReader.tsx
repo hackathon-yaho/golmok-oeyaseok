@@ -14,6 +14,8 @@ export default function QrReader({ onRead, onError }: Props) {
   return (
     <Scanner
       formats={['qr_code']}
+      constraints={{ facingMode: { ideal: 'environment' } }}
+      sound={false}
       onScan={(codes) => {
         if (codes.length > 0) onRead(codes[0].rawValue)
       }}

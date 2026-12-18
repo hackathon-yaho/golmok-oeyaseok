@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { useReservations, useTalks } from '../api/queries'
 import type { TalkRoom } from '../api/types'
 import { ChevronIcon } from '../components/icons'
+import { LiveCard } from '../components/LiveNow'
 import { Matchup, TeamLogos } from '../components/Matchup'
 import { Pending } from '../components/Notice'
 import { Scoreboard } from '../components/Scoreboard'
@@ -26,6 +27,7 @@ export function TalksPage() {
   return (
     <>
       <MainRoom room={main} isMine={Boolean(isMine)} />
+      <LiveCard />
       {others.length > 0 && (
         <>
           <h2 className="mt-6 mb-2 px-1 text-[0.9375rem] font-semibold text-soft">다른 경기</h2>

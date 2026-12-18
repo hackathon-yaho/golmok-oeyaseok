@@ -47,6 +47,7 @@ export function PlanDialog({ board, onClose }: { board: ShopBoard; onClose: () =
         onChange={setParty}
         className="mt-5"
       />
+      <p className="mt-2 text-center text-sm text-muted">{range.max}명이 넘으면 가게로 전화해 주세요.</p>
       {arriveBy && (
         <p className="mt-4 rounded-xl bg-accent-soft px-4 py-3 text-center text-[0.9375rem] text-soft">
           <strong className="block text-lg text-accent-deep">{formatDateTime(arriveBy)}까지 와 주세요</strong>

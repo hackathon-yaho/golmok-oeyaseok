@@ -1,5 +1,5 @@
-import { lazy, Suspense, useId, useState, type FormEvent } from 'react'
-import { useParams } from 'react-router'
+import { useId, useState, type FormEvent } from 'react'
+import { Link, useParams } from 'react-router'
 import {
   useCancelGuest,
   useCheckIn,
@@ -7,6 +7,7 @@ import {
   useToday,
 } from '../api/queries'
 import type { ReservationGuest } from '../api/types'
+import { CodeEntry } from '../components/CheckIn'
 import { Dialog } from '../components/Dialog'
 import { CameraIcon } from '../components/icons'
 import { GameTitle } from '../components/GameTitle'
@@ -19,9 +20,8 @@ import {
   Tag,
 } from '../components/ui'
 import { formatTime, formatWon } from '../lib/format'
+import { buttonClass } from '../lib/button'
 import { GUEST_STATUS } from '../lib/guest'
-
-const QrReader = lazy(() => import('../components/QrReader'))
 
 /** 손님은 번호표로 부른다. */
 function guestName({ number }: ReservationGuest): string {
@@ -38,9 +38,9 @@ export function OwnerTodayPage() {
   if (!game || guests.length === 0) {
     return (
       <>
-        <PageTitle>오늘 손님</PageTitle>
+        <PageTitle>손님</PageTitle>
         <div className="card">
-          <Notice>{game ? '오늘 예약이 없어요.' : '오늘은 경기가 없어요.'}</Notice>
+          <Notice>{game ? '예약한 손님이 없어요.' : '오늘은 경기가 없어요.'}</Notice>
         </div>
       </>
     )
@@ -49,7 +49,7 @@ export function OwnerTodayPage() {
   const waiting = guests.filter(({ status }) => status === 'reserved').length
   return (
     <>
-      <GameTitle title="오늘 손님" game={game} />
+      <GameTitle title="손님" game={game} />
       <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[1.4fr_1fr] lg:gap-4">
         <Panel title={`예약 ${guests.length}팀`} aside={waiting > 0 ? `${waiting}팀이 아직 안 왔어요` : '모두 확인했어요'}>
           <ul>
@@ -58,7 +58,11 @@ export function OwnerTodayPage() {
             ))}
           </ul>
         </Panel>
-        <Panel title="예약 코드로 확인" className="max-lg:order-first lg:sticky lg:top-22">
+        <Panel title="입장 확인" className="max-lg:order-first lg:sticky lg:top-22">
+          <Link to={`/owner/${shopId}/scan`} className={buttonClass('primary', 'mb-3 w-full')}>
+            <CameraIcon className="size-5" />
+            QR 읽기
+          </Link>
           <CodeEntry shopId={shopId} />
         </Panel>
       </div>
@@ -193,81 +197,5 @@ function CancelDialog({ shopId, guest, onClose }: GuestProps & { onClose: () => 
         </Button>
       </div>
     </Dialog>
-  )
-}
-
-/** 코드를 넣거나 QR을 읽어 확인한다. 카메라를 쓸 수 없어도 코드와 목록으로 된다. */
-function CodeEntry({ shopId }: { shopId: string }) {
-  const checkIn = useCheckIn(shopId)
-  const codeId = useId()
-  const [code, setCode] = useState('')
-  const [camera, setCamera] = useState<'closed' | 'open' | 'failed'>('closed')
-
-  function confirm(value: string) {
-    checkIn.mutate({ code: value.trim() }, { onSuccess: () => setCode('') })
-  }
-
-  return (
-    <section>
-      <label htmlFor={codeId} className="sr-only">
-        예약 코드
-      </label>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault()
-          confirm(code)
-        }}
-        className="flex gap-2"
-      >
-        <input
-          id={codeId}
-          required
-          autoComplete="off"
-          autoCapitalize="characters"
-          placeholder="예약 코드"
-          value={code}
-          onChange={(event) => setCode(event.target.value)}
-          className="field flex-1 text-xl font-bold tracking-[0.08em] uppercase"
-        />
-        <Button type="submit" tone="sub" disabled={checkIn.isPending} className="shrink-0">
-          확인
-        </Button>
-      </form>
-      {camera !== 'open' && (
-        <Button onClick={() => setCamera('open')} className="mt-2 w-full">
-          <CameraIcon className="size-5" />
-          QR 읽기
-        </Button>
-      )}
-      {camera === 'open' && (
-        <div className="mt-3">
-          <div className="overflow-hidden rounded-xl">
-            <Suspense fallback={<Notice>카메라를 여는 중</Notice>}>
-              <QrReader
-                onRead={(value) => {
-                  setCamera('closed')
-                  confirm(value)
-                }}
-                onError={() => setCamera('failed')}
-              />
-            </Suspense>
-          </div>
-          <Button tone="sub" onClick={() => setCamera('closed')} className="mt-2 w-full">
-            카메라 닫기
-          </Button>
-        </div>
-      )}
-      {camera === 'failed' && (
-        <p role="alert" className="mt-2.5 text-[0.9375rem] text-soft">
-          카메라를 쓸 수 없어요. 코드를 넣거나 목록에서 확인해 주세요.
-        </p>
-      )}
-      {checkIn.data && (
-        <p role="status" className="mt-2.5 font-semibold">
-          {guestName(checkIn.data)}을 확인했어요.
-        </p>
-      )}
-      <ErrorText error={checkIn.error} />
-    </section>
   )
 }

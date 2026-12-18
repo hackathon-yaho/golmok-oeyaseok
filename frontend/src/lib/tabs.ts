@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import {
   CalendarIcon,
+  CameraIcon,
   ChatIcon,
   FlowIcon,
   GuestsIcon,
@@ -34,6 +35,7 @@ function ownerTabs(shopId: string): Tab[] {
   return [
     { to: base, label: '한눈에 보기', Icon: HomeIcon },
     { to: `${base}/seats`, label: '자리', Icon: SeatIcon },
+    { to: `${base}/scan`, label: 'QR 입장', Icon: CameraIcon },
     { to: `${base}/today`, label: '손님', Icon: GuestsIcon },
     { to: `${base}/report`, label: '리포트', Icon: ReportIcon },
   ]
@@ -71,6 +73,7 @@ interface Place {
 /** 지금 주소가 어느 역할의 화면인지, 그 안의 탭과 제목 */
 export function placeOf(pathname: string): Place {
   const [, role, second, third] = pathname.split('/')
+  if (role === 'qr') return { tabs: [], current: pathname, title: '사장님' }
   if (role === 'city') return { tabs: CITY, current: pathname, title: '서울시' }
   if (role === 'owner') {
     return {

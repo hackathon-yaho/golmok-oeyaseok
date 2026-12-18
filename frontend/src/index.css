@@ -223,6 +223,40 @@
   background: #8a8a8a;
 }
 
+/* 서울시 화면의 예매율 */
+.map-rate {
+  position: relative;
+  display: block;
+  padding: 0 0.5rem;
+  border: 2px solid white;
+  border-radius: 9999px;
+  background: #cfe8dc;
+  color: var(--color-accent-deep);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+}
+
+.map-rate-high {
+  background: var(--color-accent);
+  color: white;
+}
+
+.map-rate-full {
+  background: var(--color-ink);
+  color: white;
+}
+
+.map-rate:hover {
+  z-index: 1;
+}
+
+.map-rate:hover .map-name {
+  display: block;
+}
+
 /* 동그라미 오른쪽 위에 늘 붙는 글 */
 .map-tag {
   position: absolute;

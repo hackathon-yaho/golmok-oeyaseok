@@ -13,10 +13,12 @@ import { OwnerHomePage } from './pages/OwnerHomePage'
 import { OwnerLayout } from './pages/OwnerLayout'
 import { OwnerPage } from './pages/OwnerPage'
 import { OwnerReportPage } from './pages/OwnerReportPage'
+import { OwnerScanPage } from './pages/OwnerScanPage'
 import { OwnerSeatsPage } from './pages/OwnerSeatsPage'
 import { OwnerTodayPage } from './pages/OwnerTodayPage'
 import { PostPage } from './pages/PostPage'
 import { PostsPage, WritePage } from './pages/PostsPage'
+import { QrPage } from './pages/QrPage'
 import { TalkPage } from './pages/TalkPage'
 import { TalksPage } from './pages/TalksPage'
 
@@ -61,10 +63,12 @@ export const routes: RouteObject[] = [
             children: [
               { index: true, element: <OwnerHomePage /> },
               { path: 'seats', element: <OwnerSeatsPage /> },
+              { path: 'scan', element: <OwnerScanPage /> },
               { path: 'today', element: <OwnerTodayPage /> },
               { path: 'report', element: <OwnerReportPage /> },
             ],
           },
+          { path: '/qr/:token', element: <QrPage /> },
           { path: '/city', element: <CityPage /> },
           { path: '/city/shops', element: <CityShopsPage /> },
           { path: '/city/flow', element: <FlowPage /> },

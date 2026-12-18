@@ -30,6 +30,8 @@ export interface GameRef {
 
 export interface Game extends GameRef {
   is_replay: boolean
+  /** 지금 예약을 받는지. 서버에 아직 없으면 재생 경기만 받는 것으로 본다(#22) */
+  is_open?: boolean
   forecast: Forecast | null
 }
 
