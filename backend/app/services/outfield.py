@@ -77,6 +77,11 @@ def save_offer(visit: Visit, shop: Shop, game: Game, seats: dict[int, int]) -> N
         raise Refusal("이미 예약된 좌석보다 적게 줄일 수 없습니다.")
     if sum(size * count for size, count in seats.items()) > shop.max_people:
         raise Refusal("가게에 앉을 수 있는 인원보다 많습니다.")
+    # 경기 중에 줄여 착석률을 높이지 못하게, 리포트는 시작할 때의 값을 쓴다.
+    if visit.now >= game.start_at:
+        visit.state.offers_at_start.setdefault(shop.id, dict(visit.state.offers.get(shop.id, {})))
+    else:
+        visit.state.offers_at_start.pop(shop.id, None)
     visit.state.offers[shop.id] = seats
 
 

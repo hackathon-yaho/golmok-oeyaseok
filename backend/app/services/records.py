@@ -79,6 +79,8 @@ class DemoState(BaseModel):
     vacancy: dict[str, int] = {}  # 남은 빈자리(명)
     reservations: list[Reservation] = []
     assignments: list[Assignment] = []
+    offers_at_start: dict[str, dict[int, int]] = {}  # 경기가 시작할 때 내놓은 좌석. 리포트가 쓴다
+    mails: dict[str, str] = {}  # 넣은 곳(가게 id, 서울시는 city) → 메일 주소
 
 
 def reservation_status(record: Reservation, game: Game, now: datetime) -> ReservationStatus:
