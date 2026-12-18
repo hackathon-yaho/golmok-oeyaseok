@@ -15,7 +15,12 @@ from app.services.clock import scene_time
 @pytest.fixture
 def app(tmp_path) -> FastAPI:
     return create_app(
-        Settings(database_path=tmp_path / "test.db", frontend_dist=tmp_path / "no-dist")
+        # .env를 읽지 않는다. 읽으면 테스트가 진짜 메일을 보내고 바깥 API를 부른다.
+        Settings(
+            _env_file=None,
+            database_path=tmp_path / "test.db",
+            frontend_dist=tmp_path / "no-dist",
+        )
     )
 
 

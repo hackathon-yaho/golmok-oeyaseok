@@ -97,7 +97,11 @@ def test_한_시연에_동시에_백_번_써도_하나도_사라지지_않는다
 
 def test_서버의_기록이_지워져도_같은_쿠키로_이어_간다(client, tmp_path):
     restarted = create_app(
-        Settings(database_path=tmp_path / "other.db", frontend_dist=tmp_path / "no-dist")
+        Settings(
+            _env_file=None,
+            database_path=tmp_path / "other.db",
+            frontend_dist=tmp_path / "no-dist",
+        )
     )
     with TestClient(restarted, cookies=dict(client.cookies)) as same_visitor:
         assert same_visitor.get("/api/games").status_code == 200
