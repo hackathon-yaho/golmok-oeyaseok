@@ -80,7 +80,7 @@ export function TicketDialog({ ticket, toast, onClose }: Props) {
             >
               <QRCodeSVG
                 value={qrUrl({ shopId: shop.id, value: ticket.qr_value })}
-                size={148}
+                size={168}
                 fgColor="#1a1a1a"
                 title="입장 QR"
               />

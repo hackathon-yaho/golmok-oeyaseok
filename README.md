@@ -176,7 +176,6 @@ Render의 무료 웹 서비스 하나로도 화면과 서버를 함께 내보낼
 | 경기 종료 시각 | KBO 자료에 없어 시작 시각 + 2026년 평균 경기시간(연장 포함 3시간 9분)으로 채운다(U-08) | `ai/src/golmok_ai/build.py` |
 | 예보 문장 | 코드가 만든 틀 문장. 언어 모델로 다듬지 않았다(U-05) | `ai/src/golmok_ai/sentences.py` |
 | 오픈톡 방 목록과 응원 | 서버에 아직 없다. 다른 구장의 경기와 대화, 접속 중인 사람, 다른 사람의 응원 수는 지어낸 것이다. 내 응원은 그 탭에만 남는다. 재생 경기의 이닝별 점수와 채팅은 서버의 것이다. 서버에 `/api/talks`나 `/api/cheers`가 생기면 그것을 쓴다 | `frontend/src/mocks/community.ts`, `community-samples.ts` |
-| 입장 확인의 때와 열린 경기 | 화면은 예약하자마자 QR로 입장을 확인하고 일주일 안의 경기를 모두 여는 것으로 맞춰 두었다. 서버는 아직 경기 30분 전부터만 확인하고 재생 경기만 연다(#22). 서버가 바뀌면 화면은 고치지 않아도 된다 | `frontend/src/lib/selected.ts`, `backend/app/services/guests.py` |
 | 가짜 서버와 데모 화면 | 화면 확인용. 서버에 연결되지 않거나, 시연을 열지 못하거나, API가 모자라면 배포본에서도 이것으로 움직인다. 규칙과 금액을 흉내 내고 좌석 수와 기록은 지어냈다. 서버에 API가 모두 생기면 지운다 | `frontend/src/mocks/`, `frontend/src/main.tsx` |
 | 구단 이름 | 경기 자료가 샘플이라 `홈A`, `원정1`을 구단 이름으로 바꿔 보인다. 실제 자료가 오면 저절로 쉰다 | `frontend/src/lib/teams.ts` |
 | 팀 로고 | 공개된 구단 로고 그림을 팀 이름으로 잇는다. 모르는 이름이면 첫 글자를 보인다. 팀별 색은 쓰지 않는다 | `frontend/src/lib/teams.ts`, `frontend/public/logo/` |

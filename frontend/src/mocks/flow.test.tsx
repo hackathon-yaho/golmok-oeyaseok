@@ -160,7 +160,8 @@ test('예약하자마자 QR로 입장을 확인하면 그 자리가 찬다', asy
 
   // 사장님 화면의 QR 입장은 들어가면 바로 카메라를 켠다.
   await router.navigate('/owner/shop-2/scan')
-  await screen.findByRole('heading', { name: '손님의 QR을 비춰 주세요' })
+  await screen.findByRole('heading', { name: 'QR 입장' })
+  await screen.findByRole('heading', { name: '예약 코드로 확인' })
 })
 
 test('내 예약이 가게 목록보다 늦게 와도 번호 화면이 뜬다', async () => {
@@ -238,10 +239,11 @@ test('고른 경기가 예약과 오픈톡에 함께 쓰이고, 경기를 바꾸
   await plan('5명')
   await screen.findByRole('button', { name: `${SHOP} 자세히 보기` })
   await tap(/^경기 고르기/)
-  // 예약을 받는 경기가 먼저 나온다.
-  const [opened, others] = within(await screen.findByRole('dialog')).getAllByRole('list')
-  within(opened).getByRole('button', { pressed: true })
-  fireEvent.click(within(others).getAllByRole('button')[0])
+  // 골라 둔 재생 경기가 맨 앞이고 예약을 받는다.
+  const games = within(within(await screen.findByRole('dialog')).getAllByRole('list')[0]).getAllByRole('button')
+  expect(games[0].getAttribute('aria-pressed')).toBe('true')
+  within(games[0]).getByText('예약 중')
+  fireEvent.click(games[1])
   await screen.findByText('이 경기는 아직 골목 자리를 열지 않았어요')
   const picked = screen.getByRole('button', { name: /^경기 고르기/ }).getAttribute('aria-label')!
 
@@ -253,7 +255,7 @@ test('고른 경기가 예약과 오픈톡에 함께 쓰이고, 경기를 바꾸
 
   await router.navigate('/fan')
   await tap(/^경기 고르기/)
-  fireEvent.click(within((await screen.findAllByRole('list')).at(-2)!.closest('dialog')!).getAllByRole('button', { name: /예약 중/ })[0])
+  fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /예약 중/ }))
   const again = within(await screen.findByRole('dialog', PLAN))
   // 앞에서 고른 인원과 팀은 남아 있다.
   expect(again.getByRole('radio', { name: '5명' })).toHaveProperty('checked', true)

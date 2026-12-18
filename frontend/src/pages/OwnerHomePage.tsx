@@ -4,6 +4,7 @@ import type { ReservationGuest } from '../api/types'
 import { Audience } from '../components/Audience'
 import { FloorPlan } from '../components/FloorPlan'
 import { GameTitle } from '../components/GameTitle'
+import { CameraIcon } from '../components/icons'
 import { Pending } from '../components/Notice'
 import { Panel, Tile, Tiles } from '../components/Panel'
 import { Tag } from '../components/ui'
@@ -99,6 +100,14 @@ export function OwnerHomePage() {
           )}
         </Panel>
       </div>
+
+      <Link
+        to={`${base}/scan`}
+        className={buttonClass('primary', 'fixed right-4 bottom-5 z-10 rounded-full! shadow-lg lg:hidden')}
+      >
+        <CameraIcon className="size-5" />
+        QR 읽기
+      </Link>
 
       <div className="mt-3 lg:mt-4">
         <Audience wantedOf={(id) => forecasts?.find((game) => game.id === id)?.forecast.shop_recommended_seats} />

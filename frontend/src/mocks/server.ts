@@ -159,6 +159,7 @@ function listGames() {
     .map((game) => ({
       ...gameRef(game),
       is_replay: game.id === replay.id,
+      is_open: game.id === replay.id && sceneTime() < start,
       forecast: releasedForecast(game),
     }))
 }

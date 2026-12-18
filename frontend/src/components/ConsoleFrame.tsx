@@ -8,7 +8,7 @@ import { BackIcon, DownIcon } from './icons'
 /** 사장님과 서울시의 관리 화면. 화면을 가득 쓰고, 좁은 폭에서는 왼쪽 메뉴가 위로 올라온다. */
 export function ConsoleFrame() {
   const { pathname } = useLocation()
-  const { tabs, current, title, shopId } = placeOf(pathname)
+  const { tabs, current, title, shopId, isScanning } = placeOf(pathname)
 
   return (
     <div className="flex min-h-dvh flex-col bg-ground text-base">
@@ -28,7 +28,11 @@ export function ConsoleFrame() {
         {tabs.length > 0 && (
           <aside className="shrink-0 border-rule bg-white max-lg:border-b lg:w-60 lg:border-r">
             <div className="lg:sticky lg:top-14 lg:p-4">
-              {shopId && <ShopPicker shopId={shopId} />}
+              {shopId && (
+                <div className={isScanning ? 'max-lg:hidden' : ''}>
+                  <ShopPicker shopId={shopId} />
+                </div>
+              )}
               <nav aria-label="관리 메뉴" className="max-lg:overflow-x-auto">
                 <ul className="flex max-lg:px-2 lg:flex-col lg:gap-1">
                   {tabs.map(({ to, label, Icon }) => (

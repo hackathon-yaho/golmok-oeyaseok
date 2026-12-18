@@ -68,6 +68,8 @@ interface Place {
   hasComposer?: boolean
   /** 쓰는 일만 하도록 아래 메뉴를 감추는 화면 */
   isWriting?: boolean
+  /** 카메라가 먼저인 화면 */
+  isScanning?: boolean
 }
 
 /** 지금 주소가 어느 역할의 화면인지, 그 안의 탭과 제목 */
@@ -81,6 +83,7 @@ export function placeOf(pathname: string): Place {
       current: pathname,
       title: '사장님',
       shopId: second,
+      isScanning: third === 'scan',
     }
   }
   if (role === 'community') return communityPlace(second, third)

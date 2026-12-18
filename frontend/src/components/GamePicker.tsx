@@ -3,7 +3,7 @@ import { useDemo, useGames } from '../api/queries'
 import type { Game } from '../api/types'
 import { formatDay, formatDateTime } from '../lib/format'
 import { isStarted } from '../lib/seats'
-import { isBookable, pickGame, useSelectedGame } from '../lib/selected'
+import { pickGame, useSelectedGame } from '../lib/selected'
 import { Scenes } from './DemoPanel'
 import { Dialog } from './Dialog'
 import { DownIcon } from './icons'
@@ -64,58 +64,50 @@ interface GamesProps {
   onPick: (gameId: string) => void
 }
 
-/** 처음에 보이는 다른 경기의 수. 아래의 시간 옮기기가 밀려나지 않게 나머지는 접는다. */
-const FOLDED = 3
+/** 처음에 보이는 경기의 수. 아래의 시간 옮기기가 밀려나지 않게 나머지는 접는다. */
+const FOLDED = 4
 
-/** 예약을 받는 경기를 먼저, 나머지는 날짜 순서로 보인다. */
+/** 예약을 받는 경기를 먼저 보인다. 그 가운데 처음에 골라 두는 재생 경기가 맨 앞이고, 나머지는 가까운 날부터다. */
 function Games({ selectedId, onPick }: GamesProps) {
   const games = useGames()
   const [isOpen, setIsOpen] = useState(false)
   if (!games.data) return <Pending {...games} />
   if (games.data.length === 0) return <p className="py-4 text-muted">앞으로 2주 안에 경기가 없어요.</p>
-  const others = games.data.filter((game) => !isBookable(game))
+  const opened = games.data
+    .filter(({ is_open }) => is_open)
+    .toSorted((a, b) => Number(b.is_replay) - Number(a.is_replay))
+  const sorted = [...opened, ...games.data.filter(({ is_open }) => !is_open)]
   // 접힌 경기를 골라 두었으면 펼쳐 둔다.
-  const isAll = isOpen || others.slice(FOLDED).some(({ id }) => id === selectedId)
-  const groups = [
-    { name: '골목 자리가 열린 경기', list: games.data.filter(isBookable) },
-    { name: '다른 경기', list: isAll ? others : others.slice(0, FOLDED) },
-  ]
+  const isAll = isOpen || sorted.slice(FOLDED).some(({ id }) => id === selectedId)
+  const shown = isAll ? sorted : sorted.slice(0, FOLDED)
   return (
     <>
-      {groups.map(
-        ({ name, list }) =>
-          list.length > 0 && (
-            <section key={name} className="mt-3 first-of-type:mt-0">
-              <h3 className="text-[0.9375rem] font-semibold text-soft">{name}</h3>
-              <ul className="-mx-3 mt-1">
-                {list.map((game) => (
-                  <li key={game.id}>
-                    <button
-                      type="button"
-                      aria-pressed={game.id === selectedId}
-                      onClick={() => onPick(game.id)}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-chalk aria-pressed:bg-accent-soft"
-                    >
-                      <TeamLogos game={game} />
-                      <span className="min-w-0 flex-1">
-                        <Matchup isMarked game={game} className="block font-semibold" />
-                        <span className="block text-[0.9375rem] text-muted">{formatDateTime(game.start_at)}</span>
-                      </span>
-                      <Outlook game={game} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ),
-      )}
-      {!isAll && others.length > FOLDED && (
+      <ul className="-mx-3">
+        {shown.map((game) => (
+          <li key={game.id}>
+            <button
+              type="button"
+              aria-pressed={game.id === selectedId}
+              onClick={() => onPick(game.id)}
+              className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-chalk aria-pressed:bg-accent-soft"
+            >
+              <TeamLogos game={game} />
+              <span className="min-w-0 flex-1">
+                <Matchup isMarked game={game} className="block font-semibold" />
+                <span className="block text-[0.9375rem] text-muted">{formatDateTime(game.start_at)}</span>
+              </span>
+              <Outlook game={game} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {!isAll && sorted.length > FOLDED && (
         <button
           type="button"
           onClick={() => setIsOpen(true)}
           className="mt-1 min-h-11 w-full rounded-xl text-[0.9375rem] font-semibold text-soft hover:bg-chalk"
         >
-          경기 {others.length - FOLDED}개 더 보기
+          경기 {sorted.length - FOLDED}개 더 보기
         </button>
       )}
     </>
@@ -126,7 +118,7 @@ function Games({ selectedId, onPick }: GamesProps) {
 function Outlook({ game }: { game: Game }) {
   const { data: demo } = useDemo()
   if (demo && isStarted(game, demo.now)) return <span className="shrink-0 text-[0.9375rem] text-muted">경기 중</span>
-  if (isBookable(game)) return <strong className="shrink-0 text-[0.9375rem] text-accent">예약 중</strong>
+  if (game.is_open) return <strong className="shrink-0 text-[0.9375rem] text-accent">예약 중</strong>
   if (!game.forecast) return null
   return (
     <span className="shrink-0 text-[0.9375rem] text-muted">{game.forecast.is_overflow ? '매진 예상' : '표 여유'}</span>
