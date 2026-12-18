@@ -9,17 +9,29 @@ import { Layout } from './Layout'
 
 const NOW: Partial<Record<Scene, string>> = {
   week_before: '2026-03-27T18:30:00+09:00',
-  eighth_inning: '2026-04-03T20:50:00+09:00',
+  in_game: '2026-04-03T20:30:00+09:00',
 }
 
-/** 시연을 연 뒤에만 경기를 주는 가짜 서버. 부른 순서를 남긴다. */
+const BOARD = '/api/games/1/shops'
+
+/** 시연을 연 뒤에만 가게를 주는 가짜 서버. 부른 순서를 남긴다. */
 function stubServer() {
   const calls: string[] = []
   let scene: Scene | undefined
   vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
     calls.push(`${init.method} ${path}`)
     if (path === '/api/congestion') return Response.json({ detail: '없음' }, { status: 503 })
-    if (path === '/api/games') return Response.json([], { status: scene ? 200 : 401 })
+    if (path === '/api/reservations') {
+      const penalty = { no_show_count: 0, suspended_until: null }
+      return Response.json({ reservations: [], penalty })
+    }
+    if (path === BOARD) {
+      const game = { id: '1', home: '홈A', away: '원정1', start_at: '2026-04-03T18:30:00+09:00' }
+      return Response.json(
+        { game, is_accepting: false, is_reserved: false, shops: [] },
+        { status: scene ? 200 : 401 },
+      )
+    }
     if (init.body) scene = (JSON.parse(init.body as string) as { scene: Scene }).scene
     scene ??= 'week_before'
     const replayGame = { id: '1', home: '홈A', away: '원정1' }
@@ -58,25 +70,25 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-test('시연을 먼저 연 다음 경기를 부른다', async () => {
+test('시연을 먼저 연 다음 가게를 부른다', async () => {
   const calls = stubServer()
   renderFanPage()
 
-  await screen.findByText('앞으로 2주 안에 경기가 없어요.')
+  await screen.findByText('지금은 예약을 받지 않아요')
   expect(calls[0]).toBe('GET /api/demo')
-  expect(calls).toContain('GET /api/games')
+  expect(calls).toContain(`GET ${BOARD}`)
 })
 
-test('장면을 옮기면 시계가 바뀌고 경기를 다시 부른다', async () => {
+test('장면을 옮기면 시계가 바뀌고 가게를 다시 부른다', async () => {
   const calls = stubServer()
   renderFanPage()
-  await screen.findByText('앞으로 2주 안에 경기가 없어요.')
+  await screen.findByText('지금은 예약을 받지 않아요')
 
   fireEvent.click(screen.getByRole('button', { name: '시간 옮기기' }))
-  fireEvent.click(screen.getByRole('button', { name: /^8회/ }))
+  fireEvent.click(screen.getByRole('button', { name: /^경기 진행 중/ }))
 
-  await screen.findByText(/4월 3일.*20:50/)
-  await vi.waitFor(() => expect(calls.filter((call) => call === 'GET /api/games')).toHaveLength(2))
+  await vi.waitFor(() => expect(calls.filter((call) => call === `GET ${BOARD}`)).toHaveLength(2))
   fireEvent.click(screen.getByRole('button', { name: '시간 옮기기' }))
-  expect(screen.getByRole('button', { name: /^8회/ }).getAttribute('aria-pressed')).toBe('true')
+  await screen.findByText(/4월 3일.*20:30/)
+  expect(screen.getByRole('button', { name: /^경기 진행 중/ }).getAttribute('aria-pressed')).toBe('true')
 })

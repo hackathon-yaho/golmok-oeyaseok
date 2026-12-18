@@ -26,13 +26,6 @@ export const CalendarIcon = icon(
   </>,
 )
 
-export const TicketIcon = icon(
-  <>
-    <path d="M3.5 7h17v3.5a1.8 1.8 0 0 0 0 3.5v3h-17v-3a1.8 1.8 0 0 0 0-3.5z" />
-    <path d="M14.5 7v2M14.5 11.2v1.8M14.5 15.2v2" />
-  </>,
-)
-
 export const SeatIcon = icon(
   <>
     <path d="M7 4v9h10V4" />
@@ -76,3 +69,17 @@ export const HomeIcon = icon(<path d="M4 11l8-7 8 7v8.5a.5.5 0 0 1-.5.5H15v-6H9v
 export const BackIcon = icon(<path d="M15 5l-7 7 7 7" />)
 export const DownIcon = icon(<path d="M6 9l6 6 6-6" />)
 export const ChevronIcon = icon(<path d="M9 5l7 7-7 7" />)
+export const ChatIcon = icon(
+  <>
+    <path d="M20 15.5a2 2 0 0 1-2 2H9.5L5 21v-3.5a2 2 0 0 1-1.5-2V6a2 2 0 0 1 2-2H18a2 2 0 0 1 2 2z" />
+    <path d="M8 9h8M8 13h5" />
+  </>,
+)
+export const CommentIcon = icon(
+  <path d="M20 15.500a2 2 0 0 1-2 2H9.500L5 21v-3.500a2 2 0 0 1-1.5-2V6a2 2 0 0 1 2-2H18a2 2 0 0 1 2 2z" />,
+)
+export const HeartIcon = icon(
+  <path d="M12 20S4 15 4 9.300A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.300C20 15 12 20 12 20z" />,
+)
+export const PencilIcon = icon(<path d="M4 20l1-4.500L16 4.5 19.5 8 8.5 19z" />)
+export const SendIcon = icon(<path d="M12 19V5M6 11l6-6 6 6" />)

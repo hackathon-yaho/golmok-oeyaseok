@@ -4,11 +4,9 @@ import {
   useCancelGuest,
   useCheckIn,
   usePay,
-  useSetVacancy,
   useToday,
-  type GuestKind,
 } from '../api/queries'
-import type { AssignmentGuest, ReservationGuest, Today } from '../api/types'
+import type { ReservationGuest } from '../api/types'
 import { Dialog } from '../components/Dialog'
 import { CameraIcon } from '../components/icons'
 import { Matchup } from '../components/Matchup'
@@ -16,41 +14,34 @@ import { Notice, Pending } from '../components/Notice'
 import {
   Band,
   Button,
-  Choice,
   ErrorText,
   PageTitle,
-  SectionTitle,
-  Stepper,
   Tag,
 } from '../components/ui'
 import { formatDateTime, formatWon } from '../lib/format'
 
 const QrReader = lazy(() => import('../components/QrReader'))
 
-type AnyGuest = ReservationGuest | AssignmentGuest
-
-const STATUS: Record<AnyGuest['status'], string> = {
+const STATUS: Record<ReservationGuest['status'], string> = {
   reserved: '예약됨',
-  assigned: '오는 중',
   seated: '앉음',
   paid: '결제함',
   canceled: '취소함',
   no_show: '오지 않음',
-  released: '자리 풀림',
 }
 
-function guestName(guest: AnyGuest): string {
-  return 'nickname' in guest ? `${guest.nickname} 님` : guest.code
+/** 손님은 번호표로 부른다. */
+function guestName({ number }: ReservationGuest): string {
+  return `${number}번 손님`
 }
 
 /** S-10 오늘 손님 */
 export function OwnerTodayPage() {
   const { shopId = '' } = useParams()
   const today = useToday(shopId)
-  const [kind, setKind] = useState<GuestKind>('reservations')
   if (!today.data) return <Pending {...today} />
 
-  const { game, reservations, assignments } = today.data
+  const { game, reservations: guests } = today.data
   if (!game) {
     return (
       <>
@@ -60,7 +51,6 @@ export function OwnerTodayPage() {
     )
   }
 
-  const guests: AnyGuest[] = kind === 'reservations' ? reservations : assignments
   return (
     <>
       <PageTitle
@@ -72,53 +62,37 @@ export function OwnerTodayPage() {
       >
         오늘 손님
       </PageTitle>
-      <Choice
-        isTab
-        legend="손님 목록"
-        name="guest-kind"
-        options={[
-          { value: 'reservations', label: `예약 손님 ${reservations.length}` },
-          { value: 'assignments', label: `바로 온 손님 ${assignments.length}` },
-        ]}
-        value={kind}
-        onChange={setKind}
-      />
       {guests.length === 0 ? (
-        <Notice>
-          {kind === 'reservations' ? '오늘 예약이 없어요.' : '아직 바로 온 손님이 없어요.'}
-        </Notice>
+        <Notice>오늘 예약이 없어요.</Notice>
       ) : (
         <ul>
           {guests.map((guest) => (
-            <GuestRow key={guest.id} shopId={shopId} kind={kind} guest={guest} />
+            <GuestRow key={guest.id} shopId={shopId} guest={guest} />
           ))}
         </ul>
       )}
       <Band />
-      <CodeEntry key={kind} shopId={shopId} kind={kind} />
-      <Band />
-      <Vacancy shopId={shopId} gameId={game.id} today={today.data} />
+      <CodeEntry shopId={shopId} />
     </>
   )
 }
 
-interface GuestProps<G extends AnyGuest = AnyGuest> {
+interface GuestProps {
   shopId: string
-  kind: GuestKind
-  guest: G
+  guest: ReservationGuest
 }
 
-function GuestRow({ shopId, kind, guest }: GuestProps) {
-  const checkIn = useCheckIn(shopId, kind)
+function GuestRow({ shopId, guest }: GuestProps) {
+  const checkIn = useCheckIn(shopId)
   const [dialog, setDialog] = useState<'pay' | 'cancel'>()
-  const isWaiting = guest.status === 'reserved' || guest.status === 'assigned'
+  const isWaiting = guest.status === 'reserved'
 
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 border-rule py-3.5 not-first:border-t">
       <div>
         <p className="truncate font-semibold">{guestName(guest)}</p>
         <p className="text-[0.9375rem] text-muted">
-          {guest.party_size}명{'nickname' in guest && `, ${guest.seat_size}인석, ${guest.code}`}
+          {guest.seat_size}인석, {guest.code}
         </p>
       </div>
       <Tag isStrong={isWaiting}>{STATUS[guest.status]}</Tag>
@@ -135,12 +109,12 @@ function GuestRow({ shopId, kind, guest }: GuestProps) {
             onClick={() => checkIn.mutate({ id: guest.id })}
             className="flex-1"
           >
-            {kind === 'reservations' ? '입장 확인' : '도착 확인'}
+            입장 확인
           </Button>
         )}
         {guest.can_pay && (
           <Button tone="small" onClick={() => setDialog('pay')} className="flex-1">
-            음식값 넣기
+            {guest.food_amount === null ? '음식값 넣기' : '음식값 고치기'}
           </Button>
         )}
         {guest.can_cancel && (
@@ -153,7 +127,6 @@ function GuestRow({ shopId, kind, guest }: GuestProps) {
       {dialog === 'pay' && (
         <PayDialog
           shopId={shopId}
-          kind={kind}
           guest={guest}
           onClose={() => setDialog(undefined)}
         />
@@ -161,7 +134,6 @@ function GuestRow({ shopId, kind, guest }: GuestProps) {
       {dialog === 'cancel' && (
         <CancelDialog
           shopId={shopId}
-          kind={kind}
           guest={guest}
           onClose={() => setDialog(undefined)}
         />
@@ -170,10 +142,10 @@ function GuestRow({ shopId, kind, guest }: GuestProps) {
   )
 }
 
-function PayDialog({ shopId, kind, guest, onClose }: GuestProps & { onClose: () => void }) {
-  const pay = usePay(shopId, kind)
+function PayDialog({ shopId, guest, onClose }: GuestProps & { onClose: () => void }) {
+  const pay = usePay(shopId)
   const amountId = useId()
-  const [amount, setAmount] = useState('')
+  const [amount, setAmount] = useState(guest.food_amount?.toString() ?? '')
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -210,8 +182,8 @@ function PayDialog({ shopId, kind, guest, onClose }: GuestProps & { onClose: () 
   )
 }
 
-function CancelDialog({ shopId, kind, guest, onClose }: GuestProps & { onClose: () => void }) {
-  const cancel = useCancelGuest(shopId, kind)
+function CancelDialog({ shopId, guest, onClose }: GuestProps & { onClose: () => void }) {
+  const cancel = useCancelGuest(shopId)
   return (
     <Dialog title="오지 않은 손님인가요?" onClose={onClose}>
       <p className="text-[0.9375rem] text-soft">
@@ -235,12 +207,11 @@ function CancelDialog({ shopId, kind, guest, onClose }: GuestProps & { onClose: 
 }
 
 /** 코드를 넣거나 QR을 읽어 확인한다. 카메라를 쓸 수 없어도 코드와 목록으로 된다. */
-function CodeEntry({ shopId, kind }: { shopId: string; kind: GuestKind }) {
-  const checkIn = useCheckIn(shopId, kind)
+function CodeEntry({ shopId }: { shopId: string }) {
+  const checkIn = useCheckIn(shopId)
   const codeId = useId()
   const [code, setCode] = useState('')
   const [camera, setCamera] = useState<'closed' | 'open' | 'failed'>('closed')
-  const isReservation = kind === 'reservations'
 
   function confirm(value: string) {
     checkIn.mutate({ code: value.trim() }, { onSuccess: () => setCode('') })
@@ -249,7 +220,7 @@ function CodeEntry({ shopId, kind }: { shopId: string; kind: GuestKind }) {
   return (
     <section>
       <label htmlFor={codeId} className="text-[0.9375rem] font-semibold text-soft">
-        {isReservation ? '예약 코드로 확인' : '배정 코드로 확인'}
+        예약 코드로 확인
       </label>
       <form
         onSubmit={(event) => {
@@ -271,7 +242,7 @@ function CodeEntry({ shopId, kind }: { shopId: string; kind: GuestKind }) {
           확인
         </Button>
       </form>
-      {isReservation && camera !== 'open' && (
+      {camera !== 'open' && (
         <Button onClick={() => setCamera('open')} className="mt-2 w-full">
           <CameraIcon className="size-5" />
           QR 읽기
@@ -302,49 +273,10 @@ function CodeEntry({ shopId, kind }: { shopId: string; kind: GuestKind }) {
       )}
       {checkIn.data && (
         <p role="status" className="mt-2.5 font-semibold">
-          {guestName(checkIn.data)} {checkIn.data.party_size}명을 확인했어요.
+          {guestName(checkIn.data)}을 확인했어요.
         </p>
       )}
       <ErrorText error={checkIn.error} />
-    </section>
-  )
-}
-
-interface VacancyProps {
-  shopId: string
-  gameId: string
-  today: Today
-}
-
-function Vacancy({ shopId, gameId, today }: VacancyProps) {
-  const save = useSetVacancy(shopId, gameId)
-  const [draft, setDraft] = useState<number>()
-  const value = draft ?? today.vacancy ?? 0
-  const isChanged = draft !== undefined && draft !== today.vacancy
-
-  return (
-    <section>
-      <SectionTitle>지금 빈자리</SectionTitle>
-      <p className="mt-1 text-[0.9375rem] text-muted">
-        예약된 자리는 빼고 더 앉을 수 있는 인원이에요.
-      </p>
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <Stepper
-          label="빈자리"
-          unit="명"
-          value={value}
-          disabled={!today.can_set_vacancy}
-          onChange={setDraft}
-        />
-        <Button
-          tone={isChanged ? 'primary' : 'sub'}
-          disabled={!isChanged || save.isPending}
-          onClick={() => save.mutate(value, { onSuccess: () => setDraft(undefined) })}
-        >
-          {save.isSuccess && !isChanged ? '저장됨' : '저장'}
-        </Button>
-      </div>
-      <ErrorText error={save.error} />
     </section>
   )
 }

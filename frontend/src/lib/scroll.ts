@@ -6,3 +6,19 @@ export function scrollToTop() {
   const app = document.getElementById(APP_ID)
   if (app) app.scrollTop = 0
 }
+
+/** 지금 스크롤되는 것. 폰에서는 창, PC에서는 폰 모양 틀이다. */
+function scroller(): Element {
+  const app = document.getElementById(APP_ID)
+  return app && app.scrollHeight > app.clientHeight + 1 ? app : document.documentElement
+}
+
+export function scrollToBottom() {
+  const element = scroller()
+  element.scrollTop = element.scrollHeight
+}
+
+export function isAtBottom(): boolean {
+  const { scrollTop, scrollHeight, clientHeight } = scroller()
+  return scrollHeight - scrollTop - clientHeight < 120
+}

@@ -87,12 +87,11 @@ export class Director {
   async type(screen: Screen, label: string, text: string) {
     const input = await this.until(() => {
       const root = this.root(screen)
-      const found = [...(root?.querySelectorAll('label') ?? [])].find((item) =>
+      const named = root?.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)
+      const labeled = [...(root?.querySelectorAll('label') ?? [])].find((item) =>
         item.textContent.includes(label),
-      )
-      return found?.control instanceof this.window(screen).HTMLInputElement
-        ? (found.control as HTMLInputElement)
-        : undefined
+      )?.control
+      return named ?? (labeled as HTMLInputElement | null | undefined) ?? undefined
     }, label)
     this.aim(screen, input, false)
     await this.nap(500)

@@ -5,6 +5,6 @@ export const SCENES: { id: Scene; label: string; hint: string }[] = [
   { id: 'week_before', label: '일주일 전', hint: '자리 예약' },
   { id: 'day_before', label: '전날', hint: '새 예보' },
   { id: 'entry', label: '입장 시작', hint: '입장 확인' },
-  { id: 'eighth_inning', label: '8회', hint: '바로 앉기' },
+  { id: 'in_game', label: '경기 진행 중', hint: '응원, 오픈톡' },
   { id: 'next_day', label: '다음 날', hint: '리포트' },
 ]

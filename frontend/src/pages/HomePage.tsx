@@ -1,162 +1,111 @@
-import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { useDemo, useFetchReservations, useGames, useReservations } from '../api/queries'
-import { ChevronIcon, TicketIcon } from '../components/icons'
-import { Matchup, TeamLogos } from '../components/Matchup'
-import { ResetDialog } from '../components/ResetDialog'
-import { Band, ErrorText, SectionTitle } from '../components/ui'
+import { useDemo, useMyTicket, usePosts, useShopBoard, useTalks } from '../api/queries'
+import { FanBar } from '../components/FanBar'
+import { GameHero } from '../components/GameHero'
+import { ChevronIcon } from '../components/icons'
+import { TicketCard } from '../components/TicketCard'
 import { buttonClass } from '../lib/button'
-import { formatDateTime, formatNumber } from '../lib/format'
-import { TOUR, useTour } from '../lib/tour'
+import { cheeringShops, isStarted, openCount, registeredShops } from '../lib/seats'
 
-const ROLES = [
-  { to: '/fan', name: '팬' },
-  { to: '/owner', name: '사장님' },
-  { to: '/city', name: '서울시' },
-]
-
-/** S-01 첫 화면. 할 일은 예약 하나이고, 나머지는 작게 둔다. 스크롤 없이 한 화면에 들어온다. */
+/** S-01 첫 화면. 지금 경기 아래에 두 갈래 길을 둔다. 예약과 커뮤니티에서 지금 볼 것만 조금 꺼내 보인다. */
 export function HomePage() {
+  const { data: talks } = useTalks()
+  const ticket = useMyTicket()
+
   return (
-    <>
-      <h1 className="pt-4 text-[2rem] leading-tight font-bold tracking-[-0.03em]">골목 외야석</h1>
-      <p className="mt-1.5 text-soft">야구장 표가 없는 날, 잠실 골목 가게에서 같이 봐요</p>
-      <NextGame />
-      <MyTicket />
-      <Band />
-      <TourSteps />
-      <Roles />
-    </>
+    <div className="flex grow flex-col bg-ground">
+      <GameHero room={talks?.[0]} />
+      <div className="relative -mt-7 grid gap-3 px-4">
+        {ticket && <TicketCard ticket={ticket} />}
+        <SeatCard />
+        <CommunityCard onlineCount={talks?.[0].online_count} />
+      </div>
+      <nav aria-label="역할" className="mt-auto flex justify-center gap-5 pt-5 pb-3 text-sm text-muted">
+        <Link to="/owner" className="py-2 hover:text-ink">
+          사장님
+        </Link>
+        <Link to="/city" className="py-2 hover:text-ink">
+          서울시
+        </Link>
+      </nav>
+    </div>
   )
 }
 
-/** 외야석이 열린 경기 하나와 지금 할 일 하나 */
-function NextGame() {
-  const { data: demo } = useDemo()
-  const { data: games } = useGames()
-  if (!games) return null
+interface CardProps {
+  to: string
+  title: string
+  aside?: ReactNode
+  children?: ReactNode
+}
 
-  const game = games.find(({ is_replay }) => is_replay)
-  if (!game) {
-    return (
-      <Link to="/fan" className={buttonClass('primary', 'mt-6 w-full')}>
-        다음 경기 보기
+function Card({ to, title, aside, children }: CardProps) {
+  return (
+    <section className="card p-5">
+      <Link to={to} className="flex items-center gap-1">
+        <h2 className="text-lg font-bold">{title}</h2>
+        <span className="ml-auto text-[0.9375rem] text-muted">{aside}</span>
+        <ChevronIcon className="-mr-1 size-5 text-faint" />
       </Link>
+      {children}
+    </section>
+  )
+}
+
+/** 경기 전에는 남은 자리를, 시작한 뒤에는 어느 팀 팬이 모였는지 보인다. */
+function SeatCard() {
+  const { data: demo } = useDemo()
+  const { data: board } = useShopBoard(demo?.replay_game.id ?? '')
+  if (!demo || !board) return <Card to="/fan" title="골목 식당 예약" />
+
+  if (isStarted(board.game, demo.now)) {
+    return (
+      <Card to="/fan" title="지금 골목 응원">
+        <div className="mt-4">
+          <FanBar game={board.game} shops={cheeringShops(board.shops)} />
+        </div>
+      </Card>
     )
   }
-  const isPlaying = demo?.scene === 'eighth_inning'
+  const open = registeredShops(board.shops).filter((shop) => openCount(shop) > 0)
+  const aside = `${open.length}곳 남음`
+  // 한 경기에 예약 하나라, 티켓이 있으면 자리를 더 권하지 않는다.
+  if (board.is_reserved) return <Card to="/fan" title="골목 식당 예약" aside={aside} />
   return (
-    <section className="mt-6">
-      <div className="flex items-center gap-3">
-        <TeamLogos game={game} />
-        <div>
-          <Matchup game={game} className="block text-lg leading-snug font-bold" />
-          <p className="text-[0.9375rem] text-muted">{formatDateTime(game.start_at)}</p>
-        </div>
-      </div>
-      {game.forecast?.is_overflow && (
-        <p className="mt-3 text-soft">
-          <strong className="text-ink">{formatNumber(game.forecast.overflow)}명</strong>쯤 표를 못
-          구해요
-        </p>
-      )}
-      <Link
-        to={isPlaying ? '/fan/walk-in' : `/fan/games/${game.id}`}
-        className={buttonClass('primary', 'mt-4 w-full')}
-      >
-        {isPlaying ? '바로 앉을 자리 받기' : '자리 예약하기'}
-      </Link>
-    </section>
-  )
-}
-
-/** 곧 쓸 입장권이 있으면 첫 화면에서 바로 연다. */
-function MyTicket() {
-  const { data } = useReservations()
-  const ticket = data?.reservations.findLast(({ status }) => status === 'reserved')
-  if (!ticket) return null
-  return (
-    <Link
-      to="/fan/reservations"
-      className="mt-2 flex min-h-14 items-center gap-3 rounded-xl bg-chalk px-4 transition-colors hover:bg-chalk-deep"
-    >
-      <TicketIcon className="size-6 shrink-0" />
-      <span className="min-w-0 flex-1 truncate font-semibold">{ticket.shop.name} 입장 QR</span>
-      <ChevronIcon className="size-5 shrink-0 text-muted" />
-    </Link>
-  )
-}
-
-/** 따라 해 보기 다섯 단계(R-DEMO-09). 누르면 그때의 그 화면으로 간다. */
-function TourSteps() {
-  const tour = useTour()
-  const { data: demo } = useDemo()
-  const fetchReservations = useFetchReservations()
-  const [isRestarting, setIsRestarting] = useState(false)
-
-  /** 한 경기는 한 번만 예약할 수 있어, 이미 해 본 사람이 1단계로 오면 되돌리고 시작할지 묻는다. */
-  async function go(index: number) {
-    if (index === 0) {
-      const mine = await fetchReservations().catch(() => null)
-      const isUsed = demo?.scene !== 'week_before' || Boolean(mine?.reservations.length)
-      if (isUsed) return setIsRestarting(true)
-    }
-    await tour.go(index)
-  }
-
-  return (
-    <section>
-      <SectionTitle>따라 해 보기</SectionTitle>
-      <ol className="relative mt-3 grid grid-cols-5">
-        {/* 순서를 잇는 선. 첫 동그라미와 끝 동그라미의 가운데까지만 긋는다. */}
-        <li aria-hidden="true" className="absolute top-5 right-[10%] left-[10%] h-px bg-rule" />
-        {TOUR.map(({ role, word, short }, i) => (
-          <li key={word} className="relative">
-            <button
-              type="button"
-              aria-label={`${i + 1} ${word}, ${role}: ${short}`}
-              disabled={tour.isMoving}
-              onClick={() => void go(i)}
-              className="group flex w-full flex-col items-center gap-1.5 text-[0.8125rem] font-medium whitespace-nowrap disabled:opacity-60"
-            >
-              <span className="grid size-10 place-items-center rounded-full bg-chalk-deep text-base font-bold transition-colors group-hover:bg-ink group-hover:text-white">
-                {i + 1}
-              </span>
-              {word}
-            </button>
+    <Card to="/fan" title="골목 식당 예약" aside={aside}>
+      <ul className="mt-2">
+        {open.slice(0, 3).map((shop) => (
+          <li key={shop.id} className="flex items-center justify-between gap-3 border-rule py-3 not-first:border-t">
+            <span className="min-w-0 truncate">
+              <span className="font-semibold">{shop.name}</span>{' '}
+              <span className="text-[0.9375rem] text-muted">{shop.category}</span>
+            </span>
+            <span className="shrink-0 text-[0.9375rem] font-semibold text-accent">{openCount(shop)}자리</span>
           </li>
         ))}
-      </ol>
-      <ErrorText error={tour.error} />
-      {isRestarting && (
-        <ResetDialog
-          title="처음부터 다시 해 볼까요?"
-          keepLabel="이어서 하기"
-          onKeep={() => void tour.go(0)}
-          onReset={() => void tour.go(0)}
-          onClose={() => setIsRestarting(false)}
-        />
-      )}
-    </section>
+      </ul>
+      <Link to="/fan" className={buttonClass('primary', 'mt-2 min-h-12! w-full')}>
+        자리 고르기
+      </Link>
+    </Card>
   )
 }
 
-function Roles() {
+function CommunityCard({ onlineCount }: { onlineCount: number | undefined }) {
+  const { data: posts } = usePosts()
   return (
-    <nav aria-label="역할" className="mt-7">
-      <SectionTitle>역할 고르기</SectionTitle>
-      <ul className="mt-3 grid grid-cols-3 gap-2">
-        {ROLES.map(({ to, name }) => (
-          <li key={to}>
-            <Link
-              to={to}
-              className="grid min-h-13 place-items-center rounded-xl bg-chalk font-semibold transition-colors hover:bg-chalk-deep"
-            >
-              {name}
+    <Card to="/community" title="커뮤니티" aside={onlineCount && `${onlineCount}명 접속 중`}>
+      <ul className="mt-2">
+        {posts?.slice(0, 2).map(({ id, title, comment_count }) => (
+          <li key={id} className="border-rule not-first:border-t">
+            <Link to={`/community/posts/${id}`} className="flex items-center justify-between gap-3 py-3">
+              <span className="min-w-0 truncate">{title}</span>
+              <span className="shrink-0 text-[0.9375rem] text-muted">댓글 {comment_count}</span>
             </Link>
           </li>
         ))}
       </ul>
-    </nav>
+    </Card>
   )
 }

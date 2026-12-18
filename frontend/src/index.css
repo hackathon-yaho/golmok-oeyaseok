@@ -1,7 +1,7 @@
 @import '@fontsource-variable/pretendard/dynamic-subset.css';
 @import 'tailwindcss';
 
-/* 색은 먹색과 무채색뿐이다. 화면에서 색을 띠는 것은 구단 로고와 오류 글뿐이다. */
+/* 바탕은 무채색이고 잔디색 하나만 더한다. 할 일 단추, 켜진 메뉴, 내 번호, 지도의 빈자리에 쓴다. */
 @theme {
   --font-sans:
     'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR',
@@ -13,12 +13,30 @@
   --color-muted: #6b6b6b;
   --color-faint: #b5b5b5;
   --color-rule: rgb(0 0 0 / 0.09);
+  --color-ground: #f3f5f4;
   --color-chalk: #f3f3f3;
   --color-chalk-deep: #e9e9e9;
   --color-side: #fafafa;
   --color-alert: #c62828;
+  --color-accent: #0f7a52;
+  --color-accent-deep: #0b5f40;
+  --color-accent-soft: #e7f4ed;
 
   --animate-rise: rise 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* 아래에 잠깐 떴다 사라진다. */
+  --animate-toast: toast 2.8s ease both;
+
+  @keyframes toast {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    10%,
+    85% {
+      opacity: 1;
+    }
+  }
 
   @keyframes rise {
     from {
@@ -117,4 +135,87 @@
 
 @utility safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* 화면 바탕(ground) 위에 얹는 흰 상자 */
+.card {
+  border: 1px solid var(--color-rule);
+  border-radius: 1rem;
+  background: white;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+}
+
+/* 지도 위의 동그라미와 이름. 네이버 지도가 화면 밖에서 만들어 붙이므로 이름으로 꾸민다. */
+.map-pin {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid white;
+  border-radius: 9999px;
+  background: var(--color-accent);
+  color: white;
+  font-size: 0.875rem;
+  font-weight: 700;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+  cursor: pointer;
+}
+
+.map-pin svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.map-pin img {
+  width: 72%;
+  height: 72%;
+  object-fit: contain;
+}
+
+.map-pin-full {
+  background: var(--color-muted);
+}
+
+.map-pin-team {
+  border-color: var(--color-accent);
+  background: white;
+  color: var(--color-accent-deep);
+}
+
+.map-pin-on {
+  outline: 3px solid var(--color-ink);
+}
+
+.map-name {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  background: white;
+  color: var(--color-ink);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  transform: translateX(-50%);
+}
+
+.map-near .map-name,
+.map-pin-on .map-name {
+  display: block;
+}
+
+.map-pin-on .map-name {
+  background: var(--color-ink);
+  color: white;
+}
+
+/* 티켓의 뜯는 선 위아래를 동그랗게 판다. 선은 번호표의 폭(6.25rem)에 있다. */
+.ticket {
+  mask:
+    radial-gradient(circle 0.5rem at 6.3rem 0, transparent 97%, #000) intersect,
+    radial-gradient(circle 0.5rem at 6.3rem 100%, transparent 97%, #000);
 }

@@ -1,11 +1,11 @@
 /**
  * 서버가 주는 것의 모양. 기준은 서버의 `/api/docs`다. 서버가 바뀌면 여기도 함께 고친다.
  *
- * 서버에 있는 것은 시연, 경기 목록, 점검뿐이다. 나머지는 기능명세서 7장을 보고 화면이 먼저 쓴
- * 초안이고, backend가 API를 만들면 그 형식에 맞춘다. 설명 앞의 `A-05` 같은 것이 7장의 ID다.
+ * `?`가 붙은 칸은 서버에 아직 없어 화면이 없을 때도 동작한다. 커뮤니티(게시글, 오픈톡)는 전부 아직 없다.
+ * 설명 앞의 `A-05` 같은 것은 기능명세서 7장의 ID다.
  */
 
-export type Scene = 'week_before' | 'day_before' | 'entry' | 'eighth_inning' | 'next_day'
+export type Scene = 'week_before' | 'day_before' | 'entry' | 'in_game' | 'next_day'
 
 export interface Demo {
   scene: Scene
@@ -39,8 +39,6 @@ export interface Health {
   game_count: number
 }
 
-// ---- 여기부터 초안 ----
-
 /** 한 가게는 한 구역이다. 화면에는 그 경기의 홈팀, 원정팀 이름으로 보인다. */
 export type Side = 'home' | 'away'
 
@@ -56,6 +54,8 @@ export interface Shop {
   /** 업종. 인허가 정보의 업태 그대로다 */
   category: string
   address: string
+  lat: number
+  lng: number
   side: Side
 }
 
@@ -69,23 +69,28 @@ export interface ReservableShop extends Shop {
   open_seats: SeatCount[]
   /** 일행이 들어갈 좌석이 있는지. 일행 수를 보내지 않았으면 null */
   can_reserve: boolean | null
+  /** 사장님이 내놓은 좌석 */
+  offered_seats?: SeatCount[]
+  /** 지금 앉아 있는 손님(명). 경기 중에 어느 팀 팬이 얼마나 있는지 보인다 */
+  seated?: number
 }
 
 /** A-05 경기를 주었을 때 */
 export interface ShopBoard {
   game: GameRef
   is_accepting: boolean
-  /** 이 기기가 이 경기를 이미 예약했는지. 취소한 예약은 세지 않는다. */
+  /** 이 기기에 아직 입장하지 않은 예약이 있는지 */
   is_reserved: boolean
   party_size: Range
   shops: ReservableShop[]
+  /** 예약한 손님이 언제까지 와야 하는지. 경기 시작 5분 뒤다 */
+  arrive_by?: string
 }
 
 export interface ReservationInput {
   game_id: string
   shop_id: string
   party_size: number
-  nickname: string
 }
 
 export type ReservationStatus = 'reserved' | 'canceled' | 'seated' | 'paid' | 'no_show'
@@ -98,10 +103,13 @@ export interface Reservation {
   status: ReservationStatus
   game: GameRef
   shop: Shop
-  nickname: string
   party_size: number
   seat_size: number
   can_cancel: boolean
+  /** 번호표. 가게마다, 경기마다 1번부터다(R-RSV-03) */
+  number: number
+  /** 이때까지 오지 않으면 취소되고 노쇼가 된다 */
+  arrive_by?: string
 }
 
 /** 이 기기의 노쇼 벌칙(R-RSV-13). 예약의 노쇼와 배정의 풀림을 함께 센다. */
@@ -154,43 +162,15 @@ interface Guest {
 
 export interface ReservationGuest extends Guest {
   status: ReservationStatus
-  nickname: string
   seat_size: number
-}
-
-export type AssignmentStatus = 'assigned' | 'seated' | 'paid' | 'released'
-
-export interface AssignmentGuest extends Guest {
-  status: AssignmentStatus
+  /** 번호표. 사장님은 이 번호로 손님을 부른다 */
+  number: number
 }
 
 /** A-10 오늘 손님 */
 export interface Today {
   game: GameRef | null
   reservations: ReservationGuest[]
-  assignments: AssignmentGuest[]
-  /** 남은 빈자리(명). 아직 넣지 않았으면 null */
-  vacancy: number | null
-  can_set_vacancy: boolean
-}
-
-/** A-14 배정 */
-export interface Assignment {
-  id: string
-  code: string
-  status: AssignmentStatus
-  game: GameRef
-  shop: Shop
-  party_size: number
-  hold_until: string
-}
-
-export interface WalkIn {
-  game: GameRef | null
-  /** open 받는 중, before 시작 전, after 끝남, paused 혼잡으로 멈춤 */
-  status: 'open' | 'before' | 'after' | 'paused'
-  party_size: Range
-  assignments: Assignment[]
 }
 
 export interface PlaceCongestion {
@@ -198,7 +178,7 @@ export interface PlaceCongestion {
   level: string
 }
 
-/** A-16 혼잡. `game_day`는 배정 화면에, `live`는 시연 띠에만 보인다. */
+/** A-16 혼잡. `game_day`는 경기가 시작한 뒤의 예약 탭에, `live`는 시연 시계에만 보인다. */
 export interface Congestion {
   game_day: PlaceCongestion[]
   live: PlaceCongestion[]
@@ -213,10 +193,6 @@ export interface ReportNumbers {
   occupancy: number | null
   payment_count: number
   payment_amount: number
-  walk_in_assigned: number
-  walk_in_seated: number
-  walk_in_payment_count: number
-  walk_in_payment_amount: number
 }
 
 /** A-17 경기별 리포트 */
@@ -248,3 +224,81 @@ export interface StreetFlow {
     }[]
   }[]
 }
+
+// ---- 커뮤니티. 문서에 아직 없는 기능이라 화면이 먼저 쓴 초안이다 ----
+
+export interface PostSummary {
+  id: string
+  title: string
+  body: string
+  created_at: string
+  like_count: number
+  is_liked: boolean
+  comment_count: number
+}
+
+interface CommentBase {
+  id: string
+  /** 글쓴이, 익명1처럼 글마다 붙는 이름 */
+  author: string
+  body: string
+  created_at: string
+}
+
+export interface Comment extends CommentBase {
+  /** 답글은 한 단계까지다 */
+  replies: CommentBase[]
+}
+
+export interface Post extends PostSummary {
+  comments: Comment[]
+}
+
+/** 한 회의 점수. 이긴 홈팀이 치르지 않은 마지막 말은 null */
+export interface Inning {
+  number: number
+  away: number
+  home: number | null
+}
+
+export interface TalkRoom {
+  game: GameRef
+  /** 구장이 있는 곳 */
+  place: string
+  status: 'before' | 'playing' | 'after'
+  /** A-22 이닝별 점수. 재생 경기에만 있고, 화면이 한 회씩 펼친다(R-LIVE-01) */
+  innings: Inning[] | null
+  /** 이닝별 점수가 없는 경기의 지금 회와 점수 */
+  inning: string | null
+  score: { home: number; away: number } | null
+  online_count: number
+}
+
+export interface TalkMember {
+  /** 번호표나 '팬'(R-LIVE-02). 닉네임은 받지 않는다 */
+  name: string
+  team: string | null
+  is_me: boolean
+}
+
+export interface TalkMessage {
+  id: string
+  name: string
+  team: string | null
+  text: string
+  is_mine: boolean
+  /** 글이 올라온 회. 펼친 회까지의 글만 보인다. 회와 상관없는 글이면 null */
+  number: number | null
+  half: 'top' | 'bottom' | null
+  /** 글이 올라온 때. 회가 있으면 null */
+  sent_at: string | null
+}
+
+/** A-23 채팅 */
+export interface Talk {
+  room: TalkRoom
+  members: TalkMember[]
+  messages: TalkMessage[]
+}
+
+export type TalkInput = Pick<TalkMessage, 'text' | 'number' | 'half'>

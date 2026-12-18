@@ -1,11 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { request } from './client'
 import type {
-  Assignment,
-  AssignmentGuest,
   Congestion,
   Demo,
-  Game,
   GameRef,
   GameReport,
   Health,
@@ -13,6 +10,8 @@ import type {
   Offer,
   OfferInput,
   OwnerForecast,
+  Post,
+  PostSummary,
   Reservation,
   ReservationGuest,
   ReservationInput,
@@ -21,16 +20,14 @@ import type {
   ShopBoard,
   ShopReport,
   StreetFlow,
+  Talk,
+  TalkInput,
+  TalkRoom,
   Today,
-  WalkIn,
 } from './types'
 
 export function useDemo() {
   return useQuery({ queryKey: ['demo'], queryFn: () => request<Demo>('GET', '/demo') })
-}
-
-export function useGames() {
-  return useQuery({ queryKey: ['games'], queryFn: () => request<Game[]>('GET', '/games') })
 }
 
 export function useHealth() {
@@ -80,32 +77,22 @@ export function useShops() {
   return useQuery({ queryKey: ['shops'], queryFn: () => request<Shop[]>('GET', '/shops') })
 }
 
-export function useShopBoard(gameId: string, partySize: number | null) {
-  const query = partySize === null ? '' : `?party_size=${partySize}`
+export function useShopBoard(gameId: string) {
   return useQuery({
-    queryKey: ['shop-board', gameId, partySize],
-    queryFn: () => request<ShopBoard>('GET', `/games/${gameId}/shops${query}`),
-    // 일행 수를 바꾸는 동안 목록이 사라졌다 나타나지 않게 한다.
-    placeholderData: keepPreviousData,
+    queryKey: ['shop-board', gameId],
+    queryFn: () => request<ShopBoard>('GET', `/games/${gameId}/shops`),
+    enabled: gameId !== '',
   })
 }
 
-const fetchReservations = () => request<MyReservations>('GET', '/reservations')
-
 export function useReservations() {
-  return useQuery({ queryKey: ['reservations'], queryFn: fetchReservations })
+  return useQuery({ queryKey: ['reservations'], queryFn: () => request<MyReservations>('GET', '/reservations') })
 }
 
-/** 화면을 옮기기 직전에 예약을 한 번 받아 온다. 따라 해 보기가 가게를 찾을 때 쓴다. */
-export function useFetchReservations() {
-  const queryClient = useQueryClient()
-  return () =>
-    queryClient.fetchQuery({
-      queryKey: ['reservations'],
-      queryFn: fetchReservations,
-      retry: false,
-      staleTime: 0,
-    })
+/** 아직 쓸 일이 남은 예약. 없으면 홈과 예약 탭에서 자리를 차지하지 않는다. */
+export function useMyTicket() {
+  const { data } = useReservations()
+  return data?.reservations.findLast(({ status }) => status === 'reserved' || status === 'seated')
 }
 
 export function useReserve() {
@@ -126,16 +113,6 @@ export function useCongestion() {
     queryFn: () => request<Congestion>('GET', '/congestion'),
     retry: false,
   })
-}
-
-export function useWalkIn() {
-  return useQuery({ queryKey: ['walk-in'], queryFn: () => request<WalkIn>('GET', '/walk-in') })
-}
-
-export function useAssign() {
-  return useRecordMutation((input: { game_id: string; party_size: number }) =>
-    request<Assignment>('POST', '/walk-in', input),
-  )
 }
 
 // ---- 사장님 ----
@@ -167,33 +144,28 @@ export function useToday(shopId: string) {
   })
 }
 
-export function useSetVacancy(shopId: string, gameId: string) {
-  return useRecordMutation((count: number) =>
-    request<Today>('PUT', `/shops/${shopId}/vacancy`, { game_id: gameId, count }),
-  )
-}
-
-export type GuestKind = 'reservations' | 'assignments'
-type AnyGuest = ReservationGuest | AssignmentGuest
-
 /** 코드를 넣거나 QR을 읽었으면 `code`, 목록에서 눌렀으면 `id`를 보낸다. */
-export function useCheckIn(shopId: string, kind: GuestKind) {
-  return useRecordMutation((input: { code: string } | { id: string }) =>
-    request<AnyGuest>('POST', `/shops/${shopId}/${kind}/check-in`, input),
-  )
+/** 다른 폰의 QR을 읽으면 그 폰의 시연으로 이어져 시계와 경기까지 바뀐다. 그래서 전부 다시 받는다. */
+export function useCheckIn(shopId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: { code: string } | { id: string }) =>
+      request<ReservationGuest>('POST', `/shops/${shopId}/reservations/check-in`, input),
+    onSuccess: () => queryClient.invalidateQueries(),
+  })
 }
 
-export function usePay(shopId: string, kind: GuestKind) {
+export function usePay(shopId: string) {
   return useRecordMutation(({ id, foodAmount }: { id: string; foodAmount: number }) =>
-    request<AnyGuest>('POST', `/shops/${shopId}/${kind}/${id}/payment`, {
+    request<ReservationGuest>('POST', `/shops/${shopId}/reservations/${id}/payment`, {
       food_amount: foodAmount,
     }),
   )
 }
 
-export function useCancelGuest(shopId: string, kind: GuestKind) {
+export function useCancelGuest(shopId: string) {
   return useRecordMutation((id: string) =>
-    request<AnyGuest>('POST', `/shops/${shopId}/${kind}/${id}/no-show`),
+    request<ReservationGuest>('POST', `/shops/${shopId}/reservations/${id}/no-show`),
   )
 }
 
@@ -250,5 +222,73 @@ export function useSaveMail(shopId: string | null) {
     mutationFn: (email: string) =>
       request<{ email: string }>('PUT', '/mail', { email, shop_id: shopId }),
     onSuccess: ({ email }) => queryClient.setQueryData(['mail', shopId], email),
+  })
+}
+
+// ---- 커뮤니티 ----
+
+export function usePosts() {
+  return useQuery({ queryKey: ['posts'], queryFn: () => request<PostSummary[]>('GET', '/posts') })
+}
+
+export function usePost(postId: string) {
+  return useQuery({
+    queryKey: ['posts', postId],
+    queryFn: () => request<Post>('GET', `/posts/${postId}`),
+  })
+}
+
+/** 바뀐 글을 바로 그리고 목록은 다시 받는다. */
+function usePostMutation<I>(mutationFn: (input: I) => Promise<Post>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSuccess: (post) => {
+      queryClient.setQueryData(['posts', post.id], post)
+      return queryClient.invalidateQueries({ queryKey: ['posts'], exact: true })
+    },
+  })
+}
+
+export function useWritePost() {
+  return usePostMutation((input: { title: string; body: string }) =>
+    request<Post>('POST', '/posts', input),
+  )
+}
+
+export function useLikePost(postId: string) {
+  return usePostMutation((isLiked: boolean) =>
+    request<Post>('PUT', `/posts/${postId}/like`, { is_liked: isLiked }),
+  )
+}
+
+export function useComment(postId: string) {
+  return usePostMutation((input: { body: string; parent_id: string | null }) =>
+    request<Post>('POST', `/posts/${postId}/comments`, input),
+  )
+}
+
+export function useTalks() {
+  return useQuery({ queryKey: ['talks'], queryFn: () => request<TalkRoom[]>('GET', '/talks') })
+}
+
+const TALK_REFRESH = 3000
+
+/** 방에 있는 동안 새 말을 계속 받아 온다. */
+export function useTalk(roomId: string) {
+  return useQuery({
+    queryKey: ['talks', roomId],
+    queryFn: () => request<Talk>('GET', `/talks/${roomId}`),
+    refetchInterval: TALK_REFRESH,
+  })
+}
+
+export function useSendMessage(roomId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: TalkInput) => request<Talk>('POST', `/talks/${roomId}/messages`, input),
+    onSuccess: (talk) => {
+      queryClient.setQueryData(['talks', roomId], talk)
+    },
   })
 }

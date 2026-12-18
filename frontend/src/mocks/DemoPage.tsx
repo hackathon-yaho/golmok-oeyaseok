@@ -1,9 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { request } from '../api/client'
-import type { Demo } from '../api/types'
 import { Button } from '../components/ui'
 import { Director, Stopped, type Finger, type Screen } from './director'
-import { demoSteps, type DemoStep } from './script'
+import { DEMO_STEPS, type DemoStep } from './script'
 
 const PHONE = { width: 375, height: 740 }
 const PC_WIDTH = 1180
@@ -15,11 +14,7 @@ const IDLE = '재생을 누르면 예약부터 리포트까지 보여 줘요. �
  * 안에 든 두 창은 실제 화면 그대로이고 같은 임시 자료를 쓴다.
  */
 export function DemoPage() {
-  const [demo, setDemo] = useState<Demo>()
-  useEffect(() => {
-    void request<Demo>('GET', '/demo').then(setDemo)
-  }, [])
-  return demo ? <Theater steps={demoSteps(demo.replay_game.id)} /> : null
+  return <Theater steps={DEMO_STEPS} />
 }
 
 type Playing = 'idle' | 'playing' | 'paused'
@@ -78,7 +73,7 @@ function Theater({ steps }: { steps: DemoStep[] }) {
       for (let i = 0; i < steps.length; i++) {
         await enter(director, i)
         await director.nap(500)
-        await steps[i].play(director, setPcLabel)
+        await steps[i].play(director)
         await director.nap(700)
       }
       setPlaying('idle')

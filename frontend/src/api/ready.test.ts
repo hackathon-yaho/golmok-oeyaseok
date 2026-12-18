@@ -1,24 +1,44 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { hasEveryApi } from './ready'
+import { chooseSource } from './ready'
 
 afterEach(() => vi.unstubAllGlobals())
 
-const answer = (paths: string[]) =>
+const answer = (names: string[]) =>
   vi.stubGlobal('fetch', async () =>
-    Response.json({ paths: Object.fromEntries(paths.map((path) => [path, {}])) }),
+    Response.json({ paths: Object.fromEntries(names.map((name) => [`/api/${name}`, {}])) }),
   )
 
-const ALL = ['demo', 'games', 'shops', 'reservations', 'walk-in', 'congestion', 'reports', 'street-flow', 'mail']
+const MAIN = ['demo', 'games', 'shops', 'reservations', 'congestion', 'reports', 'street-flow', 'mail']
 
 test('화면이 쓰는 API가 모두 있을 때만 서버를 쓴다', async () => {
-  answer(ALL.map((name) => `/api/${name}`))
-  expect(await hasEveryApi()).toBe(true)
+  answer([...MAIN, 'posts', 'talks'])
+  expect(await chooseSource()).toEqual({ missing: [], hasLive: false })
 
-  answer(['/api/demo', '/api/games', '/api/shops'])
-  expect(await hasEveryApi()).toBe(false)
+  answer(['demo', 'games', 'shops'])
+  expect(await chooseSource()).toBe('sample')
+})
+
+test('게시글과 오픈톡은 서버에 없는 것만 임시 자료로 움직인다', async () => {
+  answer(MAIN)
+  expect(await chooseSource()).toEqual({ missing: ['posts', 'talks'], hasLive: false })
+
+  answer([...MAIN, 'talks'])
+  expect(await chooseSource()).toEqual({ missing: ['posts'], hasLive: false })
+
+  answer([...MAIN, 'games/{game_id}/innings', 'games/{game_id}/chat'])
+  expect(await chooseSource()).toEqual({ missing: ['posts', 'talks'], hasLive: true })
+})
+
+test('서버가 시연을 열지 못하면 임시 자료로 움직인다', async () => {
+  answer(MAIN)
+  const working = globalThis.fetch
+  vi.stubGlobal('fetch', async (path: string) =>
+    path === '/api/demo' ? new Response('Internal Server Error', { status: 500 }) : working(path),
+  )
+  expect(await chooseSource()).toBe('sample')
 })
 
 test('서버가 없으면 임시 자료로 움직인다', async () => {
   vi.stubGlobal('fetch', () => Promise.reject(new TypeError('연결 실패')))
-  expect(await hasEveryApi()).toBe(false)
+  expect(await chooseSource()).toBe('sample')
 })

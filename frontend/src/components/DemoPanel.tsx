@@ -2,37 +2,36 @@ import { useState } from 'react'
 import { useCongestion, useDemo, useMoveScene } from '../api/queries'
 import { formatDateTime } from '../lib/format'
 import { SCENES } from '../lib/scenes'
-import { useTour } from '../lib/tour'
 import { Dialog } from './Dialog'
 import { DownIcon } from './icons'
 import { ResetDialog } from './ResetDialog'
 import { Button, ErrorText, Stat } from './ui'
 
-/** S-02 시연 띠. 지금 장면과 시각을 늘 보이고, 누르면 장면을 옮기는 창이 열린다. */
-export function ClockStrip() {
+/** S-02 시연 시계. 지금 장면을 작은 알약으로 보이고, 누르면 장면을 옮기는 창이 열린다. */
+export function ClockButton({ isOnImage = false }: { isOnImage?: boolean }) {
   const { data: demo } = useDemo()
   const [isOpen, setIsOpen] = useState(false)
   if (!demo) return null
   return (
-    <section aria-label="시연 시계" className="on-ink bg-ink px-5 text-[0.8125rem] text-white">
+    <>
       <button
         type="button"
         aria-label="시간 옮기기"
         onClick={() => setIsOpen(true)}
-        className="flex min-h-10 items-center gap-2 whitespace-nowrap"
+        className={`flex min-h-9 shrink-0 items-center gap-1 rounded-full pr-2.5 pl-3.5 text-sm font-semibold ${isOnImage ? 'bg-black/35 text-white' : 'bg-accent-soft text-accent-deep'}`}
       >
-        <b>{SCENES.find(({ id }) => id === demo.scene)?.label}</b>
-        <time dateTime={demo.now} className="text-[#c9c9c9]">
-          {formatDateTime(demo.now)}
-        </time>
-        <DownIcon className="-ml-1 size-[1.125rem]" />
+        {SCENES.find(({ id }) => id === demo.scene)?.label}
+        <DownIcon className="size-4" />
       </button>
       {isOpen && (
         <Dialog title="언제로 가 볼까요?" onClose={() => setIsOpen(false)}>
+          <time dateTime={demo.now} className="text-[0.9375rem] text-muted">
+            지금 {formatDateTime(demo.now)}
+          </time>
           <Scenes onMoved={() => setIsOpen(false)} />
         </Dialog>
       )}
-    </section>
+    </>
   )
 }
 
@@ -40,14 +39,13 @@ export function ClockStrip() {
 function Scenes({ onMoved }: { onMoved: () => void }) {
   const { data: demo } = useDemo()
   const moveScene = useMoveScene()
-  const tour = useTour()
   const [isResetting, setIsResetting] = useState(false)
   if (!demo) return null
-  const isBusy = moveScene.isPending || tour.isMoving
+  const isBusy = moveScene.isPending
 
   return (
     <>
-      <div role="group" aria-label="장면" className="-mx-3 grid">
+      <div role="group" aria-label="장면" className="-mx-3 mt-2 grid">
         {SCENES.map(({ id, label, hint }) => (
           <button
             key={id}
@@ -72,7 +70,6 @@ function Scenes({ onMoved }: { onMoved: () => void }) {
           keepLabel="그대로 두기"
           onKeep={() => setIsResetting(false)}
           onReset={() => {
-            tour.stop()
             setIsResetting(false)
             onMoved()
           }}

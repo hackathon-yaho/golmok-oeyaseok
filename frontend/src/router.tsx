@@ -2,7 +2,7 @@ import { createBrowserRouter, type RouteObject } from 'react-router'
 import { AppFrame } from './components/AppFrame'
 import { ConsoleFrame } from './components/ConsoleFrame'
 import { Layout } from './components/Layout'
-import { Notice } from './components/Notice'
+import { Crashed, Notice } from './components/Notice'
 import { CityPage } from './pages/CityPage'
 import { FanPage } from './pages/FanPage'
 import { FlowPage } from './pages/FlowPage'
@@ -13,9 +13,10 @@ import { OwnerPage } from './pages/OwnerPage'
 import { OwnerReportPage } from './pages/OwnerReportPage'
 import { OwnerSeatsPage } from './pages/OwnerSeatsPage'
 import { OwnerTodayPage } from './pages/OwnerTodayPage'
-import { ReservationsPage } from './pages/ReservationsPage'
-import { ShopsPage } from './pages/ShopsPage'
-import { WalkInPage } from './pages/WalkInPage'
+import { PostPage } from './pages/PostPage'
+import { PostsPage, WritePage } from './pages/PostsPage'
+import { TalkPage } from './pages/TalkPage'
+import { TalksPage } from './pages/TalksPage'
 
 /** 팬의 폰과 사장님 PC를 나란히 보는 화면. 개발할 때만 있고 배포본에는 없다. */
 const demoRoutes: RouteObject[] =
@@ -33,15 +34,18 @@ export const routes: RouteObject[] = [
   ...demoRoutes,
   {
     element: <Layout />,
+    errorElement: <Crashed />,
     children: [
       {
         element: <AppFrame />,
         children: [
           { path: '/', element: <HomePage /> },
           { path: '/fan', element: <FanPage /> },
-          { path: '/fan/games/:gameId', element: <ShopsPage /> },
-          { path: '/fan/reservations', element: <ReservationsPage /> },
-          { path: '/fan/walk-in', element: <WalkInPage /> },
+          { path: '/community', element: <PostsPage /> },
+          { path: '/community/write', element: <WritePage /> },
+          { path: '/community/posts/:postId', element: <PostPage /> },
+          { path: '/community/talk', element: <TalksPage /> },
+          { path: '/community/talk/:roomId', element: <TalkPage /> },
           { path: '/owner', element: <OwnerPage /> },
           {
             path: '/owner/:shopId',

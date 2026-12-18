@@ -79,12 +79,6 @@ function ShopTable({ shops }: Pick<GameReport, 'shops'>) {
               <p className="text-sm text-muted">
                 결제 {formatNumber(row.payment_count)}건 {formatWon(row.payment_amount)}
               </p>
-              {row.walk_in_assigned > 0 && (
-                <p className="text-sm text-muted">
-                  바로 온 손님 {formatNumber(row.walk_in_assigned)}명 안내,{' '}
-                  {formatNumber(row.walk_in_seated)}명 앉음, {formatWon(row.walk_in_payment_amount)}
-                </p>
-              )}
             </li>
           ))}
         </ul>
@@ -94,18 +88,10 @@ function ShopTable({ shops }: Pick<GameReport, 'shops'>) {
       <div className="mt-2 overflow-x-auto max-md:hidden">
         <table className="w-full text-right text-[0.9375rem] font-medium whitespace-nowrap [&_td]:px-2 [&_td]:py-3 xl:[&_td]:px-3 [&_th]:px-2 [&_th]:py-3 xl:[&_th]:px-3 [&_th]:font-medium [&_tr>:last-child]:pr-0">
           <thead className="text-[0.8125rem] text-muted">
-            <tr>
-              <th scope="col" rowSpan={2} className="pl-0! text-left align-bottom">
+            <tr className="border-b border-ink">
+              <th scope="col" className="pl-0! text-left">
                 가게
               </th>
-              <th scope="colgroup" colSpan={6} className="text-center">
-                예약하고 온 손님
-              </th>
-              <th scope="colgroup" colSpan={3} className="pl-8! text-center">
-                경기 중에 바로 온 손님
-              </th>
-            </tr>
-            <tr className="border-b border-ink">
               <th scope="col" className="text-left">
                 자리가 찬 비율
               </th>
@@ -113,11 +99,6 @@ function ShopTable({ shops }: Pick<GameReport, 'shops'>) {
               <th scope="col">예약</th>
               <th scope="col">앉은 손님</th>
               <th scope="col">결제</th>
-              <th scope="col">음식값</th>
-              <th scope="col" className="pl-8!">
-                안내
-              </th>
-              <th scope="col">앉은 손님</th>
               <th scope="col">음식값</th>
             </tr>
           </thead>
@@ -144,9 +125,6 @@ function ShopTable({ shops }: Pick<GameReport, 'shops'>) {
                 <td>{formatNumber(row.seated)}명</td>
                 <td>{formatNumber(row.payment_count)}건</td>
                 <td>{formatWon(row.payment_amount)}</td>
-                <td className="pl-8!">{formatNumber(row.walk_in_assigned)}명</td>
-                <td>{formatNumber(row.walk_in_seated)}명</td>
-                <td>{formatWon(row.walk_in_payment_amount)}</td>
               </tr>
             ))}
           </tbody>

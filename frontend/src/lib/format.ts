@@ -1,5 +1,3 @@
-import type { GameRef, Range, Side } from '../api/types'
-
 /** 날짜와 시각은 서버가 준 값만 보인다. 기기의 시각과 시간대를 쓰지 않는다. */
 function formatter(options: Intl.DateTimeFormatOptions) {
   const format = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', ...options })
@@ -28,14 +26,18 @@ export function formatMonth(month: string): string {
   return `${Number(month.slice(5, 7))}월`
 }
 
-export function teamOf(game: Pick<GameRef, 'home' | 'away'>, side: Side): string {
-  return side === 'home' ? game.home : game.away
+/** 시연 시계로 얼마 전인지. 하루가 넘으면 날짜를 쓴다. */
+export function formatAgo(iso: string, now: string): string {
+  const minutes = Math.floor((Date.parse(now) - Date.parse(iso)) / 60_000)
+  if (minutes < 1) return '방금'
+  if (minutes < 60) return `${minutes}분 전`
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)}시간 전`
+  return formatDate(iso)
 }
 
-/** 서버가 정해 준 범위 안에서 고를 수 있는 일행 수 */
-export function peopleOptions({ min, max }: Range): { value: number; label: string }[] {
-  return Array.from({ length: max - min + 1 }, (_, i) => ({
-    value: min + i,
-    label: `${min + i}명`,
-  }))
+/** 앞으로 얼마나 남았는지. 가장 큰 단위 하나로 쓴다. */
+export function formatUntil(iso: string, now: string): string {
+  const minutes = Math.max(0, Math.round((Date.parse(iso) - Date.parse(now)) / 60_000))
+  if (minutes >= 24 * 60) return `${Math.round(minutes / (24 * 60))}일`
+  return minutes >= 60 ? `${Math.floor(minutes / 60)}시간` : `${minutes}분`
 }

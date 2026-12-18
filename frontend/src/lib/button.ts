@@ -1,7 +1,7 @@
 const TONES = {
   /** 화면에서 할 일 하나 */
   primary:
-    'min-h-14 rounded-xl bg-ink px-5 text-[1.0625rem] text-white enabled:hover:bg-ink-hover [a&]:hover:bg-ink-hover disabled:bg-chalk-deep disabled:text-muted',
+    'min-h-14 rounded-xl bg-accent px-5 text-[1.0625rem] text-white enabled:hover:bg-accent-deep [a&]:hover:bg-accent-deep disabled:bg-chalk-deep disabled:text-muted',
   /** 그 옆의 다른 길 */
   sub: 'min-h-12 rounded-xl bg-chalk px-5 enabled:hover:bg-chalk-deep [a&]:hover:bg-chalk-deep disabled:text-muted',
   /** 목록 줄 안의 작은 단추 */

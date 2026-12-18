@@ -37,11 +37,11 @@ export function OccupancyBar({ value }: { value: number }) {
   )
 }
 
-/** 외야석과 바로 앉을 자리의 합계. 서울시 리포트와 내 가게 리포트가 함께 쓴다. 놓인 자리의 폭에 맞춰 나눈다. */
+/** 예약한 자리의 합계. 서울시 리포트와 내 가게 리포트가 함께 쓴다. 놓인 자리의 폭에 맞춰 나눈다. */
 export function ReportSummary({ numbers }: { numbers: ReportNumbers }) {
   return (
     <div className="@container">
-      <div className="grid grid-cols-1 gap-8 @3xl:grid-cols-3 @3xl:gap-14">
+      <div className="grid grid-cols-1 gap-8 @3xl:grid-cols-2 @3xl:gap-14">
         <section>
           <SectionTitle>자리가 찬 비율</SectionTitle>
           {numbers.occupancy === null ? (
@@ -63,14 +63,6 @@ export function ReportSummary({ numbers }: { numbers: ReportNumbers }) {
             <Stat label="예약">{formatNumber(numbers.reserved)}명</Stat>
             <Stat label="결제">{formatNumber(numbers.payment_count)}건</Stat>
             <Stat label="음식값">{formatWon(numbers.payment_amount)}</Stat>
-          </dl>
-        </section>
-        <section>
-          <SectionTitle>경기 중에 바로 온 손님</SectionTitle>
-          <dl className="mt-2">
-            <Stat label="안내한 손님">{formatNumber(numbers.walk_in_assigned)}명</Stat>
-            <Stat label="앉은 손님">{formatNumber(numbers.walk_in_seated)}명</Stat>
-            <Stat label="음식값">{formatWon(numbers.walk_in_payment_amount)}</Stat>
           </dl>
         </section>
       </div>

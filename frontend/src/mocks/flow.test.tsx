@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { routes } from '../router'
+import gameData from '../../../data/games.json'
+import { TEAMS } from './samples'
 import { installMockServer } from './server'
 
 /** 화면이 이어지는지 가짜 서버로 본다. 판정과 금액이 맞는지는 backend의 테스트가 본다. */
@@ -46,139 +48,117 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function reserve(shopName: string, nickname: string) {
-  fireEvent.click(await screen.findByRole('link', { name: '골목 자리 예약하기' }))
-  fireEvent.click(await screen.findByRole('radio', { name: '4명' }))
-  const shop = await screen.findByRole('button', { name: `${shopName} 예약하기` })
-  await waitFor(() => expect(shop).toHaveProperty('disabled', false))
-  fireEvent.click(shop)
-  fireEvent.change(await screen.findByLabelText('닉네임'), { target: { value: nickname } })
-  // 예약할 때 돈을 받지 않는다(R-RSV-05).
+/** 가게와 자리를 고르고 예약한다. 예약하면 티켓이 가운데에 뜬다. */
+async function reserve(shopName: string, seat: RegExp) {
+  await tap(`${shopName} 자세히 보기`)
+  fireEvent.click(await screen.findByRole('radio', { name: seat }))
+  // 이름도 돈도 묻지 않는다.
+  expect(within(screen.getByRole('dialog')).queryByRole('textbox')).toBeNull()
   expect(document.body.textContent).not.toMatch(/예약금|환불/)
   await tap('예약하기')
-  await screen.findByText('예약 코드')
+  return (await screen.findByText('예약했어요')).closest('dialog')!
 }
 
-test('따라 해 보기 다섯 단계가 이어진다', async () => {
-  const router = open('/')
+test('예약하면 티켓이 홈에 보이고, 사장님이 확인하면 리포트까지 이어진다', async () => {
+  const router = open('/fan')
+  const ticket = await reserve('외야치킨', /4인석/)
+  await within(ticket).findByText('6번')
+  within(ticket).getByText('외야치킨, 4인석')
+  within(ticket).getByText('18:35까지')
+  await tap('닫기')
 
-  await tap(/^1 내놓기/)
-  fireEvent.click(await screen.findByRole('link', { name: /외야치킨/ }))
-  fireEvent.click((await screen.findAllByRole('link', { name: '자리 내놓기' }))[0])
-  await tap('6인석 늘리기')
-  await tap('자리 내놓기')
-  await screen.findByText(/자리를 내놓았어요/)
+  await router.navigate('/')
+  await screen.findByRole('heading', { name: '커뮤니티' })
+  await tap(/예약번호.*6번.*외야치킨/)
+  await screen.findByTitle('입장 QR')
+  await tap('닫기')
+  await moveTo(/^입장 시작/)
 
-  await tap('다음 단계')
-  await reserve('외야치킨', '야호팬')
-  expect(screen.getByTitle('입장 QR')).toBeTruthy()
-
-  // 방금 예약한 가게의 오늘 손님으로 바로 간다.
-  await tap('다음 단계')
-  await screen.findByRole('heading', { name: '오늘 손님' })
-  await screen.findByText('야호팬 님')
-  expect(router.state.location.pathname).toBe('/owner/shop-2/today')
-  const guest = () => within(screen.getByText('야호팬 님').closest('li')!)
+  // 사장님 계정은 하나라 방금 예약한 가게로 들어간다.
+  await router.navigate('/owner')
+  await waitFor(() => expect(router.state.location.pathname).toBe('/owner/shop-2'))
+  await router.navigate('/owner/shop-2/today')
+  const guest = () => within(screen.getByText('6번 손님').closest('li')!)
+  await screen.findByText('6번 손님')
   fireEvent.click(guest().getByRole('button', { name: '입장 확인' }))
   fireEvent.click(await waitFor(() => guest().getByRole('button', { name: '음식값 넣기' })))
   fireEvent.change(screen.getByLabelText(/먹은 금액/), { target: { value: '92000' } })
   await tap('결제 넣기')
   await waitFor(() => expect(guest().getByText('92,000원')).toBeTruthy())
-  expect(screen.queryByRole('dialog')).toBeNull()
+  // 잘못 넣었으면 넣은 금액에서 고친다.
+  fireEvent.click(guest().getByRole('button', { name: '음식값 고치기' }))
+  expect(screen.getByLabelText(/먹은 금액/)).toHaveProperty('value', '92000')
+  await tap('닫기')
 
-  await tap('다음 단계')
-  fireEvent.click(await screen.findByRole('radio', { name: '3명' }))
-  await tap('가게 한 곳 받기')
-  await screen.findByText('가게에 보여 줄 코드')
-
-  await tap('다음 단계')
+  await moveTo(/^다음 날/)
+  await router.navigate('/city')
   await screen.findByRole('heading', { name: '가게별 기록' })
-  await tap('마치기')
-  expect(router.state.location.pathname).toBe('/')
 }, 20_000)
 
-test('예약을 취소하면 입장권이 사라지고 기록만 남는다', async () => {
-  open('/fan')
-  await reserve('외야치킨', '야호팬')
-  await tap('예약 취소')
-  const dialog = await screen.findByRole('dialog')
-  expect(document.body.textContent).not.toMatch(/예약금|환불|돌려/)
-  fireEvent.click(within(dialog).getByRole('button', { name: '예약 취소' }))
-
-  await screen.findByText('취소함')
-  expect(screen.queryByTitle('입장 QR')).toBeNull()
-})
-
-test('이미 예약한 경기는 다시 예약할 수 없고, 취소하면 다시 할 수 있다', async () => {
-  const router = open('/fan')
-  await reserve('외야치킨', '야호팬')
-
-  await router.navigate('/fan/games/2026-04-03')
-  await screen.findByText('이 경기는 이미 예약했어요.')
-  expect(screen.getByRole('button', { name: /외야치킨/ })).toHaveProperty('disabled', true)
-
-  fireEvent.click(screen.getByRole('link', { name: '내 예약 보기' }))
-  await tap('예약 취소')
-  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '예약 취소' }))
-  await screen.findByText('취소함')
-  await router.navigate('/fan/games/2026-04-03')
-  await waitFor(() =>
-    expect(screen.getByRole('button', { name: /외야치킨/ })).toHaveProperty('disabled', false),
-  )
-  expect(screen.queryByText('이 경기는 이미 예약했어요.')).toBeNull()
-})
-
-test('한 번 오지 않으면 경고를, 두 번이면 정지와 풀리는 날을 보인다', async () => {
-  const router = open('/fan')
-  await reserve('외야치킨', '야호팬')
-  await moveTo(/^다음 날/)
-  await screen.findByText('자리를 잡고 오지 않은 적이 1번 있어요')
-  await screen.findByText(/2번이 되면 30일 동안/)
-
-  await router.navigate('/fan/walk-in')
-  await moveTo(/^8회/)
-  fireEvent.click(await screen.findByRole('radio', { name: '2명' }))
-  await tap('가게 한 곳 받기')
-  await screen.findByText('가게에 보여 줄 코드')
-  await moveTo(/^다음 날/)
-  await screen.findByText(/5월 3일.*까지 자리를 잡을 수 없어요/)
-  await moveTo(/^8회/)
-  await screen.findByText('주변 혼잡')
-  await waitFor(() =>
-    expect(screen.queryByRole('button', { name: '가게 한 곳 받기' })).toBeNull(),
-  )
-
-  // 초기화하면 노쇼와 정지가 지워진다.
-  await tap('시간 옮기기')
-  await tap('초기화')
-  await tap('처음으로 되돌리기')
-  await waitFor(() => expect(screen.queryByText(/까지 자리를 잡을 수 없어요/)).toBeNull())
-})
-
-test('이미 해 본 사람이 처음부터 다시 하려 하면 되돌릴지 묻는다', async () => {
-  const router = open('/fan')
-  await reserve('외야치킨', '야호팬')
-  await router.navigate('/')
-
-  await tap(/^1 내놓기/)
-  await screen.findByText('처음부터 다시 해 볼까요?')
-  await tap('처음으로 되돌리기')
-  await screen.findByText('어느 가게 사장님인가요?')
-  await router.navigate('/fan/reservations')
-  await screen.findByText(/아직 예약이 없어요/)
-})
-
-test('혼잡으로 멈추면 까닭을 보이고 자리를 받지 않는다', async () => {
+test('내 예약이 가게 목록보다 늦게 와도 번호 화면이 뜬다', async () => {
   const mockFetch = globalThis.fetch
   vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
-    const response = await mockFetch(path, init)
-    if (path !== '/api/walk-in') return response
-    return Response.json({ ...((await response.json()) as object), status: 'paused' })
+    if (path === '/api/reservations' && init.method === 'GET') {
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    }
+    return mockFetch(path, init)
   })
-  open('/fan/walk-in')
+  open('/fan')
+  await reserve('외야치킨', /4인석/)
+})
 
-  await screen.findByText('역이 붐벼서 잠시 멈췄어요')
-  expect(screen.queryByRole('button', { name: '가게 한 곳 받기' })).toBeNull()
+test('다 찬 가게는 매진이고, 예약을 취소하면 다른 가게를 고를 수 있다', async () => {
+  open('/fan')
+  const soldOut = await screen.findByRole('button', { name: '9회말포차 자세히 보기' })
+  expect(within(soldOut).getByText('매진')).toBeTruthy()
+
+  // 한 경기에 예약 하나만 한다.
+  await reserve('외야치킨', /2인석/)
+  await tap('닫기')
+  // 예약한 뒤에도 다른 가게를 볼 수는 있다.
+  await tap('연장전호프 자세히 보기')
+  await screen.findByText('이 경기는 이미 예약했어요')
+  await tap('닫기')
+
+  await tap(/예약번호/)
+  await tap('예약 취소')
+  await tap('취소하기')
+  await waitFor(() => expect(screen.queryByText('예약번호')).toBeNull())
+  await tap('연장전호프 자세히 보기')
+  await screen.findByRole('button', { name: '예약하기' })
+})
+
+test('경기가 시작하면 예약이 끝나고 응원팀이 보인다. 오지 않은 예약은 취소되고 노쇼로 센다', async () => {
+  open('/fan')
+  await reserve('외야치킨', /2인석/)
+  await tap('닫기')
+  await moveTo(/^경기 진행 중/)
+
+  await screen.findByRole('heading', { name: '지금 골목 응원' })
+  const row = screen.getByText('외야치킨').closest('li')!
+  expect(within(row).getByText(/팬 \d+명/)).toBeTruthy()
+  await tap('외야치킨 자세히 보기')
+  await screen.findByText(/보고 있어요/)
+  expect(screen.queryByRole('button', { name: '예약하기' })).toBeNull()
+  await tap('닫기')
+  await screen.findByText('약간 붐빔')
+  await screen.findByText(/오지 않은 적이 1번/)
+  expect(screen.queryByText('예약번호')).toBeNull()
+})
+
+test('응원하는 팀의 구역으로 가게를 거른다', async () => {
+  open('/fan')
+  await screen.findByRole('button', { name: '외야치킨 자세히 보기' })
+  const { home } = gameData.games.find(({ id }) => id === gameData.replay_game_id)!
+  fireEvent.click(screen.getByRole('radio', { name: TEAMS[home] ?? home }))
+  expect(screen.queryByRole('button', { name: '외야치킨 자세히 보기' })).toBeNull()
+  expect(screen.getByRole('button', { name: '연장전호프 자세히 보기' })).toBeTruthy()
+})
+
+test('자리를 내놓지 않은 가게는 팬에게 보이지 않는다', async () => {
+  open('/fan')
+  await screen.findByRole('button', { name: '외야치킨 자세히 보기' })
+  expect(screen.queryByRole('button', { name: '직구순대 자세히 보기' })).toBeNull()
 })
 
 test.each([
@@ -194,4 +174,38 @@ test.each([
   await screen.findByRole('button', { name: '다시 시도' })
   expect(screen.getByText(/불러오지 못했습니다/)).toBeTruthy()
   expect(screen.getByRole('button', { name: '시간 옮기기' })).toBeTruthy()
+})
+
+test('글에 댓글과 답글을 달고, 오픈톡에서 이름 없이 말한다', async () => {
+  const router = open('/community')
+  const write = async (label: string, text: string) => {
+    fireEvent.change(await screen.findByLabelText(label), { target: { value: text } })
+    await tap('보내기')
+  }
+
+  fireEvent.click(await screen.findByRole('link', { name: /혼자 가도 괜찮을까요/ }))
+  await write('댓글 쓰기', '저도 혼자 가요')
+  const mine = (await screen.findByText('저도 혼자 가요')).closest('li')!
+  fireEvent.click(within(mine).getByRole('button', { name: /답글 달기/ }))
+  await write('답글 쓰기', '같이 앉아요')
+  // 답글은 그 댓글 안에 들어가고, 답글에는 다시 답글을 달 수 없다.
+  const reply = await within(mine).findByText('같이 앉아요')
+  expect(within(reply.closest('li')!).queryByRole('button')).toBeNull()
+
+  await router.navigate('/community/talk')
+  fireEvent.click(await screen.findByRole('link', { name: /이야기하기/ }))
+  await write('메시지 쓰기', '반가워요')
+  await screen.findByText('반가워요')
+  // 예약이 없으면 '팬'으로 보인다.
+  await tap(/접속 중인 사람/)
+  expect(within((await screen.findByText('나')).closest('li')!).getAllByText('팬')).toBeTruthy()
+  await tap('닫기')
+
+  // 경기 중에는 이닝별 점수가 1회부터 펼쳐지고 뒤의 반응은 아직 없다.
+  await router.navigate('/community/talk')
+  await moveTo(/^경기 진행 중/)
+  fireEvent.click(await screen.findByRole('link', { name: /이야기하기/ }))
+  await screen.findByRole('table', { name: '이닝별 점수' })
+  await screen.findByText('시작했다')
+  expect(screen.queryByText(/끝났다/)).toBeNull()
 })

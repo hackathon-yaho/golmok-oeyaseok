@@ -1,8 +1,7 @@
 import { Link, Outlet, useLocation } from 'react-router'
 import { isFramed } from '../lib/frame'
 import { placeOf } from '../lib/tabs'
-import { ClockStrip } from './DemoPanel'
-import { TourBar } from './Tour'
+import { ClockButton } from './DemoPanel'
 
 /** 서울시의 관리 화면. PC에서 쓴다. 좁은 폭에서는 왼쪽 메뉴가 위로 올라온다. */
 export function ConsoleFrame() {
@@ -11,16 +10,14 @@ export function ConsoleFrame() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-white text-[0.9375rem]">
-      {!isFramed && (
-        <div className="sticky top-0 z-10">
-          <ClockStrip />
-        </div>
-      )}
+      <header className="sticky top-0 z-10 flex min-h-14 items-center justify-between border-b border-rule bg-white px-5 lg:px-6">
+        <Link to="/" className="flex min-h-11 items-center text-lg font-bold tracking-tight">
+          골목 외야석
+        </Link>
+        {!isFramed && <ClockButton />}
+      </header>
       <div className="flex grow flex-col lg:flex-row">
         <aside className="shrink-0 border-rule bg-side px-3 max-lg:border-b max-lg:py-1 lg:w-55 lg:border-r lg:py-6">
-          <Link to="/" className="mb-2 flex min-h-11 items-center px-3 text-[1.0625rem] font-bold tracking-tight max-lg:hidden">
-            골목 외야석
-          </Link>
           <nav aria-label="관리 메뉴">
             <ul className="flex gap-1 lg:flex-col">
               {tabs.map(({ to, label }) => (
@@ -41,7 +38,6 @@ export function ConsoleFrame() {
           <Outlet />
         </main>
       </div>
-      <div className="sticky bottom-0 z-10">{!isFramed && <TourBar />}</div>
     </div>
   )
 }
