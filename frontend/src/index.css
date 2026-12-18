@@ -39,7 +39,16 @@
 @layer base {
   html {
     scroll-padding-top: 8rem;
-    scrollbar-gutter: stable;
+
+    /* 폰에서는 글씨, 여백, 버튼을 함께 조금 줄인다. 모두 rem이라 따라 줄어든다. */
+    @media (width < 48rem) {
+      font-size: 15px;
+    }
+  }
+
+  /* 넣는 칸의 글씨가 16px보다 작으면 아이폰이 화면을 확대한다. */
+  input {
+    font-size: max(1rem, 16px);
   }
 
   body {

@@ -22,7 +22,7 @@ export function OwnerForecastPage() {
     <>
       <PageTitle>넘침 예보</PageTitle>
       {forecasts.data.length === 0 && <Notice>아직 나온 예보가 없습니다.</Notice>}
-      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[3fr_2fr] lg:gap-10">
+      <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[3fr_2fr]">
         {replay && <OpenForecast game={replay} shopId={shopId} />}
         <div className="grid grid-cols-1 gap-8">
           {others.length > 0 && (
@@ -54,19 +54,19 @@ function OpenForecast({ game, shopId }: { game: OwnerForecast; shopId: string })
   return (
     <ReplayBoard game={game} forecast={forecast} caption="표를 못 구할 것으로 보입니다">
       {forecast.sentence && <p className="mb-5 leading-relaxed">{forecast.sentence}</p>}
-      <dl className="grid grid-cols-2 gap-4 border-t-4 border-line pt-4">
+      <dl className="grid grid-cols-2 gap-4 border-t-3 border-line pt-3 md:border-t-4 md:pt-4">
         <div>
           <dt className="text-sm text-white/85">우리 가게 권장 좌석</dt>
-          <dd className="font-sign text-4xl">{formatNumber(forecast.shop_recommended_seats)}석</dd>
+          <dd className="font-sign text-3xl md:text-4xl">{formatNumber(forecast.shop_recommended_seats)}석</dd>
         </div>
         <div>
           <dt className="text-sm text-white/85">골목 전체 권장 좌석</dt>
-          <dd className="font-sign text-4xl text-white/85">
+          <dd className="font-sign text-3xl text-white/85 md:text-4xl">
             {formatNumber(forecast.recommended_seats)}석
           </dd>
         </div>
       </dl>
-      <Link to={`/owner/${shopId}/seats`} className={buttonClass('accent', 'mt-5 w-full')}>
+      <Link to={`/owner/${shopId}/seats`} className={buttonClass('accent', 'mt-4 w-full')}>
         자리 내놓기
       </Link>
     </ReplayBoard>

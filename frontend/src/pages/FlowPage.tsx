@@ -37,7 +37,7 @@ export function FlowPage() {
           </p>
           {flow.data ? (
             <div
-              className={`mt-3 grid grid-cols-1 gap-5 transition-opacity lg:grid-cols-2 ${flow.isPlaceholderData ? 'opacity-60' : ''}`}
+              className={`mt-3 grid grid-cols-1 gap-5 transition-opacity xl:grid-cols-2 ${flow.isPlaceholderData ? 'opacity-60' : ''}`}
             >
               {flow.data.measures.map((measure) => (
                 <MeasurePanel key={measure.label} measure={measure} />
@@ -56,7 +56,7 @@ function MeasurePanel({ measure: { label, unit, comparisons } }: { measure: Meas
   // 한 항목 안에서는 막대의 길이를 서로 견줄 수 있게 같은 눈금을 쓴다.
   const scale = Math.max(...comparisons.flatMap(({ value, base_value }) => [value, base_value]), 1)
   return (
-    <Panel className="p-5 md:p-6">
+    <Panel className="p-4 md:p-6">
       <h2 className="text-lg font-bold">{label}</h2>
       {comparisons.map((comparison) => (
         <section
@@ -64,7 +64,7 @@ function MeasurePanel({ measure: { label, unit, comparisons } }: { measure: Meas
           className="mt-5 border-rule not-first-of-type:border-t not-first-of-type:pt-5"
         >
           <p className="mb-3 flex flex-wrap items-baseline gap-x-2">
-            <strong className="font-sign text-4xl font-normal">
+            <strong className="font-sign text-3xl md:text-4xl font-normal">
               {signed.format(comparison.difference)}%
             </strong>
             <span className="text-muted">

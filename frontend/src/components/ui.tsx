@@ -11,8 +11,8 @@ export function Button({ tone, className, type = 'button', ...props }: ButtonPro
 
 export function PageTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-      <h1 className="font-sign text-[2rem] leading-tight md:text-[2.5rem]">{children}</h1>
+    <div className="mb-3.5 flex flex-wrap items-end md:mb-5 justify-between gap-x-4 gap-y-2">
+      <h1 className="font-sign text-[1.625rem] leading-tight md:text-[2.5rem]">{children}</h1>
       {aside}
     </div>
   )
@@ -143,7 +143,7 @@ export function Stat({ label, children }: { label: string; children: ReactNode }
   return (
     <div>
       <dt className="text-sm text-muted">{label}</dt>
-      <dd className="mt-0.5 text-xl font-bold md:text-2xl">{children}</dd>
+      <dd className="mt-0.5 text-lg font-bold md:text-2xl">{children}</dd>
     </div>
   )
 }

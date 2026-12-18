@@ -68,6 +68,7 @@ frontend/  팬, 사장님, 서울시 화면. 웹 하나에서 역할을 고른�
 | `backend/` | Python, FastAPI, SQLModel, SQLite | `app/main.py`, `app/rules.py`, `app/api/` |
 | `ai/` | Python, pandas, scikit-learn | `src/golmok_ai/forecast.py`, `src/golmok_ai/build.py` |
 
+- 화면의 배치: 첫 화면은 소개, 팬(`/fan`)은 폰에 맞춘 한 줄 배치, 사장님(`/owner`)과 서울시(`/city`)는 PC에서 왼쪽 메뉴가 있는 관리 화면이다. 틀은 `frontend/src/components/Layout.tsx`에 있다.
 - 무엇을 만드는지: [docs/](docs/README.md)에 기획서, PRD, 기능명세서가 있다.
 - 어떻게 일하는지: [AGENTS.md](AGENTS.md)에 있다. 할 일, 요청, 결정은 모두 GitHub 이슈로 다룬다. [GitHub CLI](https://cli.github.com)를 설치해 두면 터미널에서 쓸 수 있다.
 - `data/games.json`이 무엇인지: [data/README.md](data/README.md)에 있다.

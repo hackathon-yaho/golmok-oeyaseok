@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Button } from './ui'
 
 export function Notice({ children }: { children: ReactNode }) {
-  return <div className="px-4 py-14 text-center text-muted">{children}</div>
+  return <div className="px-4 py-10 md:py-14 text-center text-muted">{children}</div>
 }
 
 interface QueryState {

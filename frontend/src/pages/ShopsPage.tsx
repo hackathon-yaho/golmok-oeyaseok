@@ -1,12 +1,14 @@
 import { useId, useState, type FormEvent } from 'react'
-import { useNavigate, useParams } from 'react-router'
-import { useReserve, useShopBoard } from '../api/queries'
+import { Link, useNavigate, useParams } from 'react-router'
+import { useReservations, useReserve, useShopBoard } from '../api/queries'
 import type { ReservableShop, ShopBoard, Side } from '../api/types'
 import { Dialog } from '../components/Dialog'
 import { PinIcon } from '../components/icons'
 import { Matchup, SideFlag } from '../components/Matchup'
 import { Pending } from '../components/Notice'
+import { PenaltyNotice } from '../components/PenaltyNotice'
 import { Button, Choice, ErrorText, PageTitle, Panel } from '../components/ui'
+import { buttonClass } from '../lib/button'
 import { formatDateTime, formatWon, peopleOptions, teamOf } from '../lib/format'
 
 const SIDES: Side[] = ['away', 'home']
@@ -20,11 +22,13 @@ export function ShopsPage() {
 
   // 고를 수 있는 일행 수를 먼저 받고, 그 일행이 앉을 수 있는 가게를 다시 묻는다.
   const overview = useShopBoard(gameId, null)
+  const { data: mine } = useReservations()
   const partySize = pickedSize ?? overview.data?.party_size.min ?? null
   const { data: board = overview.data } = useShopBoard(gameId, partySize)
   if (!board || partySize === null) return <Pending {...overview} />
 
   const shop = board.shops.find(({ id }) => id === shopId)
+  const isBlocked = board.is_reserved || Boolean(mine?.penalty.suspended_until)
 
   return (
     <>
@@ -33,6 +37,15 @@ export function ShopsPage() {
         <Matchup game={board.game} />
       </PageTitle>
 
+      <PenaltyNotice />
+      {board.is_reserved && (
+        <Panel className="mb-5 flex flex-wrap items-center justify-between gap-3 p-4">
+          <p className="font-semibold">이 경기는 이미 예약했습니다.</p>
+          <Link to="/fan/reservations" className={buttonClass('outline')}>
+            내 예약 보기
+          </Link>
+        </Panel>
+      )}
       {board.is_accepting ? (
         <Choice
           legend="몇 명이 가나요?"
@@ -40,41 +53,32 @@ export function ShopsPage() {
           options={peopleOptions(board.party_size)}
           value={partySize}
           onChange={setPickedSize}
-          className="max-w-xl"
         />
       ) : (
-        <Panel className="p-5 font-medium">이 경기는 예약이 끝났습니다.</Panel>
+        <Panel className="p-4 md:p-5 font-medium">이 경기는 예약이 끝났습니다.</Panel>
       )}
-
-      {/* 폰에서는 구역을 하나씩, PC에서는 두 구역을 나란히 보인다. */}
       <Choice
         legend="응원하는 팀의 구역"
         name="side"
-        options={SIDES.map((value) => ({ value, label: teamOf(board.game, value) }))}
+        options={SIDES.map((value) => ({ value, label: `${teamOf(board.game, value)} 구역` }))}
         value={side}
         onChange={setSide}
-        className="mt-6 md:hidden"
+        className="mt-5"
       />
-      <div className="mt-4 grid gap-8 md:mt-9 md:grid-cols-2">
-        {SIDES.map((value) => (
-          <section key={value} className={value === side ? '' : 'max-md:hidden'}>
-            <h2 className="mb-3 max-md:sr-only">
-              <SideFlag side={value} className="text-lg">
-                {teamOf(board.game, value)} 구역
-              </SideFlag>
-            </h2>
-            <ul className="grid gap-3">
-              {board.shops
-                .filter((item) => item.side === value)
-                .map((item) => (
-                  <li key={item.id}>
-                    <ShopCard shop={item} partySize={partySize} onPick={() => setShopId(item.id)} />
-                  </li>
-                ))}
-            </ul>
-          </section>
-        ))}
-      </div>
+      <ul className="mt-3.5 grid gap-2">
+        {board.shops
+          .filter((item) => item.side === side)
+          .map((item) => (
+            <li key={item.id}>
+              <ShopCard
+                shop={item}
+                partySize={partySize}
+                isBlocked={isBlocked}
+                onPick={() => setShopId(item.id)}
+              />
+            </li>
+          ))}
+      </ul>
 
       {shop && (
         <ReserveDialog
@@ -91,42 +95,39 @@ export function ShopsPage() {
 interface ShopCardProps {
   shop: ReservableShop
   partySize: number
+  /** 이미 예약했거나 정지되어 어느 가게도 고를 수 없을 때 */
+  isBlocked: boolean
   onPick: () => void
 }
 
-function ShopCard({ shop, partySize, onPick }: ShopCardProps) {
+function ShopCard({ shop, partySize, isBlocked, onPick }: ShopCardProps) {
   const isFull = shop.can_reserve === false
   return (
     <button
       type="button"
-      disabled={!shop.can_reserve}
+      disabled={isBlocked || !shop.can_reserve}
       onClick={onPick}
-      className={`w-full rounded-xl border border-rule p-4 text-left transition-colors enabled:hover:border-grass ${isFull ? '' : 'bg-white'}`}
+      className={`w-full rounded-xl border border-rule px-4 py-3 text-left transition-colors enabled:hover:border-grass ${isFull ? '' : 'bg-white'}`}
     >
       <span className="flex items-baseline justify-between gap-3">
-        <span className={`font-sign text-2xl ${isFull ? 'text-muted' : ''}`}>{shop.name}</span>
+        <span className={`font-sign text-xl md:text-2xl ${isFull ? 'text-muted' : ''}`}>{shop.name}</span>
         <span className="shrink-0 text-sm text-muted">최소 주문 {formatWon(shop.min_order)}</span>
       </span>
       <span className="mt-0.5 flex items-center gap-1 text-sm text-muted">
         <PinIcon className="size-4 shrink-0" />
         {shop.address}
       </span>
-      {isFull ? (
-        <span className="mt-3 block text-[0.9375rem] font-medium text-muted">
-          {partySize}명이 앉을 자리가 없습니다
-        </span>
-      ) : (
-        <span className="mt-3 flex gap-2">
-          {shop.open_seats.map(({ size, count }) => (
-            <span
-              key={size}
-              className={`flex-1 rounded-lg px-2 py-1.5 text-center text-sm ${count > 0 ? 'bg-fence-soft' : 'bg-chalk text-muted'}`}
-            >
-              {size}인석 <strong className="text-base tabular-nums">{count}</strong>
+      <span className="mt-1.5 flex flex-wrap gap-x-4 text-[0.9375rem]">
+        {isFull ? (
+          <span className="font-medium text-muted">{partySize}명이 앉을 자리가 없습니다</span>
+        ) : (
+          shop.open_seats.map(({ size, count }) => (
+            <span key={size} className={count > 0 ? '' : 'text-muted'}>
+              {size}인석 <strong className="tabular-nums">{count}</strong>
             </span>
-          ))}
-        </span>
-      )}
+          ))
+        )}
+      </span>
     </button>
   )
 }

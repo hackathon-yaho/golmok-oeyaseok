@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { useAssign, useCongestion, useWalkIn } from '../api/queries'
+import { useAssign, useCongestion, useReservations, useWalkIn } from '../api/queries'
 import type { Assignment, WalkIn } from '../api/types'
 import { PinIcon } from '../components/icons'
 import { Matchup } from '../components/Matchup'
 import { Pending } from '../components/Notice'
+import { PenaltyNotice } from '../components/PenaltyNotice'
 import { Button, Choice, ErrorText, PageTitle, Panel, SectionTitle, Tag } from '../components/ui'
 import { formatTime, peopleOptions } from '../lib/format'
 
@@ -29,6 +30,7 @@ const STATUS: Record<Assignment['status'], string> = {
 /** S-06 바로 앉을 자리 */
 export function WalkInPage() {
   const walkIn = useWalkIn()
+  const { data: mine } = useReservations()
   if (!walkIn.data) return <Pending {...walkIn} />
 
   const { game, status, assignments } = walkIn.data
@@ -45,20 +47,20 @@ export function WalkInPage() {
       >
         바로 앉을 자리
       </PageTitle>
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[3fr_2fr] lg:gap-8">
-        <div className="grid grid-cols-1 gap-5">
-          {assignments.toReversed().map((assignment) => (
-            <AssignedShop key={assignment.id} assignment={assignment} />
-          ))}
-          {status !== 'open' ? (
-            <Panel className="p-6">
-              <p className="font-sign text-2xl">{CLOSED[status].title}</p>
-              <p className="mt-1 text-muted">{CLOSED[status].detail}</p>
-            </Panel>
-          ) : (
-            game && <AssignForm gameId={game.id} range={walkIn.data.party_size} />
-          )}
-        </div>
+      <PenaltyNotice onlySuspension />
+      <div className="grid grid-cols-1 gap-5">
+        {assignments.toReversed().map((assignment) => (
+          <AssignedShop key={assignment.id} assignment={assignment} />
+        ))}
+        {status !== 'open' && (
+          <Panel className="p-4 md:p-6">
+            <p className="font-sign text-2xl">{CLOSED[status].title}</p>
+            <p className="mt-1 text-muted">{CLOSED[status].detail}</p>
+          </Panel>
+        )}
+        {status === 'open' && game && !mine?.penalty.suspended_until && (
+          <AssignForm gameId={game.id} range={walkIn.data.party_size} />
+        )}
         <GameDayCongestion />
       </div>
     </>
@@ -83,7 +85,7 @@ function AssignForm({ gameId, range }: { gameId: string; range: WalkIn['party_si
   }
 
   return (
-    <Panel className="p-5 md:p-6">
+    <Panel className="p-4 md:p-6">
       <Choice
         legend="몇 명이 앉을까요?"
         name="walk-in-size"
@@ -111,7 +113,7 @@ function AssignedShop({ assignment }: { assignment: Assignment }) {
   const faint = isWaiting ? 'text-white/85' : 'text-muted'
   return (
     <article
-      className={`rounded-xl p-5 md:p-7 ${isWaiting ? 'bg-fence text-white' : 'border border-rule bg-white'}`}
+      className={`rounded-xl p-4 md:p-7 ${isWaiting ? 'bg-fence text-white' : 'border border-rule bg-white'}`}
     >
       <div className="flex items-center justify-between gap-3">
         <p className={faint}>{assignment.party_size}명 자리</p>
@@ -119,20 +121,20 @@ function AssignedShop({ assignment }: { assignment: Assignment }) {
           {STATUS[assignment.status]}
         </Tag>
       </div>
-      <h2 className="mt-3 font-sign text-[2.75rem] leading-tight">{assignment.shop.name}</h2>
+      <h2 className="mt-2 font-sign text-[2rem] leading-tight md:text-[2.75rem]">{assignment.shop.name}</h2>
       <p className={`mt-1 flex items-center gap-1 ${faint}`}>
         <PinIcon className="size-4 shrink-0" />
         {assignment.shop.address}
       </p>
       {isWaiting && (
-        <dl className="mt-5 flex flex-wrap gap-x-10 gap-y-3 border-t-4 border-line pt-4">
+        <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-3 border-t-3 border-line pt-3">
           <div>
             <dt className="text-sm text-white/75">가게에 보여 줄 코드</dt>
-            <dd className="font-sign text-4xl tracking-wide text-line">{assignment.code}</dd>
+            <dd className="font-sign text-3xl tracking-wide text-line md:text-4xl">{assignment.code}</dd>
           </div>
           <div>
             <dt className="text-sm text-white/75">자리를 잡아 두는 시각</dt>
-            <dd className="font-sign text-4xl">{formatTime(assignment.hold_until)}까지</dd>
+            <dd className="font-sign text-3xl md:text-4xl">{formatTime(assignment.hold_until)}까지</dd>
           </div>
         </dl>
       )}
@@ -145,7 +147,7 @@ function GameDayCongestion() {
   const { data } = useCongestion()
   if (!data?.game_day.length) return null
   return (
-    <Panel className="p-5">
+    <Panel className="p-4 md:p-5">
       <SectionTitle>주변 혼잡</SectionTitle>
       <dl className="mt-2">
         {data.game_day.map(({ place, level }) => (

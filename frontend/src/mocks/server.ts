@@ -28,7 +28,7 @@ const DAY = 24 * HOUR
 const CAP_SHARE = 5 / 60
 const SEAT_SIZES = [2, 4, 6]
 const SCENES: Scene[] = ['week_before', 'day_before', 'entry', 'eighth_inning', 'next_day']
-const STORAGE_KEY = 'golmok-mock'
+const STORAGE_KEY = 'golmok-mock-2'
 
 const replay = gameData.games.find((game) => game.id === gameData.replay_game_id)!
 const start = Date.parse(replay.start_at)
@@ -80,6 +80,8 @@ interface State {
   changedSeeds: Record<string, Partial<ReservationRecord>>
   offers: Record<string, { seats: number[]; minOrder: number }>
   vacancy: Record<string, number>
+  /** 방문자가 오지 않은 때. 예약과 배정을 함께 센다. */
+  noShows: number[]
 }
 
 const INITIAL: State = {
@@ -90,6 +92,7 @@ const INITIAL: State = {
   changedSeeds: {},
   offers: {},
   vacancy: {},
+  noShows: [],
 }
 
 let state: State = structuredClone(INITIAL)
@@ -169,6 +172,32 @@ function listGames() {
 
 function shopRecommended(shopId: string, total: number): number {
   return Math.floor((total * findShop(shopId).maxSeats) / MAX_SEATS_TOTAL)
+}
+
+// ---- 노쇼 벌칙 ----
+
+const SUSPENSION_COUNT = 2
+const SUSPENSION_DAYS = 30
+
+function penalty() {
+  const suspendedAt = state.noShows.at(SUSPENSION_COUNT - 1)
+  const until = suspendedAt === undefined ? null : suspendedAt + SUSPENSION_DAYS * DAY
+  const isSuspended = until !== null && sceneTime() < until
+  return {
+    no_show_count: state.noShows.length,
+    is_warned: state.noShows.length > 0,
+    suspended_until: isSuspended ? seoulIso(until) : null,
+    suspension_count: SUSPENSION_COUNT,
+    suspension_days: SUSPENSION_DAYS,
+  }
+}
+
+function checkSuspension() {
+  if (penalty().suspended_until) throw new Failure(403, '지금은 자리를 잡을 수 없습니다.')
+}
+
+function isReserved() {
+  return state.reservations.some(({ status }) => status !== 'canceled')
 }
 
 // ---- 가게와 기록 ----
@@ -262,6 +291,7 @@ function shopBoard(gameId: string, partySize: number | null) {
   return {
     game: gameRef(game),
     is_accepting: isAccepting,
+    is_reserved: gameId === replay.id && isReserved(),
     party_size: { min: 2, max: 6 },
     shops: SHOPS.map(({ shop }) => ({
       ...shop,
@@ -390,6 +420,7 @@ function walkIn() {
 }
 
 function assign(partySize: number): Assignment {
+  checkSuspension()
   if (!isPlaying()) throw new Failure(409, '지금은 자리를 받는 시간이 아닙니다.')
   const best = SHOPS.map(({ shop }) => ({ shop, vacancy: vacancyOf(shop.id) }))
     .filter(({ vacancy }) => vacancy >= partySize)
@@ -506,10 +537,14 @@ const ROUTES: [method: string, pattern: RegExp, handler: Handler][] = [
       state.scene = body.scene
       if (body.scene === 'next_day') {
         for (const record of state.reservations) {
-          if (record.status === 'reserved') record.status = 'no_show'
+          if (record.status !== 'reserved') continue
+          record.status = 'no_show'
+          state.noShows.push(end)
         }
         for (const record of state.assignments) {
-          if (record.status === 'assigned') record.status = 'released'
+          if (record.status !== 'assigned') continue
+          record.status = 'released'
+          state.noShows.push(end + 30 * MINUTE)
         }
       }
       return demo()
@@ -530,7 +565,7 @@ const ROUTES: [method: string, pattern: RegExp, handler: Handler][] = [
     /^\/games\/([^/]+)\/shops$/,
     ([gameId], _, query) => shopBoard(gameId, Number(query.get('party_size')) || null),
   ],
-  ['GET', /^\/reservations$/, () => state.reservations.map(toReservation)],
+  ['GET', /^\/reservations$/, () => ({ reservations: state.reservations.map(toReservation), penalty: penalty() })],
   [
     'POST',
     /^\/reservations$/,
@@ -538,6 +573,8 @@ const ROUTES: [method: string, pattern: RegExp, handler: Handler][] = [
       if (!shopBoard(body.game_id, body.party_size).is_accepting) {
         throw new Failure(409, '이 경기는 예약을 받지 않습니다.')
       }
+      checkSuspension()
+      if (isReserved()) throw new Failure(409, '이 경기는 이미 예약했습니다.')
       const seatSize = smallestSeat(body.shop_id, body.party_size)
       if (!seatSize) throw new Failure(409, '방금 자리가 찼습니다. 다른 가게를 골라 주세요.')
       const record: ReservationRecord = {
@@ -650,10 +687,12 @@ const ROUTES: [method: string, pattern: RegExp, handler: Handler][] = [
       if (kind === 'assignments') {
         const record = findGuest(assignmentsOf(shopId), { id })
         state.vacancy[shopId] = vacancyOf(shopId) + record.partySize
+        if (!record.id.startsWith('seed')) state.noShows.push(sceneTime())
         return changeAssignment(record, { status: 'released' })
       }
       const record = findGuest(reservationsOf(shopId), { id })
       state.vacancy[shopId] = vacancyOf(shopId) + record.seatSize
+      if (!record.id.startsWith('seed')) state.noShows.push(sceneTime())
       return changeReservation(shopId, record, { status: 'no_show' })
     },
   ],

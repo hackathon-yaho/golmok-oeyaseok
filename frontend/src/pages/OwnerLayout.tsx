@@ -2,7 +2,7 @@ import { Link, Outlet, useParams } from 'react-router'
 import { useShops } from '../api/queries'
 import { Notice, Pending } from '../components/Notice'
 
-/** 사장님 화면 넷을 감싼다. 어느 가게인지와 가게 바꾸기를 늘 보인다. */
+/** 사장님 화면 넷을 감싼다. 어느 가게인지와 가게 바꾸기를 늘 보인다. PC 폭에서는 왼쪽 메뉴에 있다. */
 export function OwnerLayout() {
   const { shopId } = useParams()
   const shops = useShops()
@@ -13,7 +13,7 @@ export function OwnerLayout() {
 
   return (
     <>
-      <div className="-mt-3 mb-4 flex items-center justify-between gap-3 border-b border-rule pb-1 md:-mt-5 md:mb-6">
+      <div className="-mt-3 mb-4 flex items-center justify-between gap-3 border-b border-rule pb-1 lg:hidden">
         <p className="truncate font-semibold">
           {shop.name} <span className="font-normal text-muted">사장님</span>
         </p>

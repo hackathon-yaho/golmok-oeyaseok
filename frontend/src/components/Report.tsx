@@ -42,14 +42,14 @@ export function OccupancyBar({ value, onFence }: { value: number; onFence?: bool
 /** 외야석과 바로 앉을 자리의 합계. 서울시 리포트와 내 가게 리포트가 함께 쓴다. */
 export function ReportSummary({ numbers }: { numbers: ReportNumbers }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-fence lg:grid lg:grid-cols-[2fr_3fr]">
-      <section className="bg-fence p-5 text-white md:p-7">
+    <div className="overflow-hidden rounded-xl border border-fence xl:grid xl:grid-cols-[2fr_3fr]">
+      <section className="bg-fence p-4 md:p-5 text-white md:p-7">
         <h2 className="font-semibold text-white/85">외야석 착석률</h2>
         {numbers.occupancy === null ? (
           <p className="mt-2 text-lg">내놓은 자리가 없습니다.</p>
         ) : (
           <>
-            <p className="mt-1 font-sign text-6xl text-line">{numbers.occupancy}%</p>
+            <p className="mt-1 font-sign text-5xl md:text-6xl text-line">{numbers.occupancy}%</p>
             <div className="mt-3">
               <OccupancyBar value={numbers.occupancy} onFence />
             </div>
@@ -60,18 +60,18 @@ export function ReportSummary({ numbers }: { numbers: ReportNumbers }) {
           </>
         )}
       </section>
-      <div className="grid gap-5 bg-white p-5 md:p-7">
+      <div className="grid gap-4 bg-white md:gap-5 p-4 md:p-7">
         <section>
           <h2 className="font-bold">외야석</h2>
-          <dl className="mt-2 grid grid-cols-2 gap-4 sm:grid-cols-3">
+          <dl className="mt-2 grid grid-cols-3 gap-3 md:gap-4">
             <Stat label="예약">{formatNumber(numbers.reserved)}명</Stat>
             <Stat label="결제">{formatNumber(numbers.payment_count)}건</Stat>
             <Stat label="결제액">{formatWon(numbers.payment_amount)}</Stat>
           </dl>
         </section>
-        <section className="border-t border-rule pt-5">
+        <section className="border-t border-rule pt-4 md:pt-5">
           <h2 className="font-bold">바로 앉을 자리</h2>
-          <dl className="mt-2 grid grid-cols-2 gap-4 sm:grid-cols-3">
+          <dl className="mt-2 grid grid-cols-3 gap-3 md:gap-4">
             <Stat label="배정">{formatNumber(numbers.walk_in_assigned)}명</Stat>
             <Stat label="착석">{formatNumber(numbers.walk_in_seated)}명</Stat>
             <Stat label="결제액">{formatWon(numbers.walk_in_payment_amount)}</Stat>

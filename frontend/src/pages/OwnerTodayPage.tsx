@@ -72,7 +72,7 @@ export function OwnerTodayPage() {
       >
         오늘 손님
       </PageTitle>
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[3fr_2fr] lg:gap-8">
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div>
           <Choice
             legend="손님 목록"
@@ -98,7 +98,7 @@ export function OwnerTodayPage() {
             )}
           </Panel>
         </div>
-        <div className="grid grid-cols-1 gap-5">
+        <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2 xl:grid-cols-1">
           <CodeEntry key={kind} shopId={shopId} kind={kind} />
           <Vacancy shopId={shopId} gameId={game.id} today={today.data} />
         </div>
@@ -119,44 +119,40 @@ function GuestRow({ shopId, kind, guest }: GuestProps) {
   const { label, tone } = STATUS[guest.status]
 
   return (
-    <li className="border-rule px-4 py-4 not-first:border-t sm:px-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-[1.0625rem] font-bold">{guestName(guest)}</p>
-          <p className="text-sm text-muted">
-            {guest.party_size}명{'nickname' in guest && `, ${guest.seat_size}인석, ${guest.code}`}
-          </p>
-        </div>
-        <Tag tone={tone}>{label}</Tag>
-      </div>
-      {guest.food_amount !== null && (
-        <p className="mt-2 text-[0.9375rem]">
-          결제액 <strong>{formatWon(guest.food_amount)}</strong>
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 border-rule px-4 py-3 not-first:border-t sm:px-5 md:grid-cols-[minmax(0,1fr)_auto_16rem] md:py-3">
+      <div>
+        <p className="truncate text-[1.0625rem] font-bold">{guestName(guest)}</p>
+        <p className="text-sm text-muted">
+          {guest.party_size}명{'nickname' in guest && `, ${guest.seat_size}인석, ${guest.code}`}
         </p>
-      )}
-      {(guest.can_check_in || guest.can_pay || guest.can_cancel) && (
-        <div className="mt-3 flex gap-2">
-          {guest.can_check_in && (
-            <Button
-              disabled={checkIn.isPending}
-              onClick={() => checkIn.mutate({ id: guest.id })}
-              className="flex-1 sm:flex-none"
-            >
-              {kind === 'reservations' ? '입장 확인' : '도착 확인'}
-            </Button>
-          )}
-          {guest.can_pay && (
-            <Button onClick={() => setDialog('pay')} className="flex-1 sm:flex-none">
-              음식값 넣기
-            </Button>
-          )}
-          {guest.can_cancel && (
-            <Button tone="outline" onClick={() => setDialog('cancel')}>
-              오지 않음
-            </Button>
-          )}
-        </div>
-      )}
+      </div>
+      <Tag tone={tone}>{label}</Tag>
+      <div className="col-span-2 flex items-center gap-2 empty:hidden md:col-span-1 md:justify-end md:empty:flex">
+        {guest.food_amount !== null && (
+          <p>
+            <span className="text-muted">결제액</span> <strong>{formatWon(guest.food_amount)}</strong>
+          </p>
+        )}
+        {guest.can_check_in && (
+          <Button
+            disabled={checkIn.isPending}
+            onClick={() => checkIn.mutate({ id: guest.id })}
+            className="flex-1 md:flex-none"
+          >
+            {kind === 'reservations' ? '입장 확인' : '도착 확인'}
+          </Button>
+        )}
+        {guest.can_pay && (
+          <Button onClick={() => setDialog('pay')} className="flex-1 md:flex-none">
+            음식값 넣기
+          </Button>
+        )}
+        {guest.can_cancel && (
+          <Button tone="outline" onClick={() => setDialog('cancel')}>
+            오지 않음
+          </Button>
+        )}
+      </div>
       <ErrorText error={checkIn.error} />
       {dialog === 'pay' && (
         <PayDialog
@@ -256,7 +252,7 @@ function CodeEntry({ shopId, kind }: { shopId: string; kind: GuestKind }) {
   }
 
   return (
-    <Panel className="p-5">
+    <Panel className="p-4 md:p-5">
       <label htmlFor={codeId} className="text-lg font-bold">
         {isReservation ? '예약 코드로 확인' : '배정 코드로 확인'}
       </label>
@@ -332,7 +328,7 @@ function Vacancy({ shopId, gameId, today }: VacancyProps) {
   const isChanged = draft !== undefined && draft !== today.vacancy
 
   return (
-    <Panel className="p-5">
+    <Panel className="p-4 md:p-5">
       <SectionTitle>지금 빈자리</SectionTitle>
       <p className="mt-1 text-[0.9375rem] text-muted">
         예약된 자리를 빼고 더 앉을 수 있는 인원입니다.

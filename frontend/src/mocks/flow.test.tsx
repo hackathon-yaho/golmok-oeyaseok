@@ -55,9 +55,9 @@ async function reserve(shopName: string, nickname: string) {
 test('따라 해 보기 다섯 단계가 이어진다', async () => {
   const router = open('/')
 
-  await tap('처음부터 따라 해 보기')
+  await tap('따라 해 보기')
   fireEvent.click(await screen.findByRole('link', { name: /치킨B/ }))
-  fireEvent.click(await screen.findByRole('link', { name: '자리 내놓기' }))
+  fireEvent.click((await screen.findAllByRole('link', { name: '자리 내놓기' }))[0])
   await tap('6인석 늘리기')
   await tap('자리 내놓기')
   await screen.findByText(/자리를 내놓았습니다/)
@@ -100,6 +100,64 @@ test('예약을 취소하면 입장권이 사라지고 기록만 남는다', asy
 
   await screen.findByText('취소함')
   expect(screen.queryByTitle('입장 QR')).toBeNull()
+})
+
+test('이미 예약한 경기는 다시 예약할 수 없고, 취소하면 다시 할 수 있다', async () => {
+  const router = open('/fan')
+  await reserve('치킨B', '야호팬')
+
+  await router.navigate('/fan/games/2026-04-03')
+  await screen.findByText('이 경기는 이미 예약했습니다.')
+  expect(screen.getByRole('button', { name: /치킨B/ })).toHaveProperty('disabled', true)
+
+  fireEvent.click(screen.getByRole('link', { name: '내 예약 보기' }))
+  await tap('예약 취소')
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '예약 취소' }))
+  await screen.findByText('취소함')
+  await router.navigate('/fan/games/2026-04-03')
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: /치킨B/ })).toHaveProperty('disabled', false),
+  )
+  expect(screen.queryByText('이 경기는 이미 예약했습니다.')).toBeNull()
+})
+
+test('한 번 오지 않으면 경고를, 두 번이면 정지와 풀리는 날을 보인다', async () => {
+  const router = open('/fan')
+  await reserve('치킨B', '야호팬')
+  await tap('다음 날')
+  await screen.findByText('자리를 잡고 오지 않은 적이 1번 있습니다')
+  await screen.findByText(/2번이 되면 30일 동안/)
+
+  await router.navigate('/fan/walk-in')
+  await tap('8회')
+  fireEvent.click(await screen.findByRole('radio', { name: '2명' }))
+  await tap('가게 한 곳 받기')
+  await screen.findByText('가게에 보여 줄 코드')
+  await tap('다음 날')
+  await screen.findByText(/5월 3일.*까지 자리를 잡을 수 없습니다/)
+  await tap('8회')
+  await screen.findByText('주변 혼잡')
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: '가게 한 곳 받기' })).toBeNull(),
+  )
+
+  // 초기화하면 노쇼와 정지가 지워진다.
+  await tap('초기화')
+  await tap('처음으로 되돌리기')
+  await waitFor(() => expect(screen.queryByText(/까지 자리를 잡을 수 없습니다/)).toBeNull())
+})
+
+test('이미 해 본 사람이 처음부터 다시 하려 하면 되돌릴지 묻는다', async () => {
+  const router = open('/fan')
+  await reserve('치킨B', '야호팬')
+  await router.navigate('/')
+
+  await tap('따라 해 보기')
+  await screen.findByText('처음부터 다시 해 볼까요?')
+  await tap('처음으로 되돌리기')
+  await screen.findByText('어느 가게 사장님인가요?')
+  await router.navigate('/fan/reservations')
+  await screen.findByText(/아직 예약이 없습니다/)
 })
 
 test('혼잡으로 멈추면 까닭을 보이고 자리를 받지 않는다', async () => {

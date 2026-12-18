@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { useCongestion, useMoveScene, useResetDemo } from '../api/queries'
+import { useCongestion, useMoveScene } from '../api/queries'
 import type { Demo } from '../api/types'
 import { formatDateTime } from '../lib/format'
 import { SCENES } from '../lib/scenes'
 import { useTour } from '../lib/tour'
-import { Dialog } from './Dialog'
 import { Matchup } from './Matchup'
-import { Button, ErrorText } from './ui'
+import { ResetDialog } from './ResetDialog'
 
 /** 모든 화면에 붙는 시연 띠. 장면을 옮기면 시계가 그 시각으로 바뀐다. */
 export function DemoBar({ demo }: { demo: Demo }) {
@@ -17,9 +16,9 @@ export function DemoBar({ demo }: { demo: Demo }) {
   const isBusy = moveScene.isPending || tour.isMoving
 
   return (
-    // 맨 윗줄(h-7)은 내리면 화면 밖으로 나간다. 폰에서 자리를 덜 차지하게 한다.
-    <header className="on-fence sticky -top-7 z-20 bg-fence-deep text-white">
-      <div className="mx-auto max-w-6xl px-4 pb-2 md:px-6">
+    // 내리면 맨 윗줄(h-7)이, 폰에서는 시각 줄(h-11)까지 화면 밖으로 나가고 장면 줄만 남는다.
+    <header className="on-fence sticky -top-[4.25rem] z-20 bg-fence-deep text-white md:-top-7">
+      <div className="mx-auto max-w-[84rem] px-4 pb-2 md:px-6">
         <div className="flex h-7 items-center justify-between gap-3 text-[0.8125rem]">
           <Link to="/" className="shrink-0 font-sign text-base">
             골목 외야석
@@ -27,7 +26,7 @@ export function DemoBar({ demo }: { demo: Demo }) {
           <LiveCongestion />
         </div>
         <div className="md:flex md:items-center md:gap-6">
-          <div className="flex min-h-11 flex-1 items-center gap-3">
+          <div className="flex h-11 flex-1 items-center gap-3">
             <p className="min-w-0 flex-1 leading-tight sm:flex sm:items-baseline sm:gap-3">
               <time dateTime={demo.now} className="block text-[1.0625rem] font-bold">
                 {formatDateTime(demo.now)}
@@ -74,7 +73,18 @@ export function DemoBar({ demo }: { demo: Demo }) {
           </p>
         )}
       </div>
-      {isResetting && <ResetDialog onClose={() => setIsResetting(false)} />}
+      {isResetting && (
+        <ResetDialog
+          title="처음으로 되돌릴까요?"
+          keepLabel="그대로 두기"
+          onKeep={() => setIsResetting(false)}
+          onReset={() => {
+            tour.stop()
+            setIsResetting(false)
+          }}
+          onClose={() => setIsResetting(false)}
+        />
+      )}
     </header>
   )
 }
@@ -93,37 +103,5 @@ function LiveCongestion() {
         </span>
       ))}
     </p>
-  )
-}
-
-function ResetDialog({ onClose }: { onClose: () => void }) {
-  const reset = useResetDemo()
-  const tour = useTour()
-
-  return (
-    <Dialog title="처음으로 되돌릴까요?" onClose={onClose}>
-      <p className="text-muted">
-        지금까지 만든 예약과 기록, 넣은 메일 주소를 지우고 일주일 전으로 돌아갑니다.
-      </p>
-      <ErrorText error={reset.error} />
-      <div className="mt-5 grid grid-cols-2 gap-2">
-        <Button tone="outline" onClick={onClose}>
-          그대로 두기
-        </Button>
-        <Button
-          disabled={reset.isPending}
-          onClick={() =>
-            reset.mutate(undefined, {
-              onSuccess: () => {
-                tour.stop()
-                onClose()
-              },
-            })
-          }
-        >
-          되돌리기
-        </Button>
-      </div>
-    </Dialog>
   )
 }

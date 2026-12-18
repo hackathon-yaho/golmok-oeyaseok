@@ -43,11 +43,11 @@ function OfferForm({ shopId, offer }: { shopId: string; offer: Offer }) {
   }
 
   return (
-    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[3fr_2fr] lg:gap-8">
+    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[3fr_2fr] xl:gap-8">
       <Panel>
-        <div className="border-b border-rule p-5">
+        <div className="border-b border-rule p-4 md:p-5">
           <p className="text-muted">{formatDateTime(offer.game.start_at)}</p>
-          <h2 className="font-sign text-3xl">
+          <h2 className="font-sign text-2xl md:text-3xl">
             <Matchup game={offer.game} />
           </h2>
         </div>
@@ -55,7 +55,7 @@ function OfferForm({ shopId, offer }: { shopId: string; offer: Offer }) {
           {offer.seats.map(({ size, reserved }, i) => (
             <li
               key={size}
-              className="flex items-center justify-between gap-3 border-b border-rule px-5 py-3.5"
+              className="flex items-center justify-between gap-3 border-b border-rule px-4 py-2.5 md:px-5 md:py-3.5"
             >
               <div>
                 <p className="font-semibold">{size}인석</p>
@@ -73,7 +73,7 @@ function OfferForm({ shopId, offer }: { shopId: string; offer: Offer }) {
             </li>
           ))}
         </ul>
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 md:px-5 md:py-3.5">
           <p className="font-semibold">최소 주문 금액</p>
           <Stepper
             label="최소 주문 금액"
@@ -85,10 +85,10 @@ function OfferForm({ shopId, offer }: { shopId: string; offer: Offer }) {
         </div>
       </Panel>
 
-      <Panel className="p-5">
+      <Panel className="p-4 md:p-5">
         <SectionTitle>내놓는 자리</SectionTitle>
         <p className="mt-1">
-          <strong className="font-sign text-5xl font-normal">{formatNumber(capacity)}</strong>
+          <strong className="font-sign text-4xl md:text-5xl font-normal">{formatNumber(capacity)}</strong>
           <span className="ml-1 text-lg font-semibold">명이 앉을 수 있습니다</span>
         </p>
         <dl className="mt-4 grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 text-sm">

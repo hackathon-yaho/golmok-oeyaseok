@@ -9,6 +9,7 @@ import type {
   GameRef,
   GameReport,
   Health,
+  MyReservations,
   Offer,
   OfferInput,
   OwnerForecast,
@@ -89,7 +90,7 @@ export function useShopBoard(gameId: string, partySize: number | null) {
   })
 }
 
-const fetchReservations = () => request<Reservation[]>('GET', '/reservations')
+const fetchReservations = () => request<MyReservations>('GET', '/reservations')
 
 export function useReservations() {
   return useQuery({ queryKey: ['reservations'], queryFn: fetchReservations })

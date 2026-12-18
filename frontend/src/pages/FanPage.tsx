@@ -18,9 +18,9 @@ export function FanPage() {
 
   return (
     <>
-      <PageTitle>경기 목록</PageTitle>
+      <PageTitle>어느 경기를 볼까요?</PageTitle>
       {games.data.length === 0 && <Notice>앞으로 2주 안에 경기가 없습니다.</Notice>}
-      <div className={replay ? 'grid grid-cols-1 items-start gap-8 lg:grid-cols-[3fr_2fr] lg:gap-10' : ''}>
+      <div className="grid grid-cols-1 gap-7">
         {replay && <OpenGame game={replay} />}
         {others.length > 0 && (
           <section>
@@ -43,22 +43,17 @@ export function FanPage() {
 
 function OpenGame({ game }: { game: Game }) {
   const { data: demo } = useDemo()
-  // 경기 중에는 예약이 끝났으므로 바로 앉을 자리를 앞세운다.
+  // 경기 중에는 예약이 끝나므로 바로 앉을 자리로 보낸다.
   const isPlaying = demo?.scene === 'eighth_inning'
 
   return (
     <ReplayBoard game={game} forecast={game.forecast} caption="표를 못 구할 것으로 보입니다">
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Link
-          to={`/fan/games/${game.id}`}
-          className={buttonClass(isPlaying ? 'onFence' : 'accent', isPlaying ? 'order-2' : '')}
-        >
-          골목 자리 예약하기
-        </Link>
-        <Link to="/fan/walk-in" className={buttonClass(isPlaying ? 'accent' : 'onFence')}>
-          바로 앉을 자리
-        </Link>
-      </div>
+      <Link
+        to={isPlaying ? '/fan/walk-in' : `/fan/games/${game.id}`}
+        className={buttonClass('accent', 'w-full md:min-h-14 md:text-lg')}
+      >
+        {isPlaying ? '바로 앉을 자리 받기' : '골목 자리 예약하기'}
+      </Link>
     </ReplayBoard>
   )
 }

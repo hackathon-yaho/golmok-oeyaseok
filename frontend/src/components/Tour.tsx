@@ -23,8 +23,8 @@ export function TourProvider({ children }: { children: ReactNode }) {
 
   /** 입장 확인은 방금 예약한 가게에서 한다. 취소하지 않은 예약이 없으면 가게부터 고른다. */
   async function checkInPath(fallback: string) {
-    const reservations = await fetchReservations().catch(() => [])
-    const last = reservations.findLast(({ status }) => status !== 'canceled')
+    const mine = await fetchReservations().catch(() => null)
+    const last = mine?.reservations.findLast(({ status }) => status !== 'canceled')
     return last ? `/owner/${last.shop.id}/today` : fallback
   }
 
@@ -69,7 +69,7 @@ export function TourBar() {
       aria-label="따라 해 보기"
       className="border-t border-ink/10 bg-line text-ink md:border-t-0"
     >
-      <div className="mx-auto flex max-w-6xl items-center gap-2 py-1.5 pr-2 pl-4 md:px-6">
+      <div className="mx-auto flex max-w-[84rem] items-center gap-2 py-1.5 pr-2 pl-4 md:px-6">
         <p className="min-w-0 flex-1 text-sm leading-snug">
           <strong className="block tabular-nums md:mr-2 md:inline">
             {index + 1}/{TOUR.length} {step.role}

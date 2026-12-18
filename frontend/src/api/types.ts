@@ -74,6 +74,8 @@ export interface ReservableShop extends Shop {
 export interface ShopBoard {
   game: GameRef
   is_accepting: boolean
+  /** 이 기기가 이 경기를 이미 예약했는지. 취소한 예약은 세지 않는다. */
+  is_reserved: boolean
   party_size: Range
   shops: ReservableShop[]
 }
@@ -87,7 +89,7 @@ export interface ReservationInput {
 
 export type ReservationStatus = 'reserved' | 'canceled' | 'seated' | 'paid' | 'no_show'
 
-/** A-08, A-09 예약 */
+/** A-08 예약 */
 export interface Reservation {
   id: string
   code: string
@@ -99,6 +101,23 @@ export interface Reservation {
   party_size: number
   seat_size: number
   can_cancel: boolean
+}
+
+/** 이 기기의 노쇼 벌칙(R-RSV-13). 예약의 노쇼와 배정의 풀림을 함께 센다. */
+export interface Penalty {
+  no_show_count: number
+  is_warned: boolean
+  /** 정지가 끝나는 때. 정지되지 않았으면 null */
+  suspended_until: string | null
+  /** 몇 번이면 며칠 정지되는지. 경고에 쓴다. */
+  suspension_count: number
+  suspension_days: number
+}
+
+/** A-09 내 예약 */
+export interface MyReservations {
+  reservations: Reservation[]
+  penalty: Penalty
 }
 
 /** A-06 사장님이 보는 예보 */

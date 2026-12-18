@@ -1,5 +1,5 @@
 import { createBrowserRouter, type RouteObject } from 'react-router'
-import { Layout, PageFrame } from './components/Layout'
+import { ConsoleFrame, FanFrame, Layout } from './components/Layout'
 import { Notice } from './components/Notice'
 import { CityPage } from './pages/CityPage'
 import { FanPage } from './pages/FanPage'
@@ -21,12 +21,17 @@ export const routes: RouteObject[] = [
     children: [
       { path: '/', element: <HomePage /> },
       {
-        element: <PageFrame />,
+        element: <FanFrame />,
         children: [
           { path: '/fan', element: <FanPage /> },
           { path: '/fan/games/:gameId', element: <ShopsPage /> },
           { path: '/fan/reservations', element: <ReservationsPage /> },
           { path: '/fan/walk-in', element: <WalkInPage /> },
+        ],
+      },
+      {
+        element: <ConsoleFrame />,
+        children: [
           { path: '/owner', element: <OwnerPage /> },
           {
             path: '/owner/:shopId',

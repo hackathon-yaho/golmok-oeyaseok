@@ -29,7 +29,7 @@ export function OwnerReportPage() {
             <ReportSummary numbers={report.numbers} />
           </>
         ) : (
-          <Panel className="px-5 py-12 text-center text-muted">
+          <Panel className="px-5 py-9 md:py-12 text-center text-muted">
             아직 나온 리포트가 없습니다. 경기 다음 날부터 볼 수 있습니다.
           </Panel>
         )}

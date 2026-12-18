@@ -33,7 +33,7 @@ export function Dialog({ title, onClose, children }: Props) {
     >
       <div className="safe-bottom">
         <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-white px-5 pt-4 pb-2">
-          <h2 id={titleId} className="font-sign text-2xl">
+          <h2 id={titleId} className="font-sign text-xl md:text-2xl">
             {title}
           </h2>
           <button

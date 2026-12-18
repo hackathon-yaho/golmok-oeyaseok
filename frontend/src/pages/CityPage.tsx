@@ -23,7 +23,7 @@ export function CityPage() {
       <PageTitle>경기별 리포트</PageTitle>
       <div className="grid grid-cols-1 gap-6 md:gap-8">
         {gameId === undefined ? (
-          <Panel className="px-5 py-12 text-center">
+          <Panel className="px-5 py-9 md:py-12 text-center">
             <p className="text-muted">아직 나온 리포트가 없습니다. 경기 다음 날부터 볼 수 있습니다.</p>
             <Link to="/city/flow" className={buttonClass('outline', 'mt-4')}>
               달별 골목 흐름 보기
@@ -94,7 +94,7 @@ function ShopTable({ shops }: Pick<GameReport, 'shops'>) {
 
       {/* PC: 표 */}
       <Panel className="mt-3 overflow-x-auto max-md:hidden">
-        <table className="w-full text-right text-[0.9375rem] whitespace-nowrap tabular-nums [&_td]:px-3 [&_td]:py-2.5 [&_th]:px-3 [&_th]:py-2.5 [&_th]:font-semibold [&_tr>:first-child]:pl-5 [&_tr>:last-child]:pr-5">
+        <table className="w-full text-right text-[0.9375rem] whitespace-nowrap tabular-nums [&_td]:px-2 [&_td]:py-2.5 xl:[&_td]:px-3 [&_th]:px-2 [&_th]:py-2.5 xl:[&_th]:px-3 [&_th]:font-semibold [&_tr>:first-child]:pl-5 [&_tr>:last-child]:pr-5">
           <thead className="text-sm text-muted">
             <tr>
               <th scope="col" rowSpan={2} className="text-left align-bottom">
@@ -134,7 +134,7 @@ function ShopTable({ shops }: Pick<GameReport, 'shops'>) {
                     <span className="block text-left text-muted">내놓지 않음</span>
                   ) : (
                     <span className="flex items-center gap-3">
-                      <span className="w-24 lg:w-32">
+                      <span className="w-12 xl:w-28">
                         <OccupancyBar value={row.occupancy} />
                       </span>
                       <strong>{row.occupancy}%</strong>

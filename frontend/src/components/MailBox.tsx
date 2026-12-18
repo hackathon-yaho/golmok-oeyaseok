@@ -20,7 +20,7 @@ export function MailBox({ shopId, description }: Props) {
   }
 
   return (
-    <Panel className="p-5">
+    <Panel className="p-4 md:p-5">
       <SectionTitle>메일로 받기</SectionTitle>
       <p className="mt-1 text-[0.9375rem] text-muted">{description}</p>
       <form onSubmit={submit} className="mt-3 flex flex-col gap-2 sm:flex-row">
